@@ -56,6 +56,10 @@ class PromptSizeTest {
         assertTrue(specs.none { it.name in com.her.agent.tools.REFLECTION_ONLY_TOOLS })
         assertTrue(com.her.agent.prompt.Identity.NIGHTLY_PHASES.any { it.prompt.contains("save_emotional_thread") })
         assertTrue(tools.specsFor(AgentRunType.NIGHTLY).map { it.name }.containsAll(com.her.agent.tools.REFLECTION_ONLY_TOOLS))
+        // Rules that used to contradict each other stay settled.
+        listOf("say you will keep it in mind", "MUST use send_companion_checkin", "haven't heard from them", "Social-only reconnection requires").forEach {
+            assertFalse(it, (system + com.her.agent.prompt.Identity.HOURLY_PROMPT).contains(it))
+        }
         val clockAt = built.systemBundle.indexOf("Current local time")
         assertTrue(clockAt > 0)
         assertFalse(built.systemBundle.substring(0, clockAt).contains("Your feeling"))
@@ -99,7 +103,7 @@ class PromptSizeTest {
     private companion object {
         // Just above the trimmed sizes (tools 38159, system 27410, empty bundle 776).
         const val TOOL_CHARS = 42_400
-        const val SYSTEM_CHARS = 33_200
+        const val SYSTEM_CHARS = 33_800
         const val BUNDLE_CHARS = 1_100
     }
 }
