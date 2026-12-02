@@ -87,4 +87,55 @@ class RecordsStayTidyTest {
         repo.saveMessage(repo.newChatMessage(MessageRole.USER, "hi", MessageStatus.SENT))
         assertEquals(listOf("hi"), repo.recentMessages(10).map { it.content })
     }
+
+    @Test fun aFactSaidAgainIsKeptOnceButADifferentOneIsNot() = runBlocking {
+        val first = ok("remember", JSONObject().put("content", "Works night shifts at the hospital")).getString("id")
+        val again = ok("remember", JSONObject().put("content", "works night shifts at the hospital."))
+        assertEquals(first, again.getString("id"))
+        assertTrue(again.getBoolean("existing"))
+        ok("remember", JSONObject().put("content", "Works night shifts at the clinic now"))
+        assertEquals(2, repo.activeLong().size)
+    }
+
+    @Test fun aboutThemNeedsAFacetAndAnIdStaysInItsFacet() = runBlocking {
+        assertFalse(run("update_user_understanding", JSONObject().put("content", "Likes short answers")).ok)
+        val talk = ok("update_user_understanding", JSONObject().put("facet", "communication").put("content", "Formal, uses shoma")).getString("id")
+        // An id from another facet does not move that row: help_style gets its own.
+        val help = ok("update_user_understanding", JSONObject().put("id", talk).put("facet", "help_style").put("content", "Wants to be heard first")).getString("id")
+        assertTrue(help != talk)
+        assertEquals("Formal, uses shoma", repo.getUserUnderstanding(talk)!!.content)
+        assertEquals(setOf("communication", "help_style"), repo.activeUserUnderstandings().map { it.facet }.toSet())
+    }
+
+    @Test fun aCorrectedAboutThemRowStaysAboutThem() = runBlocking {
+        val message = repo.newChatMessage(MessageRole.USER, "No, I said formal", MessageStatus.SENT).also { repo.saveMessage(it) }
+        val talk = ok("update_user_understanding", JSONObject().put("facet", "communication").put("content", "Casual")).getString("id")
+        val fixed = ok("correct_memory", JSONObject().put("id", talk).put("replacementId", "talk").put("content", "Formal")
+            .put("sourceMessageId", message.id).put("evidence", "No, I said formal")).getString("id")
+        assertEquals("Formal", repo.activeUserUnderstandings().single { it.facet == "communication" }.content)
+        assertEquals(fixed, repo.activeUserUnderstandings().single().id)
+    }
+
+    @Test fun whatTheyTellAboutSomeoneAddsUpAndARoleGetsTheirName() = runBlocking {
+        val id = ok("update_person", JSONObject().put("name", "my girlfriend").put("birthday", "1998-03-14").put("importantNotes", "Vegetarian")).getString("id")
+        ok("update_person", JSONObject().put("id", id).put("name", "Sara").put("importantNotes", "Works as a nurse"))
+        val sara = repo.getPerson(id)!!
+        assertEquals("Vegetarian; Works as a nurse", sara.importantNotes)
+        assertEquals("Sara's birthday", repo.importantDates().single().title)
+        ok("update_person", JSONObject().put("id", id).put("importantNotes", "Works as a nurse").put("replace", true))
+        assertEquals("Works as a nurse", repo.getPerson(id)!!.importantNotes)
+    }
+
+    @Test fun aLanguageAndTimezoneAreStoredOneWay() = runBlocking {
+        ok("update_user_profile", JSONObject().put("preferredLanguage", "fa-IR"))
+        assertEquals("Persian", repo.getProfile().preferredLanguage)
+        assertFalse(run("update_user_profile", JSONObject().put("timezone", "Tehran")).ok)
+    }
+
+    @Test fun onlyTheirOwnMessagesAreEvidence() = runBlocking {
+        val theirs = repo.newChatMessage(MessageRole.USER, "I moved to Berlin", MessageStatus.SENT).also { repo.saveMessage(it) }
+        val hers = repo.newChatMessage(MessageRole.ASSISTANT, "Welcome to Berlin", MessageStatus.SENT).also { repo.saveMessage(it) }
+        val saved = ok("remember", JSONObject().put("content", "Lives in Berlin").put("sourceMessageId", hers.id)).getString("id")
+        assertEquals(theirs.id, repo.getLong(saved)!!.sourceMessageId)
+    }
 }

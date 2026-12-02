@@ -33,7 +33,7 @@ internal fun ToolRegistry.registerUnderstandingTools() {
     }
     register("correct_memory", "Replace one durable fact they corrected and keep the old one as history. Do not use remember or update_user_profile for that correction.",
         objSchema("id" to str(), "replacementId" to str(), "expectedVersion" to num(), "content" to str(), "sourceMessageId" to str(), "evidence" to str(),
-            required = listOf("id", "replacementId", "expectedVersion", "content", "sourceMessageId", "evidence"))) { a ->
+            required = listOf("id", "replacementId", "content", "sourceMessageId", "evidence"))) { a ->
         repo.learningTransaction {
             val source = requireUserEvidence(a)
             val id = a.requiredString("id")
@@ -41,6 +41,11 @@ internal fun ToolRegistry.registerUnderstandingTools() {
             if (replacementId == id || replacementId.length > 180 || repo.knowledgeForgotten(replacementId)) throw ToolValidationException("Choose a new replacement ID")
             val content = a.requiredString("content")
             if (content.length > 1200) throw ToolValidationException("Keep correction focused")
+            // A corrected About them row stays an About them row, so the facet is still always in context.
+            repo.getUserUnderstanding(replacementId)?.let { done ->
+                if (done.content != content || done.sourceMessageId != source.id) throw ToolValidationException("Replacement ID already used")
+                return@learningTransaction jsonObjectOf("ok" to true, "id" to replacementId, "created" to false)
+            }
             val existing = repo.getLong(replacementId)
             if (existing != null) {
                 if (existing.content != content || existing.sourceMessageId != source.id || JSONObject(existing.metadataJson ?: "{}").optString("supersedes") != id)
@@ -51,7 +56,8 @@ internal fun ToolRegistry.registerUnderstandingTools() {
             val understanding = repo.getUserUnderstanding(id)?.takeIf { it.deletedAt == null }
             val short = repo.getShort(id)?.takeIf { it.deletedAt == null }
             val version = old?.version ?: understanding?.version ?: short?.version ?: throw ToolValidationException("Memory not found")
-            if (version != a.getLong("expectedVersion")) throw ToolValidationException("Read current memory before correcting")
+            // Context lines carry no versions, so the guard only applies when she read one.
+            a.optLongOrNull("expectedVersion")?.let { if (version != it) throw ToolValidationException("Read current memory before correcting") }
             val now = nowMillis()
             if (old != null) repo.upsertLong(old.copy(status = MemoryStatus.HISTORICAL, validUntil = now, updatedAt = now, version = old.version + 1))
             if (understanding != null) repo.saveUserUnderstanding(understanding.copy(status = MemoryStatus.HISTORICAL, updatedAt = now, version = version + 1))
@@ -63,7 +69,10 @@ internal fun ToolRegistry.registerUnderstandingTools() {
             val markerId = "superseded:$id"
             repo.saveCompanionRecord(com.her.data.db.CompanionRecord(markerId, markerId, "SUPERSESSION", jsonObjectOf("targetId" to id).toString(), now, now, repo.deviceId, 1))
             repo.invalidateKnowledge(id)
-            repo.upsertLong(LongTermMemory(replacementId, content, old?.category ?: "correction", 1.0, old?.importance ?: 0.7,
+            if (understanding != null) {
+                repo.saveUserUnderstanding(understanding.copy(id = replacementId, content = content, confidence = 1.0, source = MemorySource.USER_EXPLICIT,
+                    sourceMessageId = source.id, status = MemoryStatus.ACTIVE, createdAt = now, updatedAt = now, version = 1))
+            } else repo.upsertLong(LongTermMemory(replacementId, content, old?.category ?: "correction", 1.0, old?.importance ?: 0.7,
                 now, now, now, MemorySource.USER_EXPLICIT, source.id, null, now, null, MemoryStatus.ACTIVE,
                 jsonObjectOf("supersedes" to id, "evidence" to a.getString("evidence")).toString(), repo.deviceId, 1, null))
             jsonObjectOf("ok" to true, "id" to replacementId, "historicalId" to id, "created" to true, "externalActionPerformed" to false,

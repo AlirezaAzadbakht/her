@@ -52,8 +52,9 @@ internal fun ToolRegistry.registerEntityTools() {
             "name" to str(),
             "relationship" to str(),
             "birthday" to str("Gregorian or Jalali date; it is normalized to ISO before storage"),
-            "importantNotes" to str(),
+            "importantNotes" to str("Added to what is kept"),
             "preferences" to str(),
+            "replace" to bool("Overwrite instead of adding"),
             "confidence" to num(),
         ),
     ) { args ->
@@ -65,8 +66,8 @@ internal fun ToolRegistry.registerEntityTools() {
             name = args.optStringOrNull("name") ?: existing?.name ?: args.requiredString("name"),
             relationship = args.optStringOrNull("relationship") ?: existing?.relationship,
             birthday = birthday ?: existing?.birthday,
-            importantNotes = args.optStringOrNull("importantNotes") ?: existing?.importantNotes,
-            preferences = args.optStringOrNull("preferences") ?: existing?.preferences,
+            importantNotes = if (args.optBoolean("replace")) args.optStringOrNull("importantNotes") ?: existing?.importantNotes else merged(existing?.importantNotes, args.optStringOrNull("importantNotes")),
+            preferences = if (args.optBoolean("replace")) args.optStringOrNull("preferences") ?: existing?.preferences else merged(existing?.preferences, args.optStringOrNull("preferences")),
             confidence = args.optDoubleOr("confidence", existing?.confidence ?: 0.8),
             lastMentioned = now,
             updatedAt = now,
@@ -78,12 +79,19 @@ internal fun ToolRegistry.registerEntityTools() {
             val existingDate = repo.importantDates().firstOrNull { it.relatedPersonId == person.id || it.title.equals(title, true) }
             repo.saveImportantDate(
                 (existingDate ?: ImportantDate(newId(), title, bday, "yearly", person.id, null, 0.9, now, now, repo.deviceId, 1, null)).copy(
+                    title = title,
                     dateIso = bday,
                     relatedPersonId = person.id,
                     updatedAt = now,
                     version = (existingDate?.version ?: 0) + 1,
                 ),
             )
+        }
+        // Someone first saved by role ("my girlfriend") keeps their birthday under the real name once it is known.
+        if (birthday == null && existing != null && existing.name != person.name) {
+            repo.importantDates().firstOrNull { it.relatedPersonId == person.id }?.let {
+                repo.saveImportantDate(it.copy(title = "${person.name}'s birthday", updatedAt = now, version = it.version + 1))
+            }
         }
         jsonObjectOf("ok" to true, "id" to person.id)
     }
@@ -460,3 +468,11 @@ private suspend fun ToolRegistry.writeListItem(before: GroceryItem?, after: Groc
 
 private suspend fun ToolRegistry.nextPosition(list: String): Int =
     (repo.groceries().filter { it.list == list }.maxOfOrNull { it.position } ?: -1) + 1
+
+/** A note about someone adds to what was kept: a full rewrite that already holds the old text replaces it, a repeat is dropped. */
+internal fun merged(old: String?, new: String?): String? = when {
+    new.isNullOrBlank() -> old
+    old.isNullOrBlank() || new.contains(old, ignoreCase = true) -> new
+    old.contains(new, ignoreCase = true) -> old
+    else -> "$old; $new"
+}

@@ -129,13 +129,16 @@ open class ToolRegistry(
     }
 
     /**
-     * The model never sees message ids, so it writes "latest" or "current". In chat that means the message being
-     * answered; in a background run there is none, so the claim is dropped.
+     * The context shows ids only for their latest messages, so the model often writes "latest" or "current" instead.
+     * Only their own messages are evidence. In chat a made-up id means the newest message this turn is answering (not
+     * one typed while it runs); in a background run there is none, so the claim is dropped.
      */
     private suspend fun resolveSourceMessage(args: JSONObject) {
         val id = args.optString("sourceMessageId").takeIf { it.isNotBlank() } ?: return
-        if (repo.getMessage(id) != null) return
-        val latest = if (runType == AgentRunType.CHAT) repo.lastUserMessage()?.id else null
+        if (repo.getMessage(id)?.role == com.her.domain.MessageRole.USER) return
+        val latest = if (runType == AgentRunType.CHAT) {
+            repo.recentMessages(30).lastOrNull { it.role == com.her.domain.MessageRole.USER && it.createdAt <= turnStartedAt }?.id
+        } else null
         if (latest != null) args.put("sourceMessageId", latest) else args.remove("sourceMessageId")
     }
 

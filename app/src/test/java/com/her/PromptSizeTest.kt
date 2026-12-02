@@ -73,6 +73,13 @@ class PromptSizeTest {
     }
 
     @Test
+    fun writingInPersianIsEnoughForJalali() = runBlocking {
+        repo.saveProfile(repo.getProfile().copy(timezone = "Asia/Tehran"))
+        repo.saveMessage(repo.newChatMessage(com.her.domain.MessageRole.USER, "فردا ساعت چند جلسه دارم؟", com.her.domain.MessageStatus.SENT))
+        assertTrue(contextBuilder.build("فردا ساعت چند جلسه دارم؟").systemBundle.contains("Jalali: چهارشنبه 15 مهر 1405"))
+    }
+
+    @Test
     fun longChatHistoryStaysWithinBudget() = runBlocking {
         repeat(24) { i ->
             val role = if (i % 2 == 0) com.her.domain.MessageRole.USER else com.her.domain.MessageRole.ASSISTANT
@@ -91,7 +98,7 @@ class PromptSizeTest {
 
     private companion object {
         // Just above the trimmed sizes (tools 38159, system 27410, empty bundle 776).
-        const val TOOL_CHARS = 42_300
+        const val TOOL_CHARS = 42_400
         const val SYSTEM_CHARS = 33_200
         const val BUNDLE_CHARS = 1_100
     }

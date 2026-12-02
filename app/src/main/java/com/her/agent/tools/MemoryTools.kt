@@ -78,21 +78,37 @@ internal fun ToolRegistry.registerMemoryTools() {
         "Call this whenever they state a fact about themselves, their home, or their things, even in passing and without asking you to remember it (\"the hall lamp takes an E27 bulb\", \"my car is a 2019 Golf\"). Not a todo or a profile field. A fact about a person goes to update_person, and progress on a goal to update_goal.",
         objSchema(
             "content" to str(),
-            "scope" to oneOf("long_term (default) for durable facts, short_term for moods and temporary context", "short_term", "long_term"),
+            "scope" to oneOf("long_term (default) for facts, short_term for moods", "short_term", "long_term"),
             "type" to str(),
             "confidence" to num("0-1"),
             "importance" to num("0-1"),
             "source" to oneOf("USER_EXPLICIT when they said it, AGENT_INFERENCE when you inferred it", "USER_EXPLICIT", "AGENT_INFERENCE"),
             "sourceMessageId" to str(),
-            "expiresAt" to str("When it stops mattering ('Friday', 'in 3 days'); a week if omitted"),
+            "expiresAt" to str("When it stops mattering ('Friday'); a week if omitted"),
             required = listOf("content"),
         ),
     ) { args ->
         // This tool is for facts, so a fact saved without a scope is kept; only an explicit short_term fades.
         val scope = args.optString("scope", "long_term")
         val source = runCatching { MemorySource.valueOf(args.optString("source", "AGENT_INFERENCE")) }.getOrDefault(MemorySource.AGENT_INFERENCE)
-        val id = newId()
         val now = nowMillis()
+        val content = args.requiredString("content")
+        // Only a dozen memories are in context, so the same fact said again a week later must not become a second row.
+        // Both directions must match, so a different fact about the same person ("Mina is vegetarian") never merges.
+        fun same(other: String) = minOf(com.her.core.lexicalOverlap(content, other), com.her.core.lexicalOverlap(other, content)) >= DUPLICATE_OVERLAP
+        if (scope == "long_term") {
+            repo.activeLong().firstOrNull { it.category != com.her.data.repository.EPISODE_CATEGORY && same(it.content) }?.let { old ->
+                repo.upsertLong(old.copy(updatedAt = now, lastConfirmedAt = if (source == MemorySource.USER_EXPLICIT) now else old.lastConfirmedAt, version = old.version + 1))
+                return@register jsonObjectOf("ok" to true, "id" to old.id, "scope" to scope, "existing" to true, "content" to old.content)
+            }
+        } else {
+            repo.activeShort().firstOrNull { same(it.content) }?.let { old ->
+                val until = parseWhen(args.optStringOrNull("expiresAt"))?.takeIf { it > now } ?: maxOf(old.expiresAt ?: 0L, now + SHORT_TERM_DEFAULT_MS)
+                repo.upsertShort(old.copy(updatedAt = now, expiresAt = until, version = old.version + 1))
+                return@register jsonObjectOf("ok" to true, "id" to old.id, "scope" to scope, "existing" to true, "content" to old.content)
+            }
+        }
+        val id = newId()
         if (scope == "long_term") {
             repo.upsertLong(
                 LongTermMemory(
@@ -307,6 +323,7 @@ internal fun ToolRegistry.registerMemoryTools() {
 
 private const val DAYS_BEFORE_WEEKLY = 14L
 private const val SHORT_TERM_DEFAULT_MS = 7 * 86_400_000L
+private const val DUPLICATE_OVERLAP = 0.8
 private const val DAYS_BEFORE_MONTHLY = 60L
 
 /** Recent days stay detailed; older ones are compressed into weeks, and weeks into months, like human memory. */

@@ -6,7 +6,7 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "ab996a3b7abcd25d",
+          "fingerprint": "021b787ad5f33ec9",
           "summary": "tools=100 [user(Across my tasks, goals a)]",
           "response": {
             "role": "assistant",
@@ -26,7 +26,7 @@
           }
         },
         {
-          "fingerprint": "bd939db723789063",
+          "fingerprint": "dcaa5e6d26050109",
           "summary": "tools=100 [user(Across my tasks, goals a) assistant->query_records tool:query_records]",
           "response": {
             "role": "assistant",
