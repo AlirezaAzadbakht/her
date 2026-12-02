@@ -147,7 +147,7 @@ private val ShortScreenOrb = 96.dp
 private sealed interface HerStatus {
     data class Offline(val count: Int) : HerStatus
     data class Shared(val text: String) : HerStatus
-    data object ReadingImage : HerStatus
+    data class Reading(val text: String) : HerStatus
 }
 
 @Composable
@@ -156,7 +156,7 @@ fun HerScreen(vm: HerViewModel, onOpenSettings: () -> Unit) {
     val turn by vm.turnState.collectAsState()
     val notice by vm.notice.collectAsState()
     val share by vm.pendingShare.collectAsState()
-    val readingImage by vm.readingImage.collectAsState()
+    val reading by vm.reading.collectAsState()
     val pendingCount by vm.pendingCount.collectAsState()
     val online by vm.online.collectAsState()
     val appSettings by vm.settings.collectAsState()
@@ -330,10 +330,11 @@ fun HerScreen(vm: HerViewModel, onOpenSettings: () -> Unit) {
             }
 
             val sharedText = share
+            val readingText = reading
             val status: HerStatus? = when {
                 !online && pendingCount > 0 -> HerStatus.Offline(pendingCount)
-                readingImage -> HerStatus.ReadingImage
-                !sharedText.isNullOrBlank() -> HerStatus.Shared(sharedText.take(120))
+                readingText != null -> HerStatus.Reading(readingText)
+                !sharedText.isNullOrBlank() -> HerStatus.Shared(sharedText.take(120).replace('\n', ' '))
                 else -> null
             }
             AnimatedContent(
@@ -677,9 +678,9 @@ private fun StatusChip(status: HerStatus, onDismissShare: () -> Unit) {
                 )
                 Text("✕", color = scheme.onSurfaceVariant, fontSize = 13.sp)
             }
-            HerStatus.ReadingImage -> {
+            is HerStatus.Reading -> {
                 ThinkingOrb(OrbState.Weaving, size = OrbSize.Px20, displaySize = 16.dp)
-                Text(stringResource(R.string.reading_image), color = scheme.onSurfaceVariant, fontSize = 13.sp)
+                Text(status.text, color = scheme.onSurfaceVariant, fontSize = 13.sp)
             }
         }
     }
