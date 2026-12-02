@@ -57,7 +57,7 @@ class PromptSizeTest {
         assertTrue(com.her.agent.prompt.Identity.NIGHTLY_PHASES.any { it.prompt.contains("save_emotional_thread") })
         assertTrue(tools.specsFor(AgentRunType.NIGHTLY).map { it.name }.containsAll(com.her.agent.tools.REFLECTION_ONLY_TOOLS))
         // Rules that used to contradict each other stay settled.
-        listOf("say you will keep it in mind", "MUST use send_companion_checkin", "haven't heard from them", "Social-only reconnection requires").forEach {
+        listOf("say you will keep it in mind", "MUST use send_companion_checkin", "never mention their silence", "Social-only reconnection requires").forEach {
             assertFalse(it, (system + com.her.agent.prompt.Identity.HOURLY_PROMPT).contains(it))
         }
         val clockAt = built.systemBundle.indexOf("Current local time")

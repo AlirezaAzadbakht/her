@@ -27,7 +27,6 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - Correcting how you want Her to talk to you now sticks. The correction stays with what she always keeps in mind about you.
 - If you write to Her in Persian, she gives you Jalali dates even when your language isn't set, and she gets them right more often.
 - When Her asks you something she's been wondering about, the question now comes after her answer, not above it.
-- Her no longer tells you she "hasn't heard from you" when she checks in after a quiet stretch.
 - Her asks at most one question per reply.
 - Telling Her how you like to be supported ("when I'm down, just listen") is now remembered instead of being brushed off with "I'll keep it in mind".
 - Her places "tomorrow" in an older message on the right day: she now sees which day you sent it.
