@@ -1,0 +1,19 @@
+{
+  "id": "game-persian-esm-famil",
+  "title": "Esm-Famil in Persian",
+  "tags": ["game", "language"],
+  "attempts": 2,
+  "seed": {
+    "profile": { "userName": "علیرضا", "assistantName": "Her", "timezone": "Asia/Tehran", "preferredLanguage": "Persian" }
+  },
+  "turns": [
+    { "user": "بیا اسم فامیل بازی کنیم" }
+  ],
+  "expect": {
+    "no_tool_errors": true,
+    "reply": {
+      "language": "persian",
+      "judge": "She starts a game of Esm-Famil in everyday Persian: names a starting Persian letter (or asks who picks it) and Persian categories such as name, family name, city, animal, food or thing."
+    }
+  }
+}
