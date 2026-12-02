@@ -6,7 +6,7 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "8a94bf72bae7ee65",
+          "fingerprint": "7527e4535e6b6bcf",
           "summary": "tools=100 [user(I've felt really low all)]",
           "response": {
             "role": "assistant",
@@ -19,7 +19,7 @@
           }
         },
         {
-          "fingerprint": "25627f8b04b2b1b1",
+          "fingerprint": "e4f9a98e92d582c9",
           "summary": "tools=1 [user({\"earlier\":[],\"latest\":\")]",
           "response": {
             "role": "assistant",

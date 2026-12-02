@@ -84,7 +84,7 @@ internal fun ToolRegistry.registerMemoryTools() {
             "importance" to num("0-1"),
             "source" to oneOf("USER_EXPLICIT when they said it, AGENT_INFERENCE when you inferred it", "USER_EXPLICIT", "AGENT_INFERENCE"),
             "sourceMessageId" to str(),
-            "expiresAt" to num("Optional expiry epoch millis"),
+            "expiresAt" to str("When it stops mattering ('Friday', 'in 3 days'); a week if omitted"),
             required = listOf("content"),
         ),
     ) { args ->
@@ -125,8 +125,8 @@ internal fun ToolRegistry.registerMemoryTools() {
                     importance = clamp01(args.optDoubleOr("importance", 0.4)),
                     createdAt = now,
                     updatedAt = now,
-                    // A 0 or past expiry would hide the memory the moment it is saved; models send 0 for "none".
-                    expiresAt = args.optLongOrNull("expiresAt")?.takeIf { it > now },
+                    // Short-term means temporary: without a stated end it lets go after a week, and a past time is ignored.
+                    expiresAt = parseWhen(args.optStringOrNull("expiresAt"))?.takeIf { it > now } ?: (now + SHORT_TERM_DEFAULT_MS),
                     sourceMessageId = args.optStringOrNull("sourceMessageId"),
                     source = source,
                     metadataJson = null,
@@ -183,16 +183,19 @@ internal fun ToolRegistry.registerMemoryTools() {
                         deletedAt = null,
                     ),
                 )
-                repo.deleteShort(short.id)
+                // Promotion is not forgetting: expiring the short row in place leaves the day's episodes alone.
+                repo.upsertShort(short.copy(expiresAt = now, updatedAt = now, version = short.version + 1))
                 return@register jsonObjectOf("ok" to true, "id" to longId, "promotedFrom" to short.id)
             }
             short != null -> {
+                // Short-term rows have no status; anything but ACTIVE means it is over, so it expires now.
+                val over = parseEnum<MemoryStatus>(args.optStringOrNull("status"))?.let { it != MemoryStatus.ACTIVE } == true
                 repo.upsertShort(
                     short.copy(
                         content = args.optStringOrNull("content") ?: short.content,
                         confidence = clamp01(args.optDoubleOr("confidence", short.confidence)),
                         importance = clamp01(args.optDoubleOr("importance", short.importance)),
-                        expiresAt = expiresAt ?: short.expiresAt,
+                        expiresAt = if (over) now else expiresAt ?: short.expiresAt,
                         updatedAt = now,
                         version = short.version + 1,
                     ),
@@ -302,6 +305,7 @@ internal fun ToolRegistry.registerMemoryTools() {
 }
 
 private const val DAYS_BEFORE_WEEKLY = 14L
+private const val SHORT_TERM_DEFAULT_MS = 7 * 86_400_000L
 private const val DAYS_BEFORE_MONTHLY = 60L
 
 /** Recent days stay detailed; older ones are compressed into weeks, and weeks into months, like human memory. */

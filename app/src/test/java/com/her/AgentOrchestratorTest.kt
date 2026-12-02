@@ -115,8 +115,26 @@ class AgentOrchestratorTest {
 
     @Test
     fun aZeroExpiryKeepsAShortTermMemoryVisible() = runBlocking {
-        tools.execute("remember", """{"content":"Parked at P3, spot 118","scope":"short_term","expiresAt":0}""")
+        tools.execute("remember", """{"content":"Parked at P3, spot 118","scope":"short_term","expiresAt":"0"}""")
         assertEquals(listOf("Parked at P3, spot 118"), repo.activeShort().map { it.content })
+    }
+
+    @Test
+    fun promotingAShortTermMemoryIsNotForgettingIt() = runBlocking {
+        val short = JSONObject(tools.execute("remember", """{"content":"Started piano lessons","scope":"short_term"}""").payloadJson).getString("id")
+        val promoted = tools.execute("update_memory", """{"id":"$short","scope":"long_term"}""")
+        assertTrue(promoted.payloadJson, promoted.ok)
+        // Forgetting would also wipe the day's episodes and block that day's note for good.
+        assertFalse(repo.knowledgeForgotten(short))
+        assertTrue(repo.activeShort().isEmpty())
+        assertEquals("Started piano lessons", repo.getLong(JSONObject(promoted.payloadJson).getString("id"))!!.content)
+    }
+
+    @Test
+    fun aShortTermMemoryWithoutAnEndLetsGoAfterAWeek() = runBlocking {
+        tools.execute("remember", """{"content":"Anxious about Thursday's exam","scope":"short_term"}""")
+        val saved = repo.activeShort().single()
+        assertEquals(7 * 86_400_000L, saved.expiresAt!! - saved.createdAt)
     }
 
     @Test
