@@ -54,3 +54,5 @@ The model proposes tool calls. The app validates schemas, enforces budgets, perm
 - [Wondering](Wondering.md): quiet memory review, unanswered questions, and learning from conversations.
 
 - [Initiative](Initiative.md): when she starts a conversation, how her traits set how often, and how an unanswered message feels.
+
+- [Games](Games.md): text games in chat, the private game note that keeps her honest, and what is never saved.

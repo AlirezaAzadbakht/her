@@ -7,6 +7,7 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 ### Added
 - Tick off your groceries in the store. Ask Her "what's on the shopping list?" and it shows as a checklist under her reply, with only what you still need. Ticked something by mistake? Untick it.
 - Tell Her "do the floor first" and she moves that step to the top of the checklist.
+- Play games with Her: 20 Questions, hangman, riddles, word chain, Esm-Famil (اسم فامیل), would you rather, two truths and a lie, a story you write together, or a quick quiz. She picks her secret word before you start and sticks to it, nothing you say in a game is kept as a fact about you, and "stop" ends it at once. When you're chatting easily she may suggest one herself, more often the more playful she is.
 - When you're done with a list, Her can take the whole thing away ("I'm back, delete the packing list"), or untick it all so you can use it again next trip. **Undo** works for both.
 
 ### Changed
