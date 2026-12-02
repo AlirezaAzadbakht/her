@@ -400,15 +400,6 @@ class HerRepository(
         saveGrocery(item.copy(status = if (done) GroceryStatus.PURCHASED else GroceryStatus.ACTIVE, userEditedAt = now, updatedAt = now, version = item.version + 1))
     }
 
-    suspend fun markGroceriesPurchased(exceptNames: List<String>, list: String = com.her.domain.DEFAULT_LIST) {
-        val except = exceptNames.map { it.trim().lowercase() }.toSet()
-        groceries().filter { it.status == GroceryStatus.ACTIVE && it.list == list }.forEach { item ->
-            if (item.name.trim().lowercase() !in except) {
-                saveGrocery(item.copy(status = GroceryStatus.PURCHASED, updatedAt = nowMillis(), version = item.version + 1))
-            }
-        }
-    }
-
     suspend fun expensesBetween(from: Long, to: Long) = db.expenseDao().between(from, to)
     suspend fun getExpense(id: String) = db.expenseDao().get(id)
     suspend fun saveExpense(item: com.her.data.db.ExpenseEntity) = db.expenseDao().upsert(item)

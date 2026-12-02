@@ -470,7 +470,7 @@ class AgentOrchestrator(
                     messages += LlmMessage(
                         role = "tool",
                         // Undo state is for the receipt, not for her.
-                        content = forModel(if (call.name in Receipts.SHOWN_LIST_TOOLS) runCatching { org.json.JSONObject(result.payloadJson).apply { remove("undo") }.toString() }.getOrDefault(result.payloadJson) else result.payloadJson),
+                        content = forModel(if ("\"undo\"" in result.payloadJson) runCatching { org.json.JSONObject(result.payloadJson).apply { remove("undo") }.toString() }.getOrDefault(result.payloadJson) else result.payloadJson),
                         toolCallId = call.id,
                         name = call.name,
                     )

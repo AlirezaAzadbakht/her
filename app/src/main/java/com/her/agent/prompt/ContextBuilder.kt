@@ -210,9 +210,12 @@ class ContextBuilder(
                 if (name == com.her.domain.DEFAULT_LIST) {
                     appendSection("Groceries", items.take(20).map { "${it.id} | ${listOfNotNull(it.name, it.quantity, it.reason).joinToString(" ")} [${it.status}]" }, (items.size - 20).coerceAtLeast(0))
                 } else {
-                    appendSection("List \"$name\" (checklist; grocery tools and add_list_items with list=\"$name\")", items.sortedWith(compareBy({ it.position }, { it.createdAt })).take(20).map {
+                    val ordered = items.sortedWith(compareBy({ it.position }, { it.createdAt }))
+                    // When it doesn't all fit, open steps win the room: they are what she acts on.
+                    val shown = ordered.sortedBy { it.status.name == "PURCHASED" }.take(SECTION_LINES).toSet()
+                    appendSection("List \"$name\" (checklist; grocery tools and add_list_items with list=\"$name\")", ordered.filter { it in shown }.map {
                         "${it.id} | ${if (it.status.name == "PURCHASED") "[x]" else "[ ]"} ${listOfNotNull(it.name, it.quantity, it.reason).joinToString(" ")}${it.notes?.let { n -> " (note: $n)" }.orEmpty()}"
-                    }, (items.size - 20).coerceAtLeast(0))
+                    }, items.size - shown.size)
                 }
             }
             appendSection("Internal calendar", internalCal.map { "${it.id} | ${span(it, zone)} ${it.title}${soon(it.startAt)}" })
