@@ -21,6 +21,10 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - Something you asked Her to say in your morning note no longer gets crowded out by her other notes.
 - Passing moods and temporary details ("I'm parked at P3") now fade after a week instead of staying around as if they were still true.
 - When Her keeps something you told her for good, that day's note in her memory now stays too. Before, it could be lost.
+- Telling Her the same thing twice no longer leaves two copies in her memory.
+- What you tell Her about someone adds to what she knows about them instead of replacing it. Someone you first called "my girlfriend" keeps their birthday once Her learns their name.
+- Correcting how you want Her to talk to you now sticks. The correction stays with what she always keeps in mind about you.
+- If you write to Her in Persian, she gives you Jalali dates even when your language isn't set, and she gets them right more often.
 
 ## [0.3.1] - 2026-11-20
 
