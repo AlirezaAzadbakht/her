@@ -4,6 +4,11 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+### Changed
+
+- The How she feels widget now glows in the colours of what she feels.
+- Both widgets' corners now match your other home-screen widgets on Android 12 and later.
+
 ## [0.3.2] - 2026-12-02
 
 ### Added

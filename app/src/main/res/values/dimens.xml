@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Widget corners (Android 12+ takes the launcher's own, values-v31) and the platform's 16dp widget inset. -->
+    <dimen name="widget_radius">28dp</dimen>
+    <dimen name="widget_padding">16dp</dimen>
+</resources>
