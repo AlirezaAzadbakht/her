@@ -169,11 +169,16 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Sends whatever a failed turn left waiting. */
-    fun retry() = runPending {
-        failedTick?.let { (id, done) ->
-            failedTick = null
-            setListItemDone(id, done)
+    fun retry() {
+        val tick = failedTick
+        failedTick = null
+        // Only while its own notice is up: a failed tick retries alone, no turn is cancelled or sent.
+        if (tick != null && notice.value?.notice == app.getString(R.string.list_save_failed)) {
+            notice.value = null
+            setListItemDone(tick.first, tick.second)
+            return
         }
+        runPending {}
     }
 
     /** A tick that did not save, so Try again can save it. */
