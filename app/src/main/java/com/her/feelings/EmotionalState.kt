@@ -131,12 +131,18 @@ fun recentEmotionalEvents(rows: List<CompanionRecord>, limit: Int = 4): List<Com
     rows.filter { it.kind == "EMOTION_EVENT" && it.deletedAt == null && !it.data().optBoolean("stale") && it.data().optString("event") != "MOMENT" }
         .sortedWith(compareByDescending<CompanionRecord> { it.updatedAt }.thenBy { it.id }).take(limit)
 
-fun supportLessonScore(row: CompanionRecord, query: String, now: Long): Double {
+private fun supportText(row: CompanionRecord): String {
     val data = row.data()
-    val text = listOf("situation", "approach", "userFeeling", "supportApproach", "exceptions", "interpretation", "adjustment", "helped", "misunderstood", "uncertain", "event", "feeling")
+    return listOf("situation", "approach", "userFeeling", "supportApproach", "exceptions", "interpretation", "adjustment", "helped", "misunderstood", "uncertain", "event", "feeling")
         .joinToString(" ") { data.optString(it) }
-    return 0.7 * lexicalOverlap(query, text) + 0.3 * recencyScore(row.updatedAt, now)
 }
+
+fun supportLessonScore(row: CompanionRecord, query: String, now: Long): Double =
+    0.7 * lexicalOverlap(query, supportText(row)) + 0.3 * recencyScore(row.updatedAt, now)
+
+/** Lessons and reflections that share a word with what is happening now; recency alone does not make one apply. */
+fun relevantSupportLessons(rows: List<CompanionRecord>, query: String, now: Long): List<CompanionRecord> =
+    rankSupportLessons(rows, query, now).filter { lexicalOverlap(query, supportText(it)) > 0 }
 
 fun rankSupportLessons(rows: List<CompanionRecord>, query: String, now: Long, limit: Int = 4): List<CompanionRecord> =
     rows.filter { it.kind in setOf("EMOTION_UNDERSTANDING", "EMOTION_REFLECTION") && it.deletedAt == null && !it.data().optBoolean("stale") }
