@@ -480,6 +480,7 @@ fun SettingsScreen(vm: HerViewModel) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         HerButton("Run hourly", tone = HerButtonTone.Quiet, onClick = { vm.runHourly() })
                         HerButton("Run nightly", tone = HerButtonTone.Quiet, onClick = { vm.runNightly() })
+                        HerButton("Run briefing", tone = HerButtonTone.Quiet, onClick = { vm.runBriefing() })
                     }
                 }
             }

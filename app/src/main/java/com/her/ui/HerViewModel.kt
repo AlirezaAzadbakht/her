@@ -335,6 +335,11 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
 
     fun runHourly() = graph.scheduler.runHourlyNow()
     fun runNightly() = graph.scheduler.runNightlyNow()
+    fun runBriefing() {
+        // "Run it now" means again: today's note already being written doesn't stop it.
+        graph.settings.update { it.copy(lastBriefingDate = "") }
+        graph.scheduler.runBriefingNow()
+    }
     fun saveBackup(uri: Uri) = backupJob {
         withContext(Dispatchers.IO) {
             val out = app.contentResolver.openOutputStream(uri) ?: error(app.getString(R.string.file_open_failed))

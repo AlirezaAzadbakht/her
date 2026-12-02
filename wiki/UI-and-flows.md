@@ -151,7 +151,7 @@ Settings is grouped into glass cards that rise in on first open. Each `SectionCa
 - **Advanced:** expands with a turning chevron.
   - **Background thinking:** background model and daily background token cap.
   - **Experimental:** **Memory navigator (SQL)** (default on) and **Show what she saved** (default on).
-  - **Developer:** developer mode, and manual run hourly / nightly.
+  - **Developer:** developer mode, and manual run hourly / nightly / briefing (a manual briefing runs even if today's was already written).
   - **Logs:** activity, agent runs, and debug, each folded under its own row.
 
 The footer links to GitHub and credits thinking-orbs.

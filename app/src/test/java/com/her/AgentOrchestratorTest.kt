@@ -409,6 +409,30 @@ class AgentOrchestratorTest {
     }
 
     @Test
+    fun briefingLooksUpTheWatchListOnlyWhileWebSearchIsOn() = runBlocking {
+        val seen = mutableListOf<String>()
+        val llm = object : LlmClient() {
+            override suspend fun complete(settings: LlmSettings, messages: List<LlmMessage>, tools: List<ToolSpec>, client: OkHttpClient, webSearch: WebSearchRequest?): LlmResponse {
+                seen += messages.joinToString("\n") { it.content.orEmpty() }
+                return reply("Morning.")
+            }
+        }
+        listOf("dollar rate", "Snapp prices", "Digikala", "oil price").forEach {
+            val added = tools.execute("add_grocery", JSONObject().put("name", it).put("list", "watch").toString())
+            assertTrue(added.payloadJson, added.ok && "Web search is off" in added.payloadJson)
+        }
+        orchestrator(llm).runBriefing()
+        assertFalse(seen.single().contains("keep an eye on"))
+
+        settings.update { it.copy(webSearchEnabled = true) }
+        clock.advance(24 * HOUR)
+        orchestrator(llm).runBriefing()
+        val prompt = seen.last()
+        assertTrue(prompt.contains("keep an eye on") && prompt.contains("- dollar rate") && prompt.contains("- Digikala"))
+        assertFalse(prompt.contains("- oil price"))
+    }
+
+    @Test
     fun briefingThatStaysBlankGivesUpAfterOneExtraCall() = runBlocking {
         repo.saveProfile(repo.getProfile().copy(timezone = "UTC"))
         val llm = ScriptedLlm({ reply("") }, { reply("") })
