@@ -10,6 +10,7 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - Her notices your next alarm and a low battery. If your alarm is early tomorrow or your phone is nearly flat and not charging, she may mention it in passing. This needs no new permission.
 
 ### Changed
+- Her's morning note and her hourly and nightly passes now get only the instructions they need, about a third of what a chat reply gets. They cost fewer tokens, are less likely to reply to your last message again, and her memory is cued by what you wrote that day.
 - The home-screen widgets have a new look that matches the app. **Her** shows her message in the middle of the card, and her orb, the same one as in the app, moves there while she's replying. **How she feels** fits whatever size you give it, from just her orb (the app's own) in one square to her feeling and what's on her mind when it's wide or tall, and the word no longer breaks across lines.
 
 ### Fixed
@@ -25,6 +26,11 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - What you tell Her about someone adds to what she knows about them instead of replacing it. Someone you first called "my girlfriend" keeps their birthday once Her learns their name.
 - Correcting how you want Her to talk to you now sticks. The correction stays with what she always keeps in mind about you.
 - If you write to Her in Persian, she gives you Jalali dates even when your language isn't set, and she gets them right more often.
+- When Her asks you something she's been wondering about, the question now comes after her answer, not above it.
+- Her asks at most one question per reply.
+- Telling Her how you like to be supported ("when I'm down, just listen") is now remembered instead of being brushed off with "I'll keep it in mind".
+- Her places "tomorrow" in an older message on the right day: she now sees which day you sent it.
+- After a quiet stretch Her asks how something that worried you turned out, even if her morning note came in between. She no longer asks again right after you answer her about it.
 
 ## [0.3.1] - 2026-11-20
 

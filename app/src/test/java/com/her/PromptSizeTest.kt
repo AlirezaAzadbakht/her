@@ -56,6 +56,10 @@ class PromptSizeTest {
         assertTrue(specs.none { it.name in com.her.agent.tools.REFLECTION_ONLY_TOOLS })
         assertTrue(com.her.agent.prompt.Identity.NIGHTLY_PHASES.any { it.prompt.contains("save_emotional_thread") })
         assertTrue(tools.specsFor(AgentRunType.NIGHTLY).map { it.name }.containsAll(com.her.agent.tools.REFLECTION_ONLY_TOOLS))
+        // Rules that used to contradict each other stay settled.
+        listOf("say you will keep it in mind", "MUST use send_companion_checkin", "never mention their silence", "Social-only reconnection requires").forEach {
+            assertFalse(it, (system + com.her.agent.prompt.Identity.HOURLY_PROMPT).contains(it))
+        }
         val clockAt = built.systemBundle.indexOf("Current local time")
         assertTrue(clockAt > 0)
         assertFalse(built.systemBundle.substring(0, clockAt).contains("Your feeling"))
@@ -70,6 +74,22 @@ class PromptSizeTest {
         // 2026-10-07 10:00 UTC is Wednesday 15 Mehr 1405 in Tehran.
         assertTrue(bundle, bundle.contains("Jalali: چهارشنبه 15 مهر 1405"))
         assertTrue(bundle, bundle.contains("Thu Oct 8 (پنجشنبه 16 مهر)"))
+    }
+
+    @Test
+    fun backgroundPassesGetNoConversationRules() = runBlocking {
+        val system = contextBuilder.build().messages.first().content.orEmpty()
+        println("promptSize backgroundSystemChars=${system.length}")
+        assertTrue("background system prompt grew to ${system.length}", system.length <= BACKGROUND_SYSTEM_CHARS)
+        listOf("Checklists:", "When they open their heart:", "Classify carefully", "Getting to know them:").forEach { assertFalse(it, system.contains(it)) }
+        assertTrue(system.contains("Review:") && system.contains("send_learning_reminder") && system.contains("send_companion_checkin"))
+    }
+
+    @Test
+    fun aBirthdayTomorrowSaysTomorrow() = runBlocking {
+        // 2026-10-07 10:00 UTC; from a live briefing that called tomorrow's birthday "today".
+        tools.execute("update_person", """{"name":"Neda","birthday":"2026-10-08"}""")
+        assertTrue(contextBuilder.build().systemBundle.contains("2026-10-08 Neda's birthday (tomorrow)"))
     }
 
     @Test
@@ -99,7 +119,8 @@ class PromptSizeTest {
     private companion object {
         // Just above the trimmed sizes (tools 38159, system 27410, empty bundle 776).
         const val TOOL_CHARS = 42_400
-        const val SYSTEM_CHARS = 33_200
+        const val SYSTEM_CHARS = 33_400
+        const val BACKGROUND_SYSTEM_CHARS = 9_800
         const val BUNDLE_CHARS = 1_100
     }
 }

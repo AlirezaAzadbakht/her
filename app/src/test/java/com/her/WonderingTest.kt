@@ -49,15 +49,17 @@ class WonderingTest {
         val ask = JSONObject().put("id", id).put("expectedVersion", 1)
         tools.runType = AgentRunType.NIGHTLY
         assertFalse(tools.execute("ask_wondering", ask.toString()).ok)
-        assertTrue(delivered.isEmpty())
+        assertTrue(tools.afterReply.isEmpty())
         tools.runType = AgentRunType.CHAT
         call("ask_wondering", ask)
-        assertEquals(1, delivered.size)
+        // The question waits for her reply, so it reads after the answer, not above it.
+        assertTrue(delivered.isEmpty())
+        assertEquals(1, tools.afterReply.size)
         assertEquals("ASKED", repo.getWondering(id)!!.status)
         assertFalse(tools.execute("ask_wondering", ask.put("expectedVersion", 2).toString()).ok)
         val second = wonder(task(), "Has the meeting with Sara moved?").getString("id")
         assertFalse(tools.execute("ask_wondering", JSONObject().put("id", second).put("expectedVersion", 1).toString()).ok)
-        assertEquals(1, delivered.size)
+        assertEquals(1, tools.afterReply.size)
     }
 
     @Test fun sourceIdAliasStillEnforcesVersionAndCooldown() = runBlocking {
@@ -72,7 +74,7 @@ class WonderingTest {
         assertFalse(tools.execute("ask_wondering", next.toString()).ok)
         clock.advance(4 * 86_400_000L)
         call("ask_wondering", next)
-        assertEquals(2, delivered.size)
+        assertEquals(2, tools.afterReply.size)
         assertEquals("ASKED", repo.getWondering("wondering:$second")!!.status)
     }
 

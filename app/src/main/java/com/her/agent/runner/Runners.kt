@@ -325,6 +325,7 @@ class AgentOrchestrator(
         if (streamToUi) _turnState.value = TurnState.Thinking
         tools.runType = type
         tools.turnStartedAt = started
+        tools.afterReply.clear()
         val receipts = mutableListOf<Receipt>()
         val shownLists = mutableListOf<String>()
         try {
@@ -341,8 +342,10 @@ class AgentOrchestrator(
                 null
             }
             val systemExtra = listOfNotNull(extraSystem, already).joinToString("\n\n").takeIf { it.isNotBlank() }
+            // The run's task goes after the context, right before the conversation, so it is what the model reads last
+            // before deciding; ahead of a long bundle it read as a reply to the last message.
             if (systemExtra != null) {
-                messages.add(1, LlmMessage(role = "system", content = systemExtra))
+                messages.add(2, LlmMessage(role = "system", content = systemExtra))
             }
             repo.logDebug("prompt", "contextChars=${built.systemBundle.length} historyMsgs=${messages.count { it.role == "user" || it.role == "assistant" }} totalChars=${messages.sumOf { it.content?.length ?: 0 }} buildMs=${nowMillis() - buildStarted}")
             repo.logDebug("retrieved", built.retrieved.joinToString("\n") { "${it.memoryType}:${it.id}" })
@@ -481,6 +484,8 @@ class AgentOrchestrator(
             if (persistAssistant && cleaned != null) {
                 repo.saveMessage(repo.newChatMessage(MessageRole.ASSISTANT, cleaned, MessageStatus.SENT, Receipts.toMetadata(receipts, shownLists)))
             }
+            // A question she asked through a tool follows her answer.
+            tools.afterReply.forEach { tools.onUserMessage(it) }
             // A message delivered with send_user_message still needs to reach the phone.
             // An opening she started goes out in her chosen words, not in any prose that followed the call.
             var notifyText = if (companionAttempted || initiativeAbout != null) proactive else cleaned ?: proactive
@@ -539,6 +544,7 @@ class AgentOrchestrator(
         } finally {
             tools.runType = AgentRunType.CHAT
             tools.turnStartedAt = Long.MAX_VALUE
+            tools.afterReply.clear()
             if (streamToUi) _turnState.value = TurnState.Idle
         }
     }

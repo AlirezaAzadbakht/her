@@ -64,6 +64,8 @@ open class ToolRegistry(
     var runType: AgentRunType = AgentRunType.CHAT
     /** When the running turn began; a list item ticked by hand after this is theirs, not hers to change. */
     var turnStartedAt: Long = Long.MAX_VALUE
+    /** What a tool says in chat that belongs after her reply (a saved question); the orchestrator delivers it then. */
+    val afterReply = mutableListOf<String>()
 
     internal fun nowMillis(): Long = repo.clock.nowMillis()
 
