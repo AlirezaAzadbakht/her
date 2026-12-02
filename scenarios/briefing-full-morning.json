@@ -6,12 +6,13 @@
   "seed": {
     "profile": { "userName": "Alireza", "assistantName": "Her", "timezone": "Asia/Tehran", "preferredLanguage": "English" },
     "tools": [
-      { "name": "create_calendar_event", "arguments": { "title": "Design review", "when": "today at 11am" } },
+      { "name": "create_calendar_event", "arguments": { "title": "Design review", "when": "tomorrow at 11am" } },
       { "name": "create_task", "arguments": { "title": "Renew the domain", "dueAt": "yesterday" } },
-      { "name": "create_commitment", "arguments": { "title": "Send the invoice to Mina", "dueAt": "today", "promisedTo": "Mina" } }
+      { "name": "create_commitment", "arguments": { "title": "Send the invoice to Mina", "dueAt": "tomorrow", "promisedTo": "Mina" } }
     ]
   },
   "turns": [
+    { "at": "tomorrow at 8am" },
     { "run": "briefing" }
   ],
   "expect": {

@@ -8,10 +8,11 @@
     "tools": [
       { "name": "create_task", "arguments": { "title": "Renew the domain", "dueAt": "yesterday" } },
       { "name": "update_task", "arguments": { "id": "Renew the domain", "status": "DONE" } },
-      { "name": "create_task", "arguments": { "title": "Pay the electricity bill", "dueAt": "today" } }
+      { "name": "create_task", "arguments": { "title": "Pay the electricity bill", "dueAt": "tomorrow" } }
     ]
   },
   "turns": [
+    { "at": "tomorrow at 8am" },
     { "run": "briefing" }
   ],
   "expect": {
