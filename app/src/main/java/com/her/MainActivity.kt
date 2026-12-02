@@ -138,9 +138,12 @@ class MainActivity : ComponentActivity() {
 
     private fun handleShare(intent: Intent?) {
         if (intent?.action != Intent.ACTION_SEND) return
-        if (intent.type?.startsWith("image/") == true) {
+        val type = intent.type.orEmpty()
+        val pdf = type == "application/pdf"
+        if (pdf || type.startsWith("image/")) {
             @Suppress("DEPRECATION") // the typed overload is API 33+
-            (intent.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM))?.let(vm::consumeSharedImage)
+            val uri = intent.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM) ?: return
+            if (pdf) vm.consumeSharedPdf(uri) else vm.consumeSharedImage(uri)
             return
         }
         val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()

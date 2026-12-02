@@ -10,6 +10,7 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - Tell Her "do the floor first" and she moves that step to the top of the checklist.
 - App lock: turn it on in Settings → Privacy, and opening Her asks for your fingerprint, face or screen lock. Her widgets stop showing what she said and Recents shows a blank card. **Write** on the widget still works.
 - When you're done with a list, Her can take the whole thing away ("I'm back, delete the packing list"), or untick it all so you can use it again next trip. **Undo** works for both.
+- Share a PDF to Her, like a contract or a report, and she reads it: the first 10 pages, scanned ones too. You see which page she's on while she reads. Like a shared photo, this needs a model that can read images, and only the text is kept.
 
 ### Changed
 - The Memory tab opens lighter: how she feels comes first, the counts sit on one line, Lately shows the three newest things (tap **Show more** for the rest), and topics are chips you tap to open.

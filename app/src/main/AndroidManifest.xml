@@ -72,6 +72,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
                 <data android:mimeType="image/*" />
+                <data android:mimeType="application/pdf" />
             </intent-filter>
             <!-- Lets them pick Her as the phone's assistant app, so the assist gesture opens her. -->
             <intent-filter>
