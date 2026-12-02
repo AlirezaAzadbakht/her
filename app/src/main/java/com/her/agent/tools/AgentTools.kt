@@ -35,7 +35,7 @@ internal fun ToolRegistry.registerAgentTools() {
     register("update_agent_state", "Write a private note; kind=digest replaces the rolling note, and content must be nonempty.", objSchema("id" to str(), "kind" to str("note, digest, or another short label"), "content" to str("Nonempty. Use No retained notes. when nothing remains."), "confidence" to num(), required = listOf("kind", "content"))) { args ->
         val now = nowMillis()
         val existing = args.optStringOrNull("id")?.let { repo.getAgentState(it) }
-            ?: args.optStringOrNull("kind")?.takeIf { it == Identity.DIGEST_KIND }?.let { kind ->
+            ?: args.optStringOrNull("kind")?.takeIf { it == Identity.DIGEST_KIND || it == Identity.GAME_KIND }?.let { kind ->
                 repo.agentState().firstOrNull { it.kind == kind }
             }
         val item = (existing ?: AgentStateEntry(newId(), args.requiredString("kind"), args.requiredString("content"), 0.5, now, now, repo.deviceId, 1, null)).copy(
