@@ -77,6 +77,15 @@ class PromptSizeTest {
     }
 
     @Test
+    fun backgroundPassesGetNoConversationRules() = runBlocking {
+        val system = contextBuilder.build().messages.first().content.orEmpty()
+        println("promptSize backgroundSystemChars=${system.length}")
+        assertTrue("background system prompt grew to ${system.length}", system.length <= BACKGROUND_SYSTEM_CHARS)
+        listOf("Checklists:", "When they open their heart:", "Classify carefully", "Getting to know them:").forEach { assertFalse(it, system.contains(it)) }
+        assertTrue(system.contains("Review:") && system.contains("send_learning_reminder") && system.contains("send_companion_checkin"))
+    }
+
+    @Test
     fun writingInPersianIsEnoughForJalali() = runBlocking {
         repo.saveProfile(repo.getProfile().copy(timezone = "Asia/Tehran"))
         repo.saveMessage(repo.newChatMessage(com.her.domain.MessageRole.USER, "فردا ساعت چند جلسه دارم؟", com.her.domain.MessageStatus.SENT))
@@ -103,7 +112,8 @@ class PromptSizeTest {
     private companion object {
         // Just above the trimmed sizes (tools 38159, system 27410, empty bundle 776).
         const val TOOL_CHARS = 42_400
-        const val SYSTEM_CHARS = 33_800
+        const val SYSTEM_CHARS = 33_400
+        const val BACKGROUND_SYSTEM_CHARS = 9_800
         const val BUNDLE_CHARS = 1_100
     }
 }

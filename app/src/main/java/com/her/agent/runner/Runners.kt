@@ -342,8 +342,10 @@ class AgentOrchestrator(
                 null
             }
             val systemExtra = listOfNotNull(extraSystem, already).joinToString("\n\n").takeIf { it.isNotBlank() }
+            // The run's task goes after the context, right before the conversation, so it is what the model reads last
+            // before deciding; ahead of a long bundle it read as a reply to the last message.
             if (systemExtra != null) {
-                messages.add(1, LlmMessage(role = "system", content = systemExtra))
+                messages.add(2, LlmMessage(role = "system", content = systemExtra))
             }
             repo.logDebug("prompt", "contextChars=${built.systemBundle.length} historyMsgs=${messages.count { it.role == "user" || it.role == "assistant" }} totalChars=${messages.sumOf { it.content?.length ?: 0 }} buildMs=${nowMillis() - buildStarted}")
             repo.logDebug("retrieved", built.retrieved.joinToString("\n") { "${it.memoryType}:${it.id}" })

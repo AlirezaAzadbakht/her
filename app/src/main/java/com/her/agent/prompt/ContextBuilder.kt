@@ -58,7 +58,10 @@ class ContextBuilder(
         val zone = repo.profileZone()
         val now = Instant.ofEpochMilli(repo.clock.nowMillis()).atZone(zone)
         val recent = repo.recentMessages(recentLimit)
-        val query = latestUserText ?: recent.takeLast(3).joinToString(" ") { it.content }
+        // A background pass has no message to answer. Its own recent nudges would cue retrieval toward themselves, so it
+        // is cued by what they wrote over the last day, or their last few lines when they have been quiet.
+        val query = latestUserText ?: repo.userMessagesBetween(now.toInstant().toEpochMilli() - DAY_MS, now.toInstant().toEpochMilli() + 1)
+            .joinToString(" ") { it.content }.ifBlank { recent.filter { it.role == MessageRole.USER }.takeLast(3).joinToString(" ") { it.content } }
         val companion = com.her.companion.companionContext(repo, settings, query)
         // The turns just before this message keep the topic in mind; people it names seed associations.
         val before = recent.dropLastWhile { latestUserText != null && it.role == MessageRole.USER && latestUserText.contains(it.content) }.takeLast(2)
@@ -240,10 +243,14 @@ class ContextBuilder(
         }
 
         val messages = buildList {
+            // Only a chat turn answers a message; background passes get the shared core and what they review, not how
+            // to hold a conversation, which also kept them re-saving facts from old history.
+            val chat = latestUserText != null
             add(LlmMessage(role = "system", content = listOf(
-                Identity.SYSTEM_PROMPT,
-                com.her.learning.LearningInstructions.SYSTEM,
-                com.her.companion.CompanionInstructions.SYSTEM,
+                Identity.CORE_PROMPT,
+                if (chat) Identity.CHAT_PROMPT else Identity.REVIEW_PROMPT,
+                if (chat) com.her.learning.LearningInstructions.SYSTEM else com.her.learning.LearningInstructions.AUTONOMOUS,
+                if (chat) com.her.companion.CompanionInstructions.SYSTEM else com.her.companion.CompanionInstructions.AUTONOMOUS,
                 com.her.feelings.EMOTIONAL_INSTRUCTIONS,
             ).joinToString("\n\n")))
             add(LlmMessage(role = "system", content = bundle))

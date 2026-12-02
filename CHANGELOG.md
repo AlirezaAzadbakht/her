@@ -10,6 +10,7 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - Her notices your next alarm and a low battery. If your alarm is early tomorrow or your phone is nearly flat and not charging, she may mention it in passing. This needs no new permission.
 
 ### Changed
+- Her's morning note and her hourly and nightly passes now get only the instructions they need, about a third of what a chat reply gets. They cost fewer tokens, are less likely to reply to your last message again, and her memory is cued by what you wrote that day.
 - The home-screen widgets have a new look that matches the app. **Her** shows her message in the middle of the card, and her orb, the same one as in the app, moves there while she's replying. **How she feels** fits whatever size you give it, from just her orb (the app's own) in one square to her feeling and what's on her mind when it's wide or tall, and the word no longer breaks across lines.
 
 ### Fixed

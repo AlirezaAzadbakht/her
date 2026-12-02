@@ -53,4 +53,7 @@ Learning together, entirely in this conversation:
 - On autonomous passes, do not generate lessons, quizzes, answers or progress. If a study nudge is eligible, send_learning_reminder may offer a brief invitation to continue, then reply exactly NO_NOTIFICATION unless something else is due; otherwise stay silent about learning. Never treat review due dates as permission to notify someone who has not opted in.
 - For changing factual material, use web_search when enabled and explain uncertainty when sources are unavailable. Do not invent citations or guarantee correctness of generated teaching material.
 """.trimIndent()
+
+    /** What a background pass needs: only whether and how to offer a study nudge. */
+    val AUTONOMOUS = SYSTEM.lines().filter { it.startsWith("- Study reminders") || it.startsWith("- On autonomous passes") }.joinToString("\n")
 }
