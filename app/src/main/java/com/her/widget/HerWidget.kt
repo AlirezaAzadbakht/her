@@ -88,8 +88,8 @@ object Widgets {
             )
         }
         if (feelingIds.isNotEmpty()) {
-            // The same orb as the Memory tab's "How she feels".
-            val feelingOrb = WidgetOrb.feeling(dark, px = 320)
+            // The Memory tab's "How she feels" ring, in the feeling's colours.
+            val feelingOrb = WidgetOrb.feeling(palette, dark, px = 320)
             // The middle entry (square) is what launchers before Android 12 get.
             manager.updateAppWidget(
                 feelingIds,
@@ -150,8 +150,8 @@ object Widgets {
         RemoteViews(context.packageName, layout).apply {
             val word = context.getString(feeling.main.word())
             setImageViewBitmap(R.id.widget_orb, orb)
-            setContentDescription(R.id.widget_root, word)
-            setOnClickPendingIntent(R.id.widget_root, openApp(context))
+            setContentDescription(android.R.id.background, word)
+            setOnClickPendingIntent(android.R.id.background, openApp(context))
             if (layout == R.layout.widget_feeling_small) return@apply
             setTextViewText(R.id.widget_feeling_word, word)
             if (feeling.second != null) {
