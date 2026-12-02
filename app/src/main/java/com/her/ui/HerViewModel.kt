@@ -76,6 +76,8 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
     val usage = graph.repo.observeUsageToday().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     init {
+        // Where they are now, for the morning forecast; a no-op while weather is off.
+        viewModelScope.launch(Dispatchers.IO) { runCatching { graph.location.weatherPoint(fresh = true) } }
         viewModelScope.launch {
             graph.connectivity.online.collect { on ->
                 if (!on) return@collect
@@ -167,7 +169,36 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Sends whatever a failed turn left waiting. */
-    fun retry() = runPending {}
+    fun retry() {
+        val tick = failedTick
+        failedTick = null
+        // Only while its own notice is up: a failed tick retries alone, no turn is cancelled or sent.
+        if (tick != null && notice.value?.notice == app.getString(R.string.list_save_failed)) {
+            notice.value = null
+            setListItemDone(tick.first, tick.second)
+            return
+        }
+        runPending {}
+    }
+
+    /** A tick that did not save, so Try again can save it. */
+    private var failedTick: Pair<String, Boolean>? = null
+
+    fun listItems(list: String) = graph.repo.observeList(list)
+
+    /** A checkbox tap is saved on its own: no message, no reply. On failure the box shows what was saved before. */
+    fun setListItemDone(id: String, done: Boolean) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                graph.repo.setListItemDone(id, done)
+            } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                failedTick = id to done
+                notice.value = TurnResult(null, failed = true, error = redactSecrets(e.message ?: "save failed"), callsUsed = 0, runId = "", notice = app.getString(R.string.list_save_failed))
+            }
+        }
+    }
 
     private fun runPending(before: suspend () -> Unit) {
         notice.value = null
@@ -192,8 +223,18 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
         val targets = receipts.filter { it.undoable && !it.undone }
         if (targets.isEmpty()) return
         viewModelScope.launch(Dispatchers.IO) {
-            val reversed = targets.filter { runCatching { graph.tools.undo(it.entityType, it.entityId) }.getOrDefault(false) }
-            if (reversed.size < targets.size) {
+            var complete = true
+            val reversed = targets.filter { receipt ->
+                if (receipt.entityType == Receipts.LISTS) {
+                    // A partial list undo still counts as done: what was left had changed since, and trying again cannot help.
+                    val all = runCatching { graph.tools.undoList(receipt.undo) }
+                    complete = complete && all.getOrDefault(false)
+                    all.isSuccess
+                } else {
+                    runCatching { graph.tools.undo(receipt.entityType, receipt.entityId) }.getOrDefault(false).also { complete = complete && it }
+                }
+            }
+            if (!complete) {
                 notice.value = TurnResult(
                     assistantText = null,
                     failed = true,
@@ -249,12 +290,16 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
         if (before.quietHours != after.quietHours) {
             viewModelScope.launch(Dispatchers.IO) { graph.scheduler.enqueueAll() }
         }
-        if (before.placeRemindersEnabled != after.placeRemindersEnabled) rearmReminders()
+        if (before.placeRemindersEnabled != after.placeRemindersEnabled || (!before.weatherEnabled && after.weatherEnabled)) rearmReminders()
     }
 
-    /** Adds or removes place alerts after the setting, a location permission, or the location switch changed. */
+    /**
+     * Adds or removes place alerts after the setting, a location permission, or the location switch changed.
+     * Also saves where they are for the forecast, so the morning note knows without background location.
+     */
     fun rearmReminders() {
         viewModelScope.launch(Dispatchers.IO) { runCatching { graph.reminderAlarms.rearmAll(graph.repo) } }
+        viewModelScope.launch(Dispatchers.IO) { runCatching { graph.location.weatherPoint(fresh = true) } }
     }
 
     fun runHourly() = graph.scheduler.runHourlyNow()

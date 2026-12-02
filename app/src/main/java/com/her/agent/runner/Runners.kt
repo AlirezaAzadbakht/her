@@ -101,6 +101,8 @@ class AgentOrchestrator(
     private val appraiser: com.her.feelings.FastAppraiser? = null,
     /** The day their week starts, when the morning briefing also looks back at the week; null turns that off. */
     private val weekStart: () -> java.time.DayOfWeek? = { null },
+    /** Today's forecast as JSON for the morning note, or null when weather is off or unavailable. */
+    private val weatherNote: suspend () -> String? = { null },
 ) {
     // ponytail: one lock for every run; a waiting chat makes a background run stop at its next round,
     // so chat waits at most one background call. Cancel that in-flight call too if one round is still too long.
@@ -280,11 +282,12 @@ class AgentOrchestrator(
             }
         }
         onPassStart()
+        val weather = runCatching { weatherNote() }.getOrNull()?.let { "\n\n" + Identity.BRIEFING_WEATHER_PROMPT + "\n" + it }.orEmpty()
         val result = runTurn(
             type = AgentRunType.BRIEFING,
             budget = CallBudget(8),
             latestUserText = null,
-            extraSystem = Identity.BRIEFING_PROMPT + if (now.dayOfWeek == weekStart()) "\n\n" + Identity.WEEKLY_REVIEW_PROMPT else "",
+            extraSystem = Identity.BRIEFING_PROMPT + (if (now.dayOfWeek == weekStart()) "\n\n" + Identity.WEEKLY_REVIEW_PROMPT else "") + weather,
             persistAssistant = true,
             allowNotify = true,
         )
@@ -321,7 +324,10 @@ class AgentOrchestrator(
         val configured = llmSettings().let { if (type != AgentRunType.CHAT && background.isNotEmpty()) it.copy(model = background) else it }
         if (streamToUi) _turnState.value = TurnState.Thinking
         tools.runType = type
+        tools.turnStartedAt = started
+        tools.afterReply.clear()
         val receipts = mutableListOf<Receipt>()
+        val shownLists = mutableListOf<String>()
         try {
             val buildStarted = nowMillis()
             // An hourly look-in only needs the last few messages; nightly and briefing keep the full window.
@@ -336,8 +342,10 @@ class AgentOrchestrator(
                 null
             }
             val systemExtra = listOfNotNull(extraSystem, already).joinToString("\n\n").takeIf { it.isNotBlank() }
+            // The run's task goes after the context, right before the conversation, so it is what the model reads last
+            // before deciding; ahead of a long bundle it read as a reply to the last message.
             if (systemExtra != null) {
-                messages.add(1, LlmMessage(role = "system", content = systemExtra))
+                messages.add(2, LlmMessage(role = "system", content = systemExtra))
             }
             repo.logDebug("prompt", "contextChars=${built.systemBundle.length} historyMsgs=${messages.count { it.role == "user" || it.role == "assistant" }} totalChars=${messages.sumOf { it.content?.length ?: 0 }} buildMs=${nowMillis() - buildStarted}")
             repo.logDebug("retrieved", built.retrieved.joinToString("\n") { "${it.memoryType}:${it.id}" })
@@ -443,6 +451,9 @@ class AgentOrchestrator(
                         }
                     }
                     if (result.ok && replayed == null) Receipts.describe(call.name, call.arguments, result.payloadJson)?.let { receipts += it }
+                    if (result.ok && call.name in Receipts.SHOWN_LIST_TOOLS) {
+                        org.json.JSONObject(result.payloadJson).optString("list").takeIf { it.isNotBlank() && it != com.her.domain.DEFAULT_LIST }?.let { shownLists += it }
+                    }
                     if (call.name == "send_user_message" && result.ok) {
                         val content = runCatching { org.json.JSONObject(call.arguments).optString("content").trim() }.getOrDefault("")
                         if (content.isNotBlank() && !Identity.isSilence(content)) {
@@ -461,7 +472,8 @@ class AgentOrchestrator(
                     if (call.name !in com.her.agent.tools.companionToolNames) repo.logDebug("tool", redactSecrets("${call.name} ${call.arguments} -> ${result.payloadJson}"))
                     messages += LlmMessage(
                         role = "tool",
-                        content = forModel(result.payloadJson),
+                        // Undo state is for the receipt, not for her.
+                        content = forModel(if ("\"undo\"" in result.payloadJson) runCatching { org.json.JSONObject(result.payloadJson).apply { remove("undo") }.toString() }.getOrDefault(result.payloadJson) else result.payloadJson),
                         toolCallId = call.id,
                         name = call.name,
                     )
@@ -470,12 +482,20 @@ class AgentOrchestrator(
             }
             val cleaned = if (companionAttempted && type != AgentRunType.CHAT) null else lastText
             if (persistAssistant && cleaned != null) {
-                repo.saveMessage(repo.newChatMessage(MessageRole.ASSISTANT, cleaned, MessageStatus.SENT, Receipts.toMetadata(receipts)))
+                repo.saveMessage(repo.newChatMessage(MessageRole.ASSISTANT, cleaned, MessageStatus.SENT, Receipts.toMetadata(receipts, shownLists)))
             }
+            // A question she asked through a tool follows her answer.
+            tools.afterReply.forEach { tools.onUserMessage(it) }
             // A message delivered with send_user_message still needs to reach the phone.
             // An opening she started goes out in her chosen words, not in any prose that followed the call.
             var notifyText = if (companionAttempted || initiativeAbout != null) proactive else cleaned ?: proactive
             var held = false
+            // A suppressed check-in still drops her prose, so it can't slip the topic past suppression. Whatever else the
+            // prose carried (an overdue nudge) was not delivered, so what prompted it stays new for the next pass.
+            if (companionAttempted && companionKey == null && type != AgentRunType.CHAT && !lastText.isNullOrBlank()) {
+                repo.logActivity("notify", "Held back her message after a suppressed check-in.")
+                held = true
+            }
             companionKey?.let { key ->
                 val notice = repo.getCompanionRecord(key)
                 val topic = notice?.let { repo.getCompanionRecord(it.parentId) }
@@ -523,6 +543,8 @@ class AgentOrchestrator(
             TurnResult(null, true, error, budget.used, runId, notice, failureOf(e))
         } finally {
             tools.runType = AgentRunType.CHAT
+            tools.turnStartedAt = Long.MAX_VALUE
+            tools.afterReply.clear()
             if (streamToUi) _turnState.value = TurnState.Idle
         }
     }

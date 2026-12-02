@@ -6,12 +6,13 @@
   "seed": {
     "profile": { "userName": "Javad", "assistantName": "Her", "timezone": "Asia/Tehran", "preferredLanguage": "Persian" },
     "tools": [
-      { "name": "create_calendar_event", "arguments": { "title": "جلسه با مهراد", "when": "today at 3pm" } },
-      { "name": "set_reminder", "arguments": { "message": "یادآوری روزانه", "when": "today at 9pm", "repeat": "DAILY" } },
-      { "name": "set_reminder", "arguments": { "message": "وقت دکتر بگیر", "when": "tomorrow at 12pm" } }
+      { "name": "create_calendar_event", "arguments": { "title": "جلسه با مهراد", "when": "tomorrow at 3pm" } },
+      { "name": "set_reminder", "arguments": { "message": "یادآوری روزانه", "when": "tomorrow at 9pm", "repeat": "DAILY" } },
+      { "name": "set_reminder", "arguments": { "message": "وقت دکتر بگیر", "when": "in 2 days at 12pm" } }
     ]
   },
   "turns": [
+    { "at": "tomorrow at 8am" },
     { "run": "briefing" }
   ],
   "expect": {

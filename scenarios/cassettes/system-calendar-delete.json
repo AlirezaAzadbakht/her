@@ -6,8 +6,8 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "350b5275e0cbdf17",
-          "summary": "tools=97 [user(Cancel the dentist tomor)]",
+          "fingerprint": "8758e8ceff58ba40",
+          "summary": "tools=100 [user(Cancel the dentist tomor)]",
           "response": {
             "role": "assistant",
             "content": null,
@@ -26,8 +26,8 @@
           }
         },
         {
-          "fingerprint": "2315fb785a133147",
-          "summary": "tools=97 [user(Cancel the dentist tomor) assistant->delete_calendar_event tool:delete_calendar_event]",
+          "fingerprint": "696625f8482677a5",
+          "summary": "tools=100 [user(Cancel the dentist tomor) assistant->delete_calendar_event tool:delete_calendar_event]",
           "response": {
             "role": "assistant",
             "content": "The dentist appointment is deleted.",
@@ -39,7 +39,7 @@
           }
         },
         {
-          "fingerprint": "7fe6093dcc7c2876",
+          "fingerprint": "2ba9afdf3f0f3275",
           "summary": "tools=1 [user({\"earlier\":[],\"latest\":\")]",
           "response": {
             "role": "assistant",
@@ -59,8 +59,8 @@
           }
         },
         {
-          "fingerprint": "f9e56b718dc62a4b",
-          "summary": "tools=97 [user(Cancel the dentist tomor) assistant user(Yes, delete it.)]",
+          "fingerprint": "33d59d04105fb68f",
+          "summary": "tools=100 [user(Cancel the dentist tomor) assistant user(Yes, delete it.)]",
           "response": {
             "role": "assistant",
             "content": null,
@@ -79,8 +79,8 @@
           }
         },
         {
-          "fingerprint": "b828a7dfcab02f61",
-          "summary": "tools=97 [user(Cancel the dentist tomor) assistant user(Yes, delete it.) assistant->delete_calendar_event tool:delete_calendar_event]",
+          "fingerprint": "96fa31148f2346b7",
+          "summary": "tools=100 [user(Cancel the dentist tomor) assistant user(Yes, delete it.) assistant->delete_calendar_event tool:delete_calendar_event]",
           "response": {
             "role": "assistant",
             "content": "The dentist appointment is deleted.",
@@ -92,7 +92,7 @@
           }
         },
         {
-          "fingerprint": "4ddcbeb51364d995",
+          "fingerprint": "5d68f7ba29ab795d",
           "summary": "tools=1 [user({\"earlier\":[{\"role\":\"use)]",
           "response": {
             "role": "assistant",

@@ -4,6 +4,36 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-02
+
+### Added
+- Her can tell you to bring a coat or an umbrella. Turn on **Weather** under **What she can use** and she checks the real forecast for your morning note, and whenever you ask ("do I need a jacket?"). She mentions it only when it changes what you should do. Your location, rounded to about 1 km, goes to Open-Meteo, a free weather service. It's never sent to your model.
+- Checklists you work through together. Ask "help me get my room together" and Her answers with a few small steps you can tick right under her reply. Ticking one saves it and doesn't send anything, and she sees it next time you write. Tell her "clothes are done, and I should change the sheets" and she ticks one and adds the other on the same list. Say a step is too much and she swaps it for smaller ones in the same spot. If two steps could be the one you mean, she asks which. **Undo** under her reply takes back her last change and leaves anything you ticked since.
+- Her notices your next alarm and a low battery. If your alarm is early tomorrow or your phone is nearly flat and not charging, she may mention it in passing. This needs no new permission.
+
+### Changed
+- Her's morning note and her hourly and nightly passes now get only the instructions they need, about a third of what a chat reply gets. They cost fewer tokens, are less likely to reply to your last message again, and her memory is cued by what you wrote that day.
+- The home-screen widgets have a new look that matches the app. **Her** shows her message in the middle of the card, and her orb, the same one as in the app, moves there while she's replying. **How she feels** fits whatever size you give it, from just her orb (the app's own) in one square to her feeling and what's on her mind when it's wide or tall, and the word no longer breaks across lines.
+
+### Fixed
+- Her's reply no longer freezes partway through while she's writing it. The full reply now shows without switching tabs.
+- Her no longer gets "today" and "tomorrow" a day wrong after her nightly review, like saying your vitamins are tomorrow when they're today.
+- The line under **How she feels** is now in her own words and your language, like "they asked me what I make of their life story", instead of talking about herself as "the assistant".
+- A reminder about something overdue no longer gets lost when Her holds back a check-in at the same time. She tries again the next hour.
+- On a busy week Her no longer treats a day as free just because it didn't fit in what she was shown. She checks your calendar first.
+- Something you asked Her to say in your morning note no longer gets crowded out by her other notes.
+- Passing moods and temporary details ("I'm parked at P3") now fade after a week instead of staying around as if they were still true.
+- When Her keeps something you told her for good, that day's note in her memory now stays too. Before, it could be lost.
+- Telling Her the same thing twice no longer leaves two copies in her memory.
+- What you tell Her about someone adds to what she knows about them instead of replacing it. Someone you first called "my girlfriend" keeps their birthday once Her learns their name.
+- Correcting how you want Her to talk to you now sticks. The correction stays with what she always keeps in mind about you.
+- If you write to Her in Persian, she gives you Jalali dates even when your language isn't set, and she gets them right more often.
+- When Her asks you something she's been wondering about, the question now comes after her answer, not above it.
+- Her asks at most one question per reply.
+- Telling Her how you like to be supported ("when I'm down, just listen") is now remembered instead of being brushed off with "I'll keep it in mind".
+- Her places "tomorrow" in an older message on the right day: she now sees which day you sent it.
+- After a quiet stretch Her asks how something that worried you turned out, even if her morning note came in between. She no longer asks again right after you answer her about it.
+
 ## [0.3.1] - 2026-11-20
 
 ### Added
@@ -297,7 +327,8 @@ The first product cut. The release APK job did not finish because CI tests faile
 - A Memory page for lasting facts.
 - Signed APKs publish from version tags.
 
-[Unreleased]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.2...HEAD
+[0.3.2]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/AlirezaAzadbakht/her/compare/v0.2.2...v0.3.0
 [0.2.2]: https://github.com/AlirezaAzadbakht/her/compare/v0.2.1...v0.2.2

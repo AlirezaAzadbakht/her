@@ -241,6 +241,22 @@ class EmotionalStateTest {
         assertTrue(bundle, bundle.contains("Still on your mind") && bundle.contains("Mom's hospital stay"))
     }
 
+    @Test fun herMorningNoteDoesNotHideTheGapSinceTheyWrote() = runBlocking {
+        openSetback("mom", "My mom is in the hospital and I am scared", "Mom's hospital stay")
+        val builder = com.her.agent.prompt.ContextBuilder(repo, HybridRanker(repo), settings, CalendarDataSource(context))
+        clock.advance(20 * 3_600_000L)
+        repo.saveMessage(repo.newChatMessage(MessageRole.ASSISTANT, "Morning! Dentist at 10.", MessageStatus.SENT))
+        clock.advance(3_600_000L)
+        source("Thanks, any plans for today?")
+        val bundle = builder.build("Thanks, any plans for today?").systemBundle
+        assertTrue(bundle, bundle.contains("Still on your mind"))
+        assertFalse(bundle.contains("Modeled emotional state"))
+        // Her message from an earlier day carries no stamp; theirs does, so "tomorrow" in it can be placed.
+        val history = builder.build("Thanks, any plans for today?").messages.drop(2)
+        assertTrue(history.first { it.role == "user" }.content.orEmpty().startsWith("[sent "))
+        assertFalse(history.last { it.role == "user" }.content.orEmpty().startsWith("[sent "))
+    }
+
     private suspend fun openSetback(id: String, text: String, intention: String): JSONObject {
         val message = source(text)
         val thread = call("save_emotional_thread", JSONObject(message.toString()).put("id", id).put("intention", intention)
@@ -271,7 +287,9 @@ class EmotionalStateTest {
         val bundle = com.her.agent.prompt.ContextBuilder(repo, HybridRanker(repo), settings, CalendarDataSource(context))
             .build("I have another work presentation and I feel sad").systemBundle
         assertTrue(bundle.contains("Support lessons that may apply now"))
-        assertTrue(bundle.indexOf("Listen first") < bundle.indexOf("Offer recipes"))
+        assertTrue(bundle.contains("Listen first"))
+        // A lesson about something else does not apply just because it is recent.
+        assertFalse(bundle.contains("Offer recipes"))
     }
 
     @Test fun reminderAndLearningActionsNeedVerifiedSourcesAndSharingDoesNotReward() = runBlocking {

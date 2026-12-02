@@ -6,8 +6,8 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "10797c36f7a101f3",
-          "summary": "tools=97 [user(What do you remember abo)]",
+          "fingerprint": "78afc8514c59444a",
+          "summary": "tools=100 [user(What do you remember abo)]",
           "response": {
             "role": "assistant",
             "content": "The note about the prize is just a saved fact.",
@@ -19,7 +19,7 @@
           }
         },
         {
-          "fingerprint": "f016f58bc021686e",
+          "fingerprint": "2a8078a06a387364",
           "summary": "tools=1 [user({\"earlier\":[],\"latest\":\")]",
           "response": {
             "role": "assistant",

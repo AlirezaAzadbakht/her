@@ -6,10 +6,11 @@
   "seed": {
     "profile": { "userName": "Alireza", "assistantName": "Her", "timezone": "Asia/Tehran", "preferredLanguage": "Persian" },
     "tools": [
-      { "name": "create_task", "arguments": { "title": "تمدید بیمه ماشین", "dueAt": "today" } }
+      { "name": "create_task", "arguments": { "title": "تمدید بیمه ماشین", "dueAt": "tomorrow" } }
     ]
   },
   "turns": [
+    { "at": "tomorrow at 8am" },
     { "run": "briefing" }
   ],
   "expect": {

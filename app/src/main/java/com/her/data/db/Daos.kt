@@ -137,7 +137,7 @@ interface UserUnderstandingDao {
     @Query("SELECT * FROM user_understandings WHERE deletedAt IS NULL AND status = :status ORDER BY importance DESC, updatedAt DESC")
     suspend fun byStatus(status: MemoryStatus): List<UserUnderstandingEntity>
 
-    @Query("SELECT * FROM user_understandings WHERE deletedAt IS NULL AND status = :status AND facet = :facet LIMIT 1")
+    @Query("SELECT * FROM user_understandings WHERE deletedAt IS NULL AND status = :status AND facet = :facet ORDER BY updatedAt DESC LIMIT 1")
     suspend fun byFacet(facet: String, status: MemoryStatus): UserUnderstandingEntity?
 }
 
@@ -268,6 +268,9 @@ interface GroceryDao {
 
     @Query("SELECT * FROM groceries WHERE deletedAt IS NULL ORDER BY status ASC, name ASC")
     suspend fun allActive(): List<GroceryEntity>
+
+    @Query("SELECT * FROM groceries WHERE deletedAt IS NULL AND list = :list ORDER BY position ASC, createdAt ASC")
+    fun observeList(list: String): Flow<List<GroceryEntity>>
 
     @Query("UPDATE groceries SET deletedAt = :at, updatedAt = :at, version = version + 1 WHERE id = :id")
     suspend fun softDelete(id: String, at: Long)

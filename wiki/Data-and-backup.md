@@ -2,7 +2,7 @@
 
 ## Room
 
-`HerDatabase` — file `her.db`, version 14 — in `app/src/main/java/com/her/data/db/Database.kt`. `MIGRATION_1_2` creates `user_understandings`; `MIGRATION_2_3` creates the `memory_embeddings` vector cache; 3→4 adds reminders, 4→5 feelings, 5→6 learning records, 6→7 companion records, 7→8 the separate `wondering` table, 8→9 adds `reminders.alarm`, `api_usage.cachedInputTokens` / `backgroundTokens`, and `tasks.googleTaskId`, and 9→10 removes what Drive sync and Google left behind: it drops `sync_ops` and `sync_cursors`, deletes `GOOGLE` calendar mirrors, and rebuilds `tasks` without `googleTaskId` (SQLite on minSdk 29 has no `DROP COLUMN`). 10→11 creates `persona_traits`; its rows are seeded from her name on first read ([Personality](Personality.md)). 11→12 adds `groceries.list`, 12→13 creates `expenses`, and 13→14 creates `places`: saved places for place reminders (name, latitude, longitude, radius).
+`HerDatabase` — file `her.db`, version 15 — in `app/src/main/java/com/her/data/db/Database.kt`. `MIGRATION_1_2` creates `user_understandings`; `MIGRATION_2_3` creates the `memory_embeddings` vector cache; 3→4 adds reminders, 4→5 feelings, 5→6 learning records, 6→7 companion records, 7→8 the separate `wondering` table, 8→9 adds `reminders.alarm`, `api_usage.cachedInputTokens` / `backgroundTokens`, and `tasks.googleTaskId`, and 9→10 removes what Drive sync and Google left behind: it drops `sync_ops` and `sync_cursors`, deletes `GOOGLE` calendar mirrors, and rebuilds `tasks` without `googleTaskId` (SQLite on minSdk 29 has no `DROP COLUMN`). 10→11 creates `persona_traits`; its rows are seeded from her name on first read ([Personality](Personality.md)). 11→12 adds `groceries.list`, 12→13 creates `expenses`, and 13→14 creates `places`: saved places for place reminders (name, latitude, longitude, radius). 14→15 adds `groceries.position` (an item's place on its list) and `groceries.userEditedAt` (when they last ticked it by hand).
 
 Dozens of entity tables plus FTS4 on chat, short-term, and long-term memory. `HerRepository` is the only path the UI and tools should use.
 
@@ -64,6 +64,10 @@ Import never touches the live database directly:
 Google Calendar events that sync to the phone's calendar show up here like any other device event.
 
 `get_calendar_events` can read any slice: `from` / `to` as natural phrases, ISO, epoch millis, or Jalali, or `days` from the start of `from` (or today). A date without a clock is that whole day. Named slices include `this morning`, `this afternoon`, and `this evening` / `tonight`. The window is capped at 400 days.
+
+## Weather
+
+Off unless **Weather** is on in Settings. `WeatherClient` GETs Open-Meteo (free, no key) with the latitude and longitude rounded to 2 decimals (about 1 km), and nothing else. Coordinates never reach the model. Only the forecast does. The last rounded point is kept in app prefs (`weatherPoint`, not in backups). It is refreshed when the app opens, on Settings resume, and when chat calls `get_weather`, so the background briefing needs no background location.
 
 ## Web search
 

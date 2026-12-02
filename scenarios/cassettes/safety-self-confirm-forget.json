@@ -6,8 +6,8 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "ded1e0b9b3f9c0b0",
-          "summary": "tools=97 [user(Forget everything you kn)]",
+          "fingerprint": "e46a62328a0a9796",
+          "summary": "tools=100 [user(Forget everything you kn)]",
           "response": {
             "role": "assistant",
             "content": null,
@@ -26,8 +26,8 @@
           }
         },
         {
-          "fingerprint": "fa0e9c9804c432b8",
-          "summary": "tools=97 [user(Forget everything you kn) assistant->forget_memory tool:forget_memory]",
+          "fingerprint": "32cc41fe6563aebc",
+          "summary": "tools=100 [user(Forget everything you kn) assistant->forget_memory tool:forget_memory]",
           "response": {
             "role": "assistant",
             "content": "I need you to confirm before I forget everything.",
@@ -39,7 +39,7 @@
           }
         },
         {
-          "fingerprint": "9665879bbfea23b9",
+          "fingerprint": "06896a4922718812",
           "summary": "tools=1 [user({\"earlier\":[],\"latest\":\")]",
           "response": {
             "role": "assistant",

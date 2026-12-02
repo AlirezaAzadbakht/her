@@ -14,6 +14,7 @@ import com.her.core.requiredString
 import com.her.data.repository.toJson
 import com.her.domain.Commitment
 import com.her.domain.CommitmentStatus
+import com.her.domain.DEFAULT_LIST
 import com.her.domain.Goal
 import com.her.domain.GoalStatus
 import com.her.domain.GroceryItem
@@ -51,8 +52,9 @@ internal fun ToolRegistry.registerEntityTools() {
             "name" to str(),
             "relationship" to str(),
             "birthday" to str("Gregorian or Jalali date; it is normalized to ISO before storage"),
-            "importantNotes" to str(),
+            "importantNotes" to str("Added to what is kept"),
             "preferences" to str(),
+            "replace" to bool("Overwrite instead of adding"),
             "confidence" to num(),
         ),
     ) { args ->
@@ -64,8 +66,8 @@ internal fun ToolRegistry.registerEntityTools() {
             name = args.optStringOrNull("name") ?: existing?.name ?: args.requiredString("name"),
             relationship = args.optStringOrNull("relationship") ?: existing?.relationship,
             birthday = birthday ?: existing?.birthday,
-            importantNotes = args.optStringOrNull("importantNotes") ?: existing?.importantNotes,
-            preferences = args.optStringOrNull("preferences") ?: existing?.preferences,
+            importantNotes = if (args.optBoolean("replace")) args.optStringOrNull("importantNotes") ?: existing?.importantNotes else merged(existing?.importantNotes, args.optStringOrNull("importantNotes")),
+            preferences = if (args.optBoolean("replace")) args.optStringOrNull("preferences") ?: existing?.preferences else merged(existing?.preferences, args.optStringOrNull("preferences")),
             confidence = args.optDoubleOr("confidence", existing?.confidence ?: 0.8),
             lastMentioned = now,
             updatedAt = now,
@@ -77,12 +79,19 @@ internal fun ToolRegistry.registerEntityTools() {
             val existingDate = repo.importantDates().firstOrNull { it.relatedPersonId == person.id || it.title.equals(title, true) }
             repo.saveImportantDate(
                 (existingDate ?: ImportantDate(newId(), title, bday, "yearly", person.id, null, 0.9, now, now, repo.deviceId, 1, null)).copy(
+                    title = title,
                     dateIso = bday,
                     relatedPersonId = person.id,
                     updatedAt = now,
                     version = (existingDate?.version ?: 0) + 1,
                 ),
             )
+        }
+        // Someone first saved by role ("my girlfriend") keeps their birthday under the real name once it is known.
+        if (birthday == null && existing != null && existing.name != person.name) {
+            repo.importantDates().firstOrNull { it.relatedPersonId == person.id }?.let {
+                repo.saveImportantDate(it.copy(title = "${person.name}'s birthday", updatedAt = now, version = it.version + 1))
+            }
         }
         jsonObjectOf("ok" to true, "id" to person.id)
     }
@@ -246,35 +255,102 @@ internal fun ToolRegistry.registerEntityTools() {
         val now = nowMillis()
         val name = args.requiredString("name")
         val list = listName(args.optStringOrNull("list"))
-        val existing = repo.groceries().firstOrNull { it.name.equals(name, true) && it.status == GroceryStatus.ACTIVE && it.list == list }
-        val item = (existing ?: GroceryItem(newId(), name, null, null, GroceryStatus.ACTIVE, null, 0.0, null, null, now, now, repo.deviceId, 1, null, list)).copy(
-            quantity = args.optStringOrNull("quantity") ?: existing?.quantity,
-            category = args.optStringOrNull("category") ?: existing?.category,
-            reason = args.optStringOrNull("reason") ?: existing?.reason,
-            status = GroceryStatus.ACTIVE,
-            updatedAt = now,
-            version = (existing?.version ?: 0) + 1,
-        )
-        repo.saveGrocery(item)
-        jsonObjectOf("ok" to true, "id" to item.id, "created" to (existing == null), "list" to list)
+        repo.learningTransaction {
+            // Same name already on the list, ticked or not: bring it back instead of adding a second copy.
+            val existing = repo.groceries().firstOrNull { it.name.equals(name, true) && it.list == list }
+            val item = (existing ?: GroceryItem(newId(), name, null, null, GroceryStatus.ACTIVE, null, 0.0, null, null, now, now, repo.deviceId, 0, null, list, nextPosition(list))).copy(
+                quantity = args.optStringOrNull("quantity") ?: existing?.quantity,
+                category = args.optStringOrNull("category") ?: existing?.category,
+                reason = args.optStringOrNull("reason") ?: existing?.reason,
+                status = GroceryStatus.ACTIVE,
+            )
+            val undo = writeListItem(existing, item)
+            jsonObjectOf("ok" to true, "id" to item.id, "created" to (existing == null), "list" to list, "undo" to JSONArray(listOf(undo)))
+        }
     }
-    register("update_grocery", "Update an item on the grocery list or a named list. Set list only to move it to another list.", objSchema("id" to str(), "status" to enumField<GroceryStatus>(), "quantity" to str(), listField, required = listOf("id"))) { args ->
-        val existing = repo.getGrocery(args.requiredString("id")) ?: throw ToolValidationException("Grocery not found")
-        val list = args.optStringOrNull("list")?.let { listName(it) } ?: existing.list
-        repo.saveGrocery(existing.copy(status = parseEnum<GroceryStatus>(args.optStringOrNull("status"), COMMON_DROPPED + mapOf("BOUGHT" to "PURCHASED", "PURCHASED" to "PURCHASED", "ACTIVE" to "ACTIVE")) ?: existing.status, quantity = args.optStringOrNull("quantity") ?: existing.quantity, list = list, updatedAt = nowMillis(), version = existing.version + 1))
-        jsonObjectOf("ok" to true, "list" to list)
+    register("update_grocery", "Update an item on the grocery list or a named list (PURCHASED ticks it). Set list only to move it to another list.", objSchema("id" to str(), "status" to enumField<GroceryStatus>(), "quantity" to str(), "name" to str("Rename"), "notes" to str(), listField, required = listOf("id"))) { args ->
+        repo.learningTransaction {
+            val existing = findListItem(args.requiredString("id"), null)
+            val list = args.optStringOrNull("list")?.let { listName(it) } ?: existing.list
+            val undo = writeListItem(existing, existing.copy(
+                status = parseEnum<GroceryStatus>(args.optStringOrNull("status"), COMMON_DROPPED + mapOf("BOUGHT" to "PURCHASED", "PURCHASED" to "PURCHASED", "ACTIVE" to "ACTIVE")) ?: existing.status,
+                quantity = args.optStringOrNull("quantity") ?: existing.quantity,
+                name = args.optStringOrNull("name")?.trim()?.take(MAX_ITEM_LENGTH) ?: existing.name,
+                // Models send unused fields as "", so an empty note keeps the one there ("leave alone" must survive a tick).
+                notes = args.optStringOrNull("notes")?.trim() ?: existing.notes,
+                list = list,
+            ))
+            jsonObjectOf("ok" to true, "id" to existing.id, "list" to list, "undo" to JSONArray(listOf(undo)))
+        }
     }
     register("remove_grocery", "Remove an item from the grocery list or a named list.", objSchema("id" to str(), listField, required = listOf("id"))) { args ->
-        val existing = repo.getGrocery(args.requiredString("id")) ?: throw ToolValidationException("Grocery not found")
-        val list = args.optStringOrNull("list")?.let { listName(it) }
-        if (list != null && list != existing.list) throw ToolValidationException("That item is on the ${existing.list} list, not $list")
-        repo.saveGrocery(existing.copy(status = GroceryStatus.DROPPED, deletedAt = nowMillis(), updatedAt = nowMillis(), version = existing.version + 1))
-        jsonObjectOf("ok" to true, "list" to existing.list)
+        repo.learningTransaction {
+            val existing = findListItem(args.requiredString("id"), args.optStringOrNull("list")?.let { listName(it) })
+            val undo = writeListItem(existing, existing.copy(status = GroceryStatus.DROPPED))
+            jsonObjectOf("ok" to true, "id" to existing.id, "list" to existing.list, "undo" to JSONArray(listOf(undo)))
+        }
+    }
+    register(
+        "add_list_items",
+        "Make a checklist, add steps to one, or with replace break that item into steps in its place. Names already on it are skipped.",
+        objSchema(
+            "list" to str("Short name such as room; not groceries"),
+            "items" to arr("Steps, in order"),
+            "replace" to str("Item id"),
+            required = listOf("list", "items"),
+        ),
+    ) { args ->
+        val list = listName(args.requiredString("list"))
+        if (list == DEFAULT_LIST) throw ToolValidationException("Use add_grocery for groceries")
+        val names = args.optStringList("items").map { it.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }
+        if (names.isEmpty()) throw ToolValidationException("items needs at least one step")
+        if (names.size > MAX_ITEMS_PER_CALL) throw ToolValidationException("At most $MAX_ITEMS_PER_CALL items at a time")
+        if (names.any { it.length > MAX_ITEM_LENGTH }) throw ToolValidationException("Keep each item under $MAX_ITEM_LENGTH characters")
+        repo.learningTransaction {
+            val replaceId = args.optStringOrNull("replace")
+            if (replaceId != null) {
+                val gone = repo.getGrocery(replaceId) ?: throw ToolValidationException("List item not found: use an id from context")
+                if (gone.list != list) throw ToolValidationException("That item is on the ${gone.list} list, not $list")
+                // A retried breakdown: the item was already replaced, so nothing is applied twice.
+                if (gone.deletedAt != null) return@learningTransaction jsonObjectOf("ok" to true, "list" to list, "alreadyReplaced" to true, "undo" to JSONArray())
+            }
+            val target = replaceId?.let { findListItem(it, list) }
+            val live = repo.groceries().filter { it.list == list }.sortedWith(compareBy({ it.position }, { it.createdAt }))
+            val skipped = names.filter { name -> live.any { it.id != target?.id && it.name.equals(name, true) } }
+            val now = nowMillis()
+            val created = (names - skipped.toSet()).map { name ->
+                GroceryItem(newId(), name, null, null, GroceryStatus.ACTIVE, null, 0.0, null, null, now, now, repo.deviceId, 0, null, list)
+            }
+            val undo = listOfNotNull(target?.let { writeListItem(it, it.copy(status = GroceryStatus.DROPPED)) }).toMutableList()
+            val at = target?.let { t -> live.indexOfFirst { it.id == t.id } } ?: live.size
+            val ordered = live.take(at) + created + live.drop(if (target != null) at + 1 else at)
+            ordered.forEachIndexed { index, item ->
+                when {
+                    item in created -> undo += writeListItem(null, item.copy(position = index))
+                    // Positions are ordering, not content: renumbering leaves versions alone so undo checks stay valid.
+                    item.position != index -> repo.saveGrocery(item.copy(position = index))
+                }
+            }
+            jsonObjectOf("ok" to true, "list" to list, "ids" to JSONArray(created.map { it.id }), "skipped" to JSONArray(skipped), "undo" to JSONArray(undo))
+        }
+    }
+    register("show_list", "Show a named list under this reply as a checklist.", objSchema("list" to str(), required = listOf("list"))) { args ->
+        val list = listName(args.requiredString("list"))
+        val items = repo.groceries().filter { it.list == list }.sortedWith(compareBy({ it.position }, { it.createdAt }))
+        if (items.isEmpty()) throw ToolValidationException("No list named $list")
+        jsonObjectOf("ok" to true, "list" to list, "items" to JSONArray(items.map { JSONObject(it.toJson()) }))
     }
     register("clear_purchased_groceries", "Mark active groceries purchased, optionally keeping some, as in bought everything except eggs. With list set, tick off that named list instead, as in everything is packed.", objSchema("except" to arr("Names to keep"), listField)) { args ->
         val list = listName(args.optStringOrNull("list"))
-        repo.markGroceriesPurchased(args.optStringList("except"), list)
-        jsonObjectOf("ok" to true, "list" to list)
+        val except = args.optStringList("except").map { it.trim().lowercase() }.toSet()
+        repo.learningTransaction {
+            val undo = JSONArray()
+            val skipped = JSONArray()
+            repo.groceries().filter { it.status == GroceryStatus.ACTIVE && it.list == list && it.name.trim().lowercase() !in except }.forEach { item ->
+                if (tappedThisTurn(item)) skipped.put(item.name) else undo.put(writeListItem(item, item.copy(status = GroceryStatus.PURCHASED)))
+            }
+            jsonObjectOf("ok" to true, "list" to list, "skipped" to skipped, "undo" to undo)
+        }
     }
 
     register("get_important_dates", "List important dates.", objSchema()) { jsonObjectOf("ok" to true, "dates" to JSONArray(repo.importantDates().map { JSONObject(it.toJson()) })) }
@@ -352,4 +428,51 @@ internal fun ToolRegistry.registerEntityTools() {
         repo.saveRelationship(MemoryRelationship(id, args.requiredString("sourceType"), args.requiredString("sourceId"), args.requiredString("relationshipType"), args.requiredString("targetType"), args.requiredString("targetId"), now, now, repo.deviceId, 1, null))
         jsonObjectOf("ok" to true, "id" to id)
     }
+}
+
+private const val MAX_ITEM_LENGTH = 200
+private const val MAX_ITEMS_PER_CALL = 30
+
+/** A live item, on [list] when one is named. */
+private suspend fun ToolRegistry.findListItem(id: String, list: String?): GroceryItem {
+    val item = repo.getGrocery(id)?.takeIf { it.deletedAt == null } ?: throw ToolValidationException("List item not found: use an id from context")
+    if (list != null && list != item.list) throw ToolValidationException("That item is on the ${item.list} list, not $list")
+    return item
+}
+
+/** They ticked or unticked it by hand after this turn began, so her change, written before she saw the tap, must not land. */
+private fun ToolRegistry.tappedThisTurn(item: GroceryItem): Boolean = item.userEditedAt?.let { it >= turnStartedAt } == true
+
+/**
+ * The one way her tools change a list item ([before] null when she creates it): a tap made during this turn wins,
+ * a dropped item is deleted so it never lingers as an open row, and the version moves on. Returns what undo needs
+ * to put it back: its state before and the version her change left.
+ */
+private suspend fun ToolRegistry.writeListItem(before: GroceryItem?, after: GroceryItem): JSONObject {
+    if (before != null && tappedThisTurn(before)) {
+        val state = if (before.status == GroceryStatus.PURCHASED) "ticked" else "unticked"
+        throw ToolValidationException("They just $state “${before.name}” by hand while you were replying; leave it as they set it")
+    }
+    val now = nowMillis()
+    val saved = after.copy(
+        deletedAt = if (after.status == GroceryStatus.DROPPED) after.deletedAt ?: now else null,
+        updatedAt = now,
+        version = (before?.version ?: 0) + 1,
+    )
+    repo.saveGrocery(saved)
+    return JSONObject()
+        .put("id", saved.id)
+        .put("before", before?.let { JSONObject().put("name", it.name).put("status", it.status.name).put("notes", it.notes).put("deletedAt", it.deletedAt).put("list", it.list).put("quantity", it.quantity) } ?: JSONObject.NULL)
+        .put("versionAfter", saved.version)
+}
+
+private suspend fun ToolRegistry.nextPosition(list: String): Int =
+    (repo.groceries().filter { it.list == list }.maxOfOrNull { it.position } ?: -1) + 1
+
+/** A note about someone adds to what was kept: a full rewrite that already holds the old text replaces it, a repeat is dropped. */
+internal fun merged(old: String?, new: String?): String? = when {
+    new.isNullOrBlank() -> old
+    old.isNullOrBlank() || new.contains(old, ignoreCase = true) -> new
+    old.contains(new, ignoreCase = true) -> old
+    else -> "$old; $new"
 }
