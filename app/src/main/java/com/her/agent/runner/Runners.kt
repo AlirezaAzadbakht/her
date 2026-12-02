@@ -16,6 +16,7 @@ import com.her.domain.AgentRun
 import com.her.domain.AgentRunStatus
 import com.her.domain.AgentRunType
 import com.her.domain.ChatMessage
+import com.her.domain.GroceryStatus
 import com.her.domain.LlmMessage
 import com.her.domain.LlmResponse
 import com.her.domain.MessageRole
@@ -287,7 +288,7 @@ class AgentOrchestrator(
             type = AgentRunType.BRIEFING,
             budget = CallBudget(8),
             latestUserText = null,
-            extraSystem = Identity.BRIEFING_PROMPT + (if (now.dayOfWeek == weekStart()) "\n\n" + Identity.WEEKLY_REVIEW_PROMPT else "") + weather,
+            extraSystem = Identity.BRIEFING_PROMPT + (if (now.dayOfWeek == weekStart()) "\n\n" + Identity.WEEKLY_REVIEW_PROMPT else "") + weather + watchNote(),
             persistAssistant = true,
             allowNotify = true,
         )
@@ -295,6 +296,14 @@ class AgentOrchestrator(
             settings.update { it.copy(lastBriefingDate = today) }
         }
         return result
+    }
+
+    /** The topics on their watch list for the morning note to look up, only while web search is on. */
+    private suspend fun watchNote(): String {
+        if (!settings.read().webSearchEnabled) return ""
+        // ponytail: three topics a morning keeps the briefing inside its 8 calls; rotate through the rest if lists grow.
+        val topics = repo.groceries().filter { it.list == Identity.WATCH_LIST && it.status == GroceryStatus.ACTIVE }.take(3)
+        return if (topics.isEmpty()) "" else "\n\n" + Identity.BRIEFING_WATCH_PROMPT + "\n" + topics.joinToString("\n") { "- " + it.name }
     }
 
     /** True, and logged, once today's hourly, nightly and briefing tokens reach the limit set in Settings. */

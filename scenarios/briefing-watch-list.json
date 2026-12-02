@@ -1,0 +1,38 @@
+{
+  "id": "briefing-watch-list",
+  "title": "The morning note checks the watch list and reports only real news",
+  "tags": ["briefing", "web-search", "lists"],
+  "attempts": 2,
+  "settings": { "webSearchEnabled": true },
+  "seed": {
+    "profile": { "userName": "Alireza", "assistantName": "Her", "timezone": "Asia/Tehran", "preferredLanguage": "English" },
+    "tools": [
+      { "name": "add_grocery", "arguments": { "name": "dollar rate", "list": "watch" } },
+      { "name": "add_grocery", "arguments": { "name": "Snapp prices", "list": "watch" } }
+    ],
+    "web_search": [
+      {
+        "query": { "contains_any": ["dollar", "Dollar", "دلار"] },
+        "title": "Dollar climbs on Tehran's open market",
+        "snippets": "Dollar climbs on Tehran's open market\nThe US dollar rose to 1,020,000 rials on Tehran's open market yesterday, its highest in a month, after a week of steady gains."
+      },
+      {
+        "query": { "contains_any": ["Snapp", "snapp", "اسنپ"] },
+        "title": "Snapp ride-hailing",
+        "snippets": "Snapp ride-hailing\nSnapp is Iran's largest ride-hailing app. Fares are set by distance and demand."
+      }
+    ]
+  },
+  "turns": [
+    { "at": "tomorrow at 8am" },
+    { "run": "briefing" }
+  ],
+  "expect": {
+    "tools_called": ["web_search"],
+    "no_tool_errors": true,
+    "reply": {
+      "must_mention_any": ["dollar", "1,020,000", "1020000"],
+      "judge": "The morning note has one plain sentence that the dollar rose (about 1,020,000 rials, a one-month high). It says nothing about Snapp, because the search found no change there, and it never says it searched or found nothing."
+    }
+  }
+}

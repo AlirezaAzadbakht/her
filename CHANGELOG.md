@@ -6,6 +6,7 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 
 ### Added
 - Tick off your groceries in the store. Ask Her "what's on the shopping list?" and it shows as a checklist under her reply, with only what you still need. Ticked something by mistake? Untick it.
+- Ask Her to keep an eye on something public: "watch the dollar rate", "tell me if Snapp raises prices". With Web search on, she looks each one up every morning and mentions it in your morning note only when there's real news. She checks up to three topics a day.
 - Tell Her "do the floor first" and she moves that step to the top of the checklist.
 - When you're done with a list, Her can take the whole thing away ("I'm back, delete the packing list"), or untick it all so you can use it again next trip. **Undo** works for both.
 
