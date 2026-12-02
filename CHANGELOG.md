@@ -7,6 +7,7 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 ### Added
 - Tick off your groceries in the store. Ask Her "what's on the shopping list?" and it shows as a checklist under her reply, with only what you still need. Ticked something by mistake? Untick it.
 - Tell Her "do the floor first" and she moves that step to the top of the checklist.
+- App lock: turn it on in Settings → Privacy, and opening Her asks for your fingerprint, face or screen lock. Her widgets stop showing what she said and Recents shows a blank card. **Write** on the widget still works.
 - When you're done with a list, Her can take the whole thing away ("I'm back, delete the packing list"), or untick it all so you can use it again next trip. **Undo** works for both.
 
 ### Changed

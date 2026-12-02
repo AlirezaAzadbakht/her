@@ -213,6 +213,14 @@
     <string name="widget_description">Her latest message, and a quick way to write to her</string>
     <string name="widget_feeling_description">How she feels right now</string>
     <string name="widget_empty">Say something to her.</string>
+    <string name="widget_locked">Open Her to read what she said.</string>
+    <string name="privacy">Privacy</string>
+    <string name="privacy_desc">Who can open her</string>
+    <string name="app_lock">App lock</string>
+    <string name="app_lock_hint">Opening Her asks for your fingerprint, face or screen lock, and widgets hide what she said.</string>
+    <string name="app_lock_needs_screen_lock">Set a screen lock on your phone first.</string>
+    <string name="app_lock_prompt">Unlock Her</string>
+    <string name="app_lock_unlock">Unlock</string>
     <string name="widget_write">Write</string>
     <string name="widget_write_hint">Tell her anything…</string>
     <string name="widget_send">Send</string>

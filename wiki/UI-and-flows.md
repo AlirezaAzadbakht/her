@@ -141,6 +141,11 @@ Settings is grouped into glass cards that rise in on first open. Each `SectionCa
   - **Hourly during quiet hours** (default off).
   - **Allow background work** while the OS is still battery-optimizing the app.
   - **Allow exact alarms** on Android 12+ while exact alarms are not granted.
+- **Privacy:** **App lock** (default off, kept out of backups) turns on only when the phone has a screen lock (`KeyguardManager.isDeviceSecure`).
+  - `MainActivity` then covers the app, keeping the open tab and an unsent draft underneath, and asks with the framework `BiometricPrompt`: fingerprint, face, or the phone's PIN or pattern. It locks again on every `onStop`, except while the prompt itself has the screen. A cancelled prompt leaves an **Unlock** button.
+  - Recents shows a blank card (`setRecentsScreenshotEnabled`; before Android 13 `FLAG_SECURE`, which also blocks screenshots).
+  - Widgets say "Open Her to read what she said." and drop her feeling note; **Write** still works. Notifications follow Android's own setting for sensitive content on the lock screen.
+  - If the phone's screen lock is removed later, Her opens without asking rather than lock them out of their own data.
 - **Backup:** **Save backup** (system file picker, `her-backup-YYYY-MM-DD.zip`), **Share** (share sheet), **Import**, which asks "Import this backup?" before it replaces everything and restarts the app, and **Export as text**. The result or error shows under the buttons.
 - **Usage today:** API usage numbers that count up.
 - **Advanced:** expands with a turning chevron.
