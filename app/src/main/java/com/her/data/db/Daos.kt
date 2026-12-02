@@ -137,7 +137,7 @@ interface UserUnderstandingDao {
     @Query("SELECT * FROM user_understandings WHERE deletedAt IS NULL AND status = :status ORDER BY importance DESC, updatedAt DESC")
     suspend fun byStatus(status: MemoryStatus): List<UserUnderstandingEntity>
 
-    @Query("SELECT * FROM user_understandings WHERE deletedAt IS NULL AND status = :status AND facet = :facet LIMIT 1")
+    @Query("SELECT * FROM user_understandings WHERE deletedAt IS NULL AND status = :status AND facet = :facet ORDER BY updatedAt DESC LIMIT 1")
     suspend fun byFacet(facet: String, status: MemoryStatus): UserUnderstandingEntity?
 }
 

@@ -110,9 +110,13 @@ internal fun ToolRegistry.registerAgentTools() {
     ) { args ->
         val now = nowMillis()
         val requestedId = args.optStringOrNull("id")
-        val facet = UserUnderstanding.normalizeFacet(args.optStringOrNull("facet"))
-        val existing = requestedId?.let { repo.getUserUnderstanding(it) }
-            ?: repo.activeUserUnderstandingByFacet(facet)
+        // Without a facet or an id the row would land on "other" and replace whatever is kept there.
+        if (requestedId == null && args.optStringOrNull("facet") == null) throw ToolValidationException("Say which facet this is about")
+        val byId = requestedId?.let { repo.getUserUnderstanding(it) }?.takeIf { it.deletedAt == null && it.status == MemoryStatus.ACTIVE }
+        val facet = args.optStringOrNull("facet")?.let { UserUnderstanding.normalizeFacet(it) } ?: byId?.facet ?: "other"
+        // An id only picks the row within its own facet: a stale, forgotten or other-facet row is never rewritten, so
+        // each facet keeps one ACTIVE row.
+        val existing = byId?.takeIf { it.facet == facet } ?: repo.activeUserUnderstandingByFacet(facet)
         val content = args.optStringOrNull("content") ?: existing?.content
             ?: throw ToolValidationException("Missing required field: content")
         val item = (existing ?: UserUnderstanding(
@@ -130,7 +134,7 @@ internal fun ToolRegistry.registerAgentTools() {
             version = 1,
             deletedAt = null,
         )).copy(
-            facet = if (args.optStringOrNull("facet") != null) facet else existing?.facet ?: facet,
+            facet = facet,
             content = content,
             confidence = clamp01(args.optDoubleOr("confidence", existing?.confidence ?: 0.7)),
             importance = clamp01(args.optDoubleOr("importance", existing?.importance ?: 0.6)),
@@ -149,8 +153,10 @@ internal fun ToolRegistry.registerAgentTools() {
             current.copy(
                 userName = args.optStringOrNull("userName") ?: current.userName,
                 assistantName = args.optStringOrNull("assistantName") ?: current.assistantName,
-                timezone = args.optStringOrNull("timezone") ?: current.timezone,
-                preferredLanguage = args.optStringOrNull("preferredLanguage") ?: current.preferredLanguage,
+                timezone = args.optStringOrNull("timezone")?.let { zone ->
+                    runCatching { java.time.ZoneId.of(zone.trim()).id }.getOrElse { throw ToolValidationException("Unknown timezone '$zone'; use an IANA id such as Europe/Berlin") }
+                } ?: current.timezone,
+                preferredLanguage = args.optStringOrNull("preferredLanguage")?.let { normalizeLanguage(it) } ?: current.preferredLanguage,
                 country = args.optStringOrNull("country") ?: current.country,
                 typicalWakeTime = args.optStringOrNull("typicalWakeTime") ?: current.typicalWakeTime,
                 typicalSleepTime = args.optStringOrNull("typicalSleepTime") ?: current.typicalSleepTime,
@@ -188,5 +194,15 @@ internal fun ToolRegistry.registerAgentTools() {
         }
         repo.savePersonaTrait(saved)
         jsonObjectOf("ok" to true, "trait" to trait, "value" to saved.value, "target" to saved.target)
+    }
+}
+
+/** One spelling per language, so the Jalali check and the language rule read the same value. */
+internal fun normalizeLanguage(raw: String): String {
+    val key = raw.trim().lowercase(java.util.Locale.ROOT)
+    return when {
+        key == "fa" || key.startsWith("fa-") || key.startsWith("fa_") || listOf("persian", "farsi", "persisch", "فارسی", "پارسی").any { it in key } -> "Persian"
+        key == "en" || key.startsWith("en-") || key.startsWith("en_") || "english" in key -> "English"
+        else -> raw.trim()
     }
 }
