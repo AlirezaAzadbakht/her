@@ -46,7 +46,7 @@ A long-term memory gets stronger when the person brings it up: if at least half 
 
 Each successful user-visible write in a turn becomes a `Receipt` (`app/src/main/java/com/her/agent/runner/Receipts.kt`), stored in the assistant message's `metadataJson`. Private bookkeeping (agent state, queue, `update_user_understanding`) is not announced. Records she just created are undoable through `ToolRegistry.undo(entityType, id)`. Updates and upserts of existing rows (`add_grocery` on an item already listed, `update_person`) are shown but not undoable.
 
-Named lists (any list but `groceries`) are the exception. Their tools return an `undo` array (each item's state before, and the version her change left), which is kept on the receipt and dropped from what the model reads. All of a reply's edits to one list merge into one `lists` receipt. `ToolRegistry.undoList` restores an item only if its version still matches, so a later tap or reply wins. Any named list a reply touched (or any list, groceries too, through `show_list`) is named in the message metadata's `lists`, and the UI shows it under that reply.
+Named lists (any list but `groceries`) are the exception. Their tools return an `undo` array (each item's state before, and the version her change left), which is kept on the receipt and dropped from what the model reads. All of a reply's edits to one list merge into one `lists` receipt. `ToolRegistry.undoList` restores an item only if its version still matches, so a later tap or reply wins. Any named list a reply touched (or any list, groceries too, that `show_list` or `get_groceries` read) is named in the message metadata's `lists`, and the UI shows it under that reply.
 
 ## Call budgets
 

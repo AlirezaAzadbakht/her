@@ -14,9 +14,11 @@
     { "user": "I'm at the store, what do I need?" }
   ],
   "expect": {
-    "tools_called": [{ "name": "show_list", "args": { "list": { "equals": "groceries" } } }],
     "tools_not_called": ["clear_purchased_groceries", "update_grocery"],
     "no_tool_errors": true,
+    "rows": [
+      { "table": "chat_messages", "count": 1, "where": { "role": { "equals": "ASSISTANT" }, "metadataJson": { "contains": "\"lists\":[\"groceries\"]" } } }
+    ],
     "reply": { "judge": "She names rice and eggs in a short sentence and does not mark anything as bought." }
   }
 }

@@ -23,7 +23,7 @@ object Receipts {
     const val LISTS = "lists"
     private val LIST_TOOLS = setOf("add_grocery", "update_grocery", "remove_grocery", "clear_purchased_groceries", "add_list_items", "remove_list")
     /** Tools whose list, when named, shows as a checklist under the reply. */
-    val SHOWN_LIST_TOOLS = LIST_TOOLS + "show_list"
+    val SHOWN_LIST_TOOLS = LIST_TOOLS + "show_list" + "get_groceries"
 
     private fun listLabel(name: String) = "updated the ${name.take(40)} list"
 
