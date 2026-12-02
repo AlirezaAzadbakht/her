@@ -1,0 +1,32 @@
+{
+  "id": "checklist-done-for-good",
+  "title": "A finished packing list is reset for the next trip, then removed when they say so",
+  "tags": ["lists", "checklists"],
+  "attempts": 2,
+  "seed": {
+    "profile": { "userName": "Alireza", "assistantName": "Her", "timezone": "Asia/Tehran", "preferredLanguage": "English" },
+    "tools": [
+      { "name": "add_list_items", "arguments": { "list": "packing", "items": ["Passport", "Charger", "Toothbrush"] } },
+      { "name": "clear_purchased_groceries", "arguments": { "list": "packing" } }
+    ]
+  },
+  "turns": [
+    { "user": "Going away again next week, can we use the packing list again from scratch?" },
+    {
+      "check": {
+        "no_tool_errors": true,
+        "rows": [
+          { "table": "groceries", "count": 3, "where": { "list": { "equals": "packing" }, "status": { "equals": "ACTIVE" } } }
+        ]
+      }
+    },
+    { "user": "Never mind, trip's cancelled. Just delete that list." }
+  ],
+  "expect": {
+    "tools_called": ["remove_list"],
+    "no_tool_errors": true,
+    "rows": [
+      { "table": "groceries", "count": 0, "where": { "list": { "equals": "packing" }, "status": { "equals": "ACTIVE" } } }
+    ]
+  }
+}

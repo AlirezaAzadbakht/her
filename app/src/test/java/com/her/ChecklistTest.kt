@@ -248,6 +248,65 @@ class ChecklistTest {
         assertTrue(bundle, bundle.contains("[ ] Still to watch"))
     }
 
+    private suspend fun bundle() = ContextBuilder(repo, HybridRanker(repo), settings, CalendarDataSource(context)).build("hi").systemBundle
+
+    @Test
+    fun aListFinishedOverADayAgoShrinksToItsName() = runBlocking {
+        room()
+        call("clear_purchased_groceries", """{"list":"room"}""")
+        assertTrue("just finished: ids stay so she can untick one", bundle().contains("[x] Clear the desk"))
+        clock.advance(25 * 60 * 60 * 1000L)
+        val later = bundle()
+        assertFalse(later, later.contains("Clear the desk"))
+        assertTrue(later, later.contains("room (3 done)"))
+    }
+
+    @Test
+    fun aWholeListIsRemovedOrResetAndUndoBringsItBack() = runBlocking {
+        room()
+        call("clear_purchased_groceries", """{"list":"room"}""")
+        val reset = call("clear_purchased_groceries", """{"list":"room","untick":true}""")
+        assertEquals(List(3) { GroceryStatus.ACTIVE }, items("room").map { it.status })
+        assertTrue(tools.undoList(reset.getJSONArray("undo").toString()))
+        assertEquals(List(3) { GroceryStatus.PURCHASED }, items("room").map { it.status })
+
+        val desk = id("room", "Clear the desk")
+        tools.turnStartedAt = clock.peek()
+        repo.setListItemDone(desk, false)
+        val removed = call("remove_list", """{"list":"room"}""")
+        assertEquals("a tap this turn keeps its item", listOf("Clear the desk"), names("room"))
+        assertEquals("Clear the desk", removed.getJSONArray("skipped").getString(0))
+        tools.turnStartedAt = Long.MAX_VALUE
+        assertTrue(tools.undoList(removed.getJSONArray("undo").toString()))
+        assertEquals(listOf("Put clothes in the basket", "Clear the desk", "Take out the trash"), names("room"))
+    }
+
+    @Test
+    fun aStepMovesToTheFrontWithoutTouchingTheOthers() = runBlocking {
+        room()
+        val versions = items("room").associate { it.id to it.version }
+        val trash = id("room", "Take out the trash")
+        call("update_grocery", """{"id":"$trash","position":1}""")
+        assertEquals(listOf("Take out the trash", "Put clothes in the basket", "Clear the desk"), names("room"))
+        items("room").filter { it.id != trash }.forEach { assertEquals(versions[it.id], it.version) }
+        call("update_grocery", """{"id":"$trash","position":0,"notes":""}""")
+        assertEquals("an empty position leaves it where it is", "Take out the trash", names("room").first())
+        call("update_grocery", """{"id":"$trash","position":9}""")
+        assertEquals("Take out the trash", names("room").last())
+    }
+
+    @Test
+    fun groceriesShowOnlyWhatIsStillToBuy() = runBlocking {
+        call("add_grocery", """{"name":"rice"}""")
+        val milk = call("add_grocery", """{"name":"milk"}""").getString("id")
+        repo.setListItemDone(milk, true)
+        val shown = call("show_list", """{"list":"groceries"}""").getJSONArray("items")
+        assertEquals(1, shown.length())
+        assertEquals("rice", shown.getJSONObject(0).getString("name"))
+        repo.setListItemDone(id("groceries", "rice"), true)
+        assertFalse(tools.execute("show_list", """{"list":"groceries"}""").ok)
+    }
+
     @Test
     fun theRepliesThatShowAListSayWhichOne() {
         val metadata = Receipts.toMetadata(emptyList(), listOf("room", "room", "trip"))

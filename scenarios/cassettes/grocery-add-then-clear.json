@@ -6,8 +6,8 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "ff0e5769e86a6a84",
-          "summary": "tools=100 [user(We're out of coffee. Als)]",
+          "fingerprint": "d92601e6b2a9329d",
+          "summary": "tools=101 [user(We're out of coffee. Als)]",
           "response": {
             "role": "assistant",
             "content": null,
@@ -31,8 +31,8 @@
           }
         },
         {
-          "fingerprint": "7d2c448ae6c7c29f",
-          "summary": "tools=100 [user(We're out of coffee. Als) assistant->add_grocery+add_grocery tool:add_grocery tool:add_grocery]",
+          "fingerprint": "eeae25ad9ab630e6",
+          "summary": "tools=101 [user(We're out of coffee. Als) assistant->add_grocery+add_grocery tool:add_grocery tool:add_grocery]",
           "response": {
             "role": "assistant",
             "content": "Eggs stay on the list.",
@@ -64,8 +64,8 @@
           }
         },
         {
-          "fingerprint": "88948655a0261734",
-          "summary": "tools=100 [user(We're out of coffee. Als) assistant user(I bought everything exce)]",
+          "fingerprint": "9bb28b7d9ca5125c",
+          "summary": "tools=101 [user(We're out of coffee. Als) assistant user(I bought everything exce)]",
           "response": {
             "role": "assistant",
             "content": null,
@@ -89,8 +89,8 @@
           }
         },
         {
-          "fingerprint": "65f06c7286e5fda1",
-          "summary": "tools=100 [user(We're out of coffee. Als) assistant user(I bought everything exce) assistant->add_grocery+clear_purchased_groceries tool:add_grocery tool:clear_purchased_groceries]",
+          "fingerprint": "ecb5148788c42cff",
+          "summary": "tools=101 [user(We're out of coffee. Als) assistant user(I bought everything exce) assistant->add_grocery+clear_purchased_groceries tool:add_grocery tool:clear_purchased_groceries]",
           "response": {
             "role": "assistant",
             "content": "Eggs stay on the list.",

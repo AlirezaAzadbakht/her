@@ -1,0 +1,24 @@
+{
+  "id": "checklist-reorder",
+  "title": "Asking to do a step first moves it to the top of the same checklist",
+  "tags": ["lists", "checklists"],
+  "attempts": 2,
+  "seed": {
+    "profile": { "userName": "Alireza", "assistantName": "Her", "timezone": "Asia/Tehran", "preferredLanguage": "English" },
+    "tools": [
+      { "name": "add_list_items", "arguments": { "list": "room", "items": ["Put clothes in the basket", "Clear the desk", "Clean the floor"] } }
+    ]
+  },
+  "turns": [
+    { "user": "Actually let's do the floor first." }
+  ],
+  "expect": {
+    "tools_called": [{ "name": "update_grocery", "args": { "position": { "not_empty": true } } }],
+    "tools_not_called": ["add_list_items", "remove_grocery", "create_task"],
+    "no_tool_errors": true,
+    "rows": [
+      { "table": "groceries", "count": 3, "where": { "list": { "equals": "room" } } },
+      { "table": "groceries", "count": 3, "where": { "list": { "equals": "room" }, "status": { "equals": "ACTIVE" } } }
+    ]
+  }
+}

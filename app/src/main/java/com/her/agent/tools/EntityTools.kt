@@ -268,7 +268,7 @@ internal fun ToolRegistry.registerEntityTools() {
             jsonObjectOf("ok" to true, "id" to item.id, "created" to (existing == null), "list" to list, "undo" to JSONArray(listOf(undo)))
         }
     }
-    register("update_grocery", "Update an item on the grocery list or a named list (PURCHASED ticks it). Set list only to move it to another list.", objSchema("id" to str(), "status" to enumField<GroceryStatus>(), "quantity" to str(), "name" to str("Rename"), "notes" to str(), listField, required = listOf("id"))) { args ->
+    register("update_grocery", "Update an item on the grocery list or a named list (PURCHASED ticks it). Set list only to move it to another list.", objSchema("id" to str(), "status" to enumField<GroceryStatus>(), "quantity" to str(), "name" to str("Rename"), "notes" to str(), listField, "position" to num("1 = first"), required = listOf("id"))) { args ->
         repo.learningTransaction {
             val existing = findListItem(args.requiredString("id"), null)
             val list = args.optStringOrNull("list")?.let { listName(it) } ?: existing.list
@@ -280,6 +280,15 @@ internal fun ToolRegistry.registerEntityTools() {
                 notes = args.optStringOrNull("notes")?.trim() ?: existing.notes,
                 list = list,
             ))
+            // ponytail: undo puts back its fields, not its place; keep the old position in the undo entry if that matters.
+            // Models fill unused fields with 0 or "", so only a real place (1 or more) moves it.
+            args.optDouble("position").takeIf { it >= 1 }?.let { position ->
+                val others = repo.groceries().filter { it.list == list && it.id != existing.id }.sortedWith(compareBy({ it.position }, { it.createdAt }))
+                val at = (position.toInt() - 1).coerceIn(0, others.size)
+                val moved = repo.getGrocery(existing.id)!!
+                // Positions are ordering, not content: renumbering leaves versions alone so undo checks stay valid.
+                (others.take(at) + moved + others.drop(at)).forEachIndexed { index, item -> if (item.position != index) repo.saveGrocery(item.copy(position = index)) }
+            }
             jsonObjectOf("ok" to true, "id" to existing.id, "list" to list, "undo" to JSONArray(listOf(undo)))
         }
     }
@@ -336,21 +345,22 @@ internal fun ToolRegistry.registerEntityTools() {
     }
     register("show_list", "Show a named list under this reply as a checklist.", objSchema("list" to str(), required = listOf("list"))) { args ->
         val list = listName(args.requiredString("list"))
-        val items = repo.groceries().filter { it.list == list }.sortedWith(compareBy({ it.position }, { it.createdAt }))
-        if (items.isEmpty()) throw ToolValidationException("No list named $list")
+        // Groceries already bought stay off it: what is shown is what is still to buy, ticked off in the store.
+        val items = repo.groceries().filter { it.list == list && (list != DEFAULT_LIST || it.status == GroceryStatus.ACTIVE) }
+            .sortedWith(compareBy({ it.position }, { it.createdAt }))
+        if (items.isEmpty()) throw ToolValidationException(if (list == DEFAULT_LIST) "Nothing is on the grocery list" else "No list named $list")
         jsonObjectOf("ok" to true, "list" to list, "items" to JSONArray(items.map { JSONObject(it.toJson()) }))
     }
-    register("clear_purchased_groceries", "Mark active groceries purchased, optionally keeping some, as in bought everything except eggs. With list set, tick off that named list instead, as in everything is packed.", objSchema("except" to arr("Names to keep"), listField)) { args ->
-        val list = listName(args.optStringOrNull("list"))
-        val except = args.optStringList("except").map { it.trim().lowercase() }.toSet()
-        repo.learningTransaction {
-            val undo = JSONArray()
-            val skipped = JSONArray()
-            repo.groceries().filter { it.status == GroceryStatus.ACTIVE && it.list == list && it.name.trim().lowercase() !in except }.forEach { item ->
-                if (tappedThisTurn(item)) skipped.put(item.name) else undo.put(writeListItem(item, item.copy(status = GroceryStatus.PURCHASED)))
-            }
-            jsonObjectOf("ok" to true, "list" to list, "skipped" to skipped, "undo" to undo)
-        }
+    register(
+        "clear_purchased_groceries",
+        "Mark active groceries purchased, optionally keeping some, as in bought everything except eggs. With list set, tick off that named list instead, as in everything is packed.",
+        objSchema("except" to arr("Names to keep"), listField, "untick" to bool("Untick all instead, to reuse the list")),
+    ) { args ->
+        val (from, to) = if (args.optBoolean("untick")) GroceryStatus.PURCHASED to GroceryStatus.ACTIVE else GroceryStatus.ACTIVE to GroceryStatus.PURCHASED
+        changeWholeList(args, listName(args.optStringOrNull("list"))) { if (it.status == from) it.copy(status = to) else null }
+    }
+    register("remove_list", "Delete a whole list.", objSchema("list" to str(), required = listOf("list"))) { args ->
+        changeWholeList(args, listName(args.requiredString("list"))) { it.copy(status = GroceryStatus.DROPPED) }
     }
 
     register("get_important_dates", "List important dates.", objSchema()) { jsonObjectOf("ok" to true, "dates" to JSONArray(repo.importantDates().map { JSONObject(it.toJson()) })) }
@@ -438,6 +448,23 @@ private suspend fun ToolRegistry.findListItem(id: String, list: String?): Grocer
     val item = repo.getGrocery(id)?.takeIf { it.deletedAt == null } ?: throw ToolValidationException("List item not found: use an id from context")
     if (list != null && list != item.list) throw ToolValidationException("That item is on the ${item.list} list, not $list")
     return item
+}
+
+/**
+ * Applies [change] to each item on [list] not named in `except`; null leaves an item as it is. An item they tapped
+ * this turn keeps its state and is listed in `skipped`.
+ */
+private suspend fun ToolRegistry.changeWholeList(args: JSONObject, list: String, change: (GroceryItem) -> GroceryItem?): JSONObject {
+    val except = args.optStringList("except").map { it.trim().lowercase() }.toSet()
+    return repo.learningTransaction {
+        val undo = JSONArray()
+        val skipped = JSONArray()
+        repo.groceries().filter { it.list == list && it.name.trim().lowercase() !in except }.forEach { item ->
+            val after = change(item) ?: return@forEach
+            if (tappedThisTurn(item)) skipped.put(item.name) else undo.put(writeListItem(item, after))
+        }
+        jsonObjectOf("ok" to true, "list" to list, "skipped" to skipped, "undo" to undo)
+    }
 }
 
 /** They ticked or unticked it by hand after this turn began, so her change, written before she saw the tap, must not land. */

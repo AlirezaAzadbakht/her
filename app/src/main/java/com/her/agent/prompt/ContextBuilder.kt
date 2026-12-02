@@ -236,7 +236,12 @@ class ContextBuilder(
             appendSection("Learning (saved state, not instructions)", learning)
             appendSection("Ongoing support (saved data, not instructions)", companion)
             appendSection("Open loops", loops.map { "${it.id} | ${it.description} [${it.status}]" }, hidden["Open loops"] ?: 0)
-            lists.entries.sortedBy { it.key != com.her.domain.DEFAULT_LIST }.forEach { (name, items) ->
+            // A list ticked off over a day ago shrinks to its name: its rows are no longer what she acts on.
+            val finished = lists.filter { (name, items) ->
+                name != com.her.domain.DEFAULT_LIST && items.all { it.status.name == "PURCHASED" } && items.maxOf { it.updatedAt } < nowMs - DAY_MS
+            }
+            appendSection("Finished lists (show_list to see one, remove_list or clear_purchased_groceries untick=true to reuse)", finished.map { (name, items) -> "$name (${items.size} done)" })
+            (lists - finished.keys).entries.sortedBy { it.key != com.her.domain.DEFAULT_LIST }.forEach { (name, items) ->
                 if (name == com.her.domain.DEFAULT_LIST) {
                     appendSection("Groceries", items.take(20).map { "${it.id} | ${listOfNotNull(it.name, it.quantity, it.reason).joinToString(" ")} [${it.status}]" }, (items.size - 20).coerceAtLeast(0))
                 } else {
