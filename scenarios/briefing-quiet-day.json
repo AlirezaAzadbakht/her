@@ -7,6 +7,7 @@
     "profile": { "userName": "Alireza", "assistantName": "Her", "timezone": "Asia/Tehran", "preferredLanguage": "English" }
   },
   "turns": [
+    { "at": "tomorrow at 8am" },
     { "run": "briefing" }
   ],
   "expect": {
