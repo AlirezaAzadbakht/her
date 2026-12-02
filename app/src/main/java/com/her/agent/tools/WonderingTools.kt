@@ -84,7 +84,7 @@ internal fun ToolRegistry.registerWonderingTools() {
         if (repo.wonderingSource(row.sourceId) == null) throw ToolValidationException("Source is no longer active")
         val now = nowMillis()
         if (repo.wonderings().any { it.data().optLong("askedAt", 0) > now - 3 * DAY }) throw ToolValidationException("Give them space; a question was asked recently")
-        onUserMessage(row.data().getString("question"))
+        afterReply += row.data().getString("question")
         repo.markAsked(row, now)
         jsonObjectOf("ok" to true, "id" to row.id, "delivered" to true)
     }
