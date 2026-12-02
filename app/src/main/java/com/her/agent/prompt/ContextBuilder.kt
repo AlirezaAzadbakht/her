@@ -85,10 +85,12 @@ class ContextBuilder(
         // Groceries show what is still to buy; a named list is a checklist, so ticked items stay, in order.
         val lists = repo.groceries().filter { it.status.name == "ACTIVE" || it.list != com.her.domain.DEFAULT_LIST }.groupBy { it.list }
         val dates = repo.importantDates().capped("Important dates", 12)
-        val queue = repo.agentQueue().filter { it.status.name == "OPEN" }.take(12)
+        // What they asked her to say in the morning comes first, so other open items can't push it out of the briefing.
+        val queue = repo.agentQueue().filter { it.status.name == "OPEN" }
+            .sortedBy { !it.description.startsWith(Identity.MORNING_NOTE) }.capped("Agent queue", 12)
         val allState = repo.agentState()
         val digest = allState.firstOrNull { it.kind == Identity.DIGEST_KIND }
-        val state = allState.filter { it.kind != Identity.DIGEST_KIND }.take(12)
+        val state = allState.filter { it.kind != Identity.DIGEST_KIND }.capped("Agent state", 12)
         val feelings = repo.recentFeelings(6)
         val emotionalRows = repo.companionRecords().filter { it.kind in com.her.feelings.emotionalKinds && !it.data().optBoolean("stale") }
         val from = now.toLocalDate().atStartOfDay(zone).toInstant().toEpochMilli()
@@ -224,8 +226,8 @@ class ContextBuilder(
                 systemCal.map { "${it.id} | ${span(it, zone)} ${it.title}${soon(it.startAt)}" },
                 live = systemCalendar.live(),
             )
-            appendSection("Agent state", state.map { "${it.id} | ${it.kind}: ${it.content}" })
-            appendSection("Agent queue", queue.map { "${it.id} | ${it.description} [${it.status}]${due(it.dueAt, now, zone)}" })
+            appendSection("Agent state", state.map { "${it.id} | ${it.kind}: ${it.content}" }, hidden["Agent state"] ?: 0)
+            appendSection("Agent queue", queue.map { "${it.id} | ${it.description} [${it.status}]${due(it.dueAt, now, zone)}" }, hidden["Agent queue"] ?: 0)
             extraSystem?.let {
                 appendLine()
                 appendLine(it)
@@ -401,7 +403,9 @@ class ContextBuilder(
         if (lines.isEmpty()) {
             appendLine("- none in the next 7 days")
         } else {
-            lines.take(16).forEach { appendLine("- $it") }
+            lines.take(SECTION_LINES).forEach { appendLine("- $it") }
+            // A busy week must not read as free days: say what is cut off.
+            if (lines.size > SECTION_LINES) appendLine("- … and ${lines.size - SECTION_LINES} more not shown; call get_calendar_events before saying a day is free")
         }
     }
 }

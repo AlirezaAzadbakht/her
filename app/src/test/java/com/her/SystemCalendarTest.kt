@@ -140,6 +140,13 @@ class SystemCalendarTest {
     }
 
     @Test
+    fun aBusyWeekSaysEventsAreCutOff() = runBlocking {
+        repeat(20) { calendar.seed("Meeting $it", parseWhen("in ${it % 5 + 1} days at ${8 + it % 4}am")) }
+        val bundle = contextBuilder.build().systemBundle
+        assertTrue(bundle, bundle.contains("… and 4 more not shown; call get_calendar_events"))
+    }
+
+    @Test
     fun getCalendarEventsReadsASingleFutureDay() = runBlocking {
         calendar.seed("Team standup", parseWhen("today at 2pm"))
         calendar.seed("Visa interview", parseWhen("in 14 days at 10am"))
