@@ -11,6 +11,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -112,10 +114,10 @@ private const val StaggeredRows = 20
 private const val TablesPerPage = 6
 private const val RowsPerPage = 50
 
-private const val RecentShown = 10
+private const val RecentShown = 3
 private const val RecentMore = 30
 
-// Glance, lately, feeling, who she is, what she knows, people, the Advanced header, the table page and the query card
+// Feeling, glance, lately, who she is, what she knows, people, the Advanced header, the table page and the query card
 // are one item each, so results always start here.
 private const val ResultIndex = 9
 
@@ -128,7 +130,7 @@ class MemoryScreenState {
     var resultPage by mutableIntStateOf(0)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SqlNavigatorScreen(vm: HerViewModel) {
     val kept = vm.memoryState
@@ -209,8 +211,11 @@ fun SqlNavigatorScreen(vm: HerViewModel) {
         contentPadding = PaddingValues(horizontal = 22.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        item(key = "feeling") {
+            FeelingNow(feeling, blend, Modifier.padding(bottom = 12.dp))
+        }
         item(key = "glance") {
-            counts?.let { Glance(it, Modifier.padding(bottom = 16.dp)) }
+            counts?.let { Glance(it, Modifier.padding(bottom = 20.dp)) }
         }
         item(key = "recent") {
             Column {
@@ -242,36 +247,35 @@ fun SqlNavigatorScreen(vm: HerViewModel) {
                 }
             }
         }
-        item(key = "feeling") {
-            FeelingNow(feeling, blend, Modifier.padding(top = 20.dp, bottom = 12.dp))
-        }
         item(key = "persona") {
             PersonaWeb(persona, Modifier.padding(top = 8.dp, bottom = 12.dp))
         }
         item(key = "topics") {
             if (topics.isNotEmpty()) {
                 Column(Modifier.padding(top = 8.dp, bottom = 12.dp)) {
-                    Label(stringResource(R.string.what_she_knows), Modifier.padding(bottom = 4.dp))
-                    topics.forEach { topic ->
-                        val open = openTopic == topic
-                        CountRow(topic.name.replace('_', ' ').replaceFirstChar { it.uppercase() }, topic.items.size, expandedState = open) {
-                            openTopic = if (open) null else topic
+                    Label(stringResource(R.string.what_she_knows), Modifier.padding(bottom = 8.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        topics.forEach { topic ->
+                            val open = openTopic == topic
+                            TopicChip(topic.name.replace('_', ' ').replaceFirstChar { it.uppercase() }, topic.items.size, open) {
+                                openTopic = if (open) null else topic
+                            }
                         }
-                        if (open) {
-                            Column(Modifier.glassCard(RoundedCornerShape(16.dp)).padding(vertical = 4.dp)) {
-                                topic.items.forEach { item ->
-                                    Text(
-                                        item,
-                                        color = scheme.onBackground,
-                                        fontSize = 14.sp,
-                                        maxLines = 3,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clickable { expanded = item }
-                                            .padding(horizontal = 16.dp, vertical = 10.dp),
-                                    )
-                                }
+                    }
+                    openTopic?.let { topic ->
+                        Column(Modifier.padding(top = 10.dp).glassCard(RoundedCornerShape(16.dp)).padding(vertical = 4.dp)) {
+                            topic.items.forEach { item ->
+                                Text(
+                                    item,
+                                    color = scheme.onBackground,
+                                    fontSize = 14.sp,
+                                    maxLines = 3,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { expanded = item }
+                                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                                )
                             }
                         }
                     }
@@ -493,7 +497,7 @@ private fun RecentRow(memory: RecentMemory, now: Long, onClick: () -> Unit) {
             memory.content,
             color = scheme.onBackground,
             fontSize = 14.sp,
-            maxLines = 2,
+            maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 2.dp),
         )
@@ -665,7 +669,6 @@ private fun CountRow(
     count: Int,
     modifier: Modifier = Modifier,
     monospace: Boolean = false,
-    expandedState: Boolean? = null,
     onClick: () -> Unit,
 ) {
     val colors = Her.colors
@@ -698,7 +701,6 @@ private fun CountRow(
                 .border(1.dp, colors.glassStroke, CircleShape)
                 .padding(horizontal = 10.dp, vertical = 3.dp),
         )
-        if (expandedState != null) Chevron(expandedState, Modifier.padding(start = 8.dp))
     }
 }
 
@@ -713,36 +715,55 @@ private fun Chevron(open: Boolean, modifier: Modifier = Modifier) {
     )
 }
 
+/** The counts as one wrapping line: "128 memories · 14 insights · …", skipping the empty ones. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Glance(counts: MemoryCounts, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth()) {
-        Label(stringResource(R.string.at_a_glance), Modifier.padding(bottom = 8.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf(
-                counts.remembered to R.string.stat_memories,
-                counts.learnt to R.string.stat_insights,
-                counts.noted to R.string.stat_notes,
-                counts.people to R.string.stat_people,
-                counts.dates to R.string.stat_dates,
-            ).forEach { (n, label) ->
-                Column(
-                    Modifier
-                        .weight(1f)
-                        .glassCard(RoundedCornerShape(16.dp))
-                        .padding(vertical = 10.dp, horizontal = 4.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text("$n", color = MaterialTheme.colorScheme.onBackground, style = ConversationStyle.copy(fontSize = 22.sp, lineHeight = 26.sp))
-                    Text(
-                        stringResource(label),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 10.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+    val scheme = MaterialTheme.colorScheme
+    val stats = listOf(
+        counts.remembered to R.string.stat_memories,
+        counts.learnt to R.string.stat_insights,
+        counts.noted to R.string.stat_notes,
+        counts.people to R.string.stat_people,
+        counts.dates to R.string.stat_dates,
+    ).filter { it.first > 0 }
+    if (stats.isEmpty()) return
+    FlowRow(
+        modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        itemVerticalAlignment = Alignment.Bottom,
+    ) {
+        stats.forEach { (n, label) ->
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text("$n", color = scheme.onBackground, style = ConversationStyle.copy(fontSize = 18.sp, lineHeight = 22.sp))
+                Text(
+                    stringResource(label).lowercase(),
+                    color = scheme.onSurfaceVariant,
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(start = 4.dp, bottom = 2.dp),
+                )
             }
         }
+    }
+}
+
+/** A topic as a pill with its count; the open one gets a primary outline. */
+@Composable
+private fun TopicChip(text: String, count: Int, open: Boolean, onClick: () -> Unit) {
+    val colors = Her.colors
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        Modifier
+            .clip(CircleShape)
+            .background(colors.glassFill)
+            .border(1.dp, if (open) scheme.primary else colors.glassStroke, CircleShape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text, color = scheme.onBackground, fontSize = 13.sp, maxLines = 1)
+        Text("$count", color = scheme.primary, fontFamily = FontFamily.Monospace, fontSize = 11.sp, modifier = Modifier.padding(start = 6.dp))
     }
 }
 

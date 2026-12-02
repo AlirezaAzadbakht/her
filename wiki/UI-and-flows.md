@@ -115,11 +115,11 @@ Share (`ACTION_SEND` text/plain) lands in the same conversation via `HerViewMode
 
 `SqlNavigatorScreen` reads top to bottom:
 
-- **At a glance:** five tiles counting active, unforgotten long-term memories, understandings, short-term notes, people and important dates (`SqlBrowser.memoryCounts()`).
-- **Lately:** the ten newest rows across `long_term_memories`, `short_term_memories`, `user_understandings`, and `important_dates` (`SqlBrowser.recentMemories()`, skipping forgotten and non-active ones); **Show more** extends it to thirty. Each reads Remembered, Noted, Learnt, or Updated, with a relative time. Tap one for the full text in a bottom sheet.
 - **How she feels:** her projected feeling (`HerViewModel.feeling`) as a big word beside a still orb. The second feeling in the blend shows as "and a little …". The cause line is the projection's `note` from `feelingCause()`, which picks the recent emotional event that weighs most toward that feeling (its interpretation, else its quoted evidence) or, for concern, the nearest deadline.
+- **At a glance:** one wrapping line of counts ("128 memories · 14 insights · …") for active, unforgotten long-term memories, understandings, short-term notes, people and important dates (`SqlBrowser.memoryCounts()`); zero counts are left out.
+- **Lately:** the three newest rows across `long_term_memories`, `short_term_memories`, `user_understandings`, and `important_dates` (`SqlBrowser.recentMemories()`, skipping forgotten and non-active ones); **Show more** extends it to thirty. Each reads Remembered, Noted, Learnt, or Updated, with a relative time, over one line of its text. Tap one for the full text in a bottom sheet.
 - **Who she is:** her six traits (`HerViewModel.persona`) as a web drawn on a `Canvas`. The dashed outline is the seed from her name, the fill is who she is now, and a caption names any trait she is working on because they asked. See [Personality](Personality.md).
-- **What she knows:** long-term memories by `category` and understandings by `facet` (`SqlBrowser.knownTopics()`), biggest topic first with a count badge. Tap a topic to open its items, most important first; tap an item for the full text.
+- **What she knows:** long-term memories by `category` and understandings by `facet` (`SqlBrowser.knownTopics()`), as wrapping chips, biggest topic first, each with its count. Tap a chip to open its items below the chips, most important first; tap an item for the full text.
 - **People she knows:** `people` by last mentioned (`SqlBrowser.people()`), with relationship. Tap one for their notes, preferences and birthday.
 - **Advanced:** collapsed each time the tab opens. Opening it reveals a read-only browser over `her.db`:
   - The table list (counted only once Advanced first opens), from `sqlite_master` with row-count badges, shows six tables per page. Skeleton rows appear if loading is slow.
