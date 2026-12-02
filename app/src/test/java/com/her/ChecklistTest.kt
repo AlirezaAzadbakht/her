@@ -201,6 +201,16 @@ class ChecklistTest {
     }
 
     @Test
+    fun emptyFieldsFromTheModelKeepTheNote() = runBlocking {
+        room()
+        val trash = id("room", "Take out the trash")
+        call("update_grocery", """{"id":"$trash","notes":"leave alone"}""")
+        call("update_grocery", """{"id":"$trash","name":"","notes":"","quantity":"","status":"PURCHASED"}""")
+        assertEquals("leave alone", repo.getGrocery(trash)?.notes)
+        assertEquals("Take out the trash", repo.getGrocery(trash)?.name)
+    }
+
+    @Test
     fun aDroppedItemLeavesTheList() = runBlocking {
         room()
         call("update_grocery", """{"id":"${id("room", "Clear the desk")}","status":"DROPPED"}""")

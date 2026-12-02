@@ -268,7 +268,8 @@ internal fun ToolRegistry.registerEntityTools() {
                 status = parseEnum<GroceryStatus>(args.optStringOrNull("status"), COMMON_DROPPED + mapOf("BOUGHT" to "PURCHASED", "PURCHASED" to "PURCHASED", "ACTIVE" to "ACTIVE")) ?: existing.status,
                 quantity = args.optStringOrNull("quantity") ?: existing.quantity,
                 name = args.optStringOrNull("name")?.trim()?.take(MAX_ITEM_LENGTH) ?: existing.name,
-                notes = if (args.has("notes")) args.optStringOrNull("notes")?.trim() else existing.notes,
+                // Models send unused fields as "", so an empty note keeps the one there ("leave alone" must survive a tick).
+                notes = args.optStringOrNull("notes")?.trim() ?: existing.notes,
                 list = list,
             ))
             jsonObjectOf("ok" to true, "id" to existing.id, "list" to list, "undo" to JSONArray(listOf(undo)))
