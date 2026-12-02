@@ -31,10 +31,16 @@ object WidgetOrb {
     private const val LOOP = 7.35
     const val FRAMES = 24
 
-    /** The Memory tab's "How she feels" orb: the small Breathing ring, paused, in Her's own glow, no halo. */
-    fun feeling(dark: Boolean, px: Int): Bitmap {
+    /**
+     * The Memory tab's "How she feels" ring (the small Breathing one, paused), but in the feeling's own
+     * [palette] with a quiet halo, so the widget shows her mood by colour.
+     */
+    fun feeling(palette: List<Color>, dark: Boolean, px: Int): Bitmap {
         val bitmap = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
-        drawMarks(Canvas(bitmap), feelingPreset, OrbSize.Px20.value.toDouble(), OrbSpec.REDUCED_MOTION_T * feelingPreset.speed, herColors(dark).glow, dark, px.toFloat(), 0f)
+        val canvas = Canvas(bitmap)
+        halo(canvas, palette, px, energy = 0.4f)
+        val side = px / 1.6f
+        drawMarks(canvas, feelingPreset, OrbSize.Px20.value.toDouble(), OrbSpec.REDUCED_MOTION_T * feelingPreset.speed, palette, dark, side, (px - side) / 2f)
         return bitmap
     }
 
@@ -49,10 +55,17 @@ object WidgetOrb {
     private fun draw(palette: List<Color>, dark: Boolean, px: Int, t: Double, energy: Float): Bitmap {
         val bitmap = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
+        halo(canvas, palette, px, energy)
+
+        // The orb is 1/1.9 of the halo box, as in HerPresence.
+        drawMarks(canvas, preset, OrbSize.Px64.value.toDouble(), t, palette, dark, px / 1.9f, (px - px / 1.9f) / 2f)
+        return bitmap
+    }
+
+    /** HerPresence's halo (its pre-Android 13 gradient), at the middle of its breath, in [palette]. */
+    private fun halo(canvas: Canvas, palette: List<Color>, px: Int, energy: Float) {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         val c = px / 2f
-
-        // HerPresence's halo (its pre-Android 13 gradient), at the middle of its breath.
         val radius = c * (0.62f + 0.14f * energy + 0.025f)
         val alpha = 0.16f + 0.34f * energy
         paint.shader = RadialGradient(
@@ -67,11 +80,6 @@ object WidgetOrb {
             Shader.TileMode.CLAMP,
         )
         canvas.drawCircle(c, c, radius, paint)
-        paint.shader = null
-
-        // The orb is 1/1.9 of the halo box, as in HerPresence.
-        drawMarks(canvas, preset, OrbSize.Px64.value.toDouble(), t, palette, dark, px / 1.9f, (px - px / 1.9f) / 2f)
-        return bitmap
     }
 
     /** ThinkingOrb's marks for [t], [design] points scaled to [side] px at [off]. */
