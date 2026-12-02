@@ -86,6 +86,13 @@ class PromptSizeTest {
     }
 
     @Test
+    fun aBirthdayTomorrowSaysTomorrow() = runBlocking {
+        // 2026-10-07 10:00 UTC; from a live briefing that called tomorrow's birthday "today".
+        tools.execute("update_person", """{"name":"Neda","birthday":"2026-10-08"}""")
+        assertTrue(contextBuilder.build().systemBundle.contains("2026-10-08 Neda's birthday (tomorrow)"))
+    }
+
+    @Test
     fun writingInPersianIsEnoughForJalali() = runBlocking {
         repo.saveProfile(repo.getProfile().copy(timezone = "Asia/Tehran"))
         repo.saveMessage(repo.newChatMessage(com.her.domain.MessageRole.USER, "فردا ساعت چند جلسه دارم؟", com.her.domain.MessageStatus.SENT))

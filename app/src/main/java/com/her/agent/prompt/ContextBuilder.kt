@@ -142,7 +142,11 @@ class ContextBuilder(
             appendSection("Projects", projects.map { "${it.id} | ${it.name}: ${it.summary ?: it.description ?: it.status}" }, hidden["Projects"] ?: 0)
             appendSection("Goals", goals.map { "${it.id} | ${it.title} [${it.status}] by ${it.targetDate ?: "unspecified"} — ${it.progressSummary ?: ""}" }, hidden["Goals"] ?: 0)
             appendSection("Routines", routines.map { "${it.id} | ${it.title} (${it.schedule ?: "?"}, c=${it.confidence})" + (routineSchedules[it.id]?.let { schedule -> " Managed by ${schedule.id} [${schedule.data().optString("status")}]; retrieve schedule before discussing occurrences; never add a duplicate nudge." } ?: "") }, hidden["Routines"] ?: 0)
-            appendSection("Important dates", dates.map { "${it.id} | ${it.dateIso} ${it.title}" }, hidden["Important dates"] ?: 0)
+            // Models slip a day between an ISO date and "today"; a date that falls today or tomorrow says so.
+            appendSection("Important dates", dates.map { date ->
+                val soon = BackgroundRunPolicy.upcomingOccurrence(date.dateIso, now.toLocalDate())?.let { if (it == now.toLocalDate()) " (today)" else " (tomorrow)" }.orEmpty()
+                "${date.id} | ${date.dateIso} ${date.title}$soon"
+            }, hidden["Important dates"] ?: 0)
             digest?.let { appendSection("Recent days (your notes, written ${stamp(it.updatedAt, zone)})", listOf("${it.id} | ${it.content}")) }
             appendLine()
             // A Persian speaker hears Jalali dates; converting from Gregorian is where the model slips a day or a week.
