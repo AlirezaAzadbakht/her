@@ -6,7 +6,7 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "9463320c2de78569",
+          "fingerprint": "81cd6f298f7b9187",
           "summary": "tools=100 [user(We're out of coffee. Als)]",
           "response": {
             "role": "assistant",
@@ -31,7 +31,7 @@
           }
         },
         {
-          "fingerprint": "0d51c317145a1c06",
+          "fingerprint": "4269befcd455a9d2",
           "summary": "tools=100 [user(We're out of coffee. Als) assistant->add_grocery+add_grocery tool:add_grocery tool:add_grocery]",
           "response": {
             "role": "assistant",
@@ -44,7 +44,7 @@
           }
         },
         {
-          "fingerprint": "b97cfe570a05985e",
+          "fingerprint": "008045ddcf6e0655",
           "summary": "tools=1 [user({\"earlier\":[],\"latest\":\")]",
           "response": {
             "role": "assistant",
@@ -64,7 +64,7 @@
           }
         },
         {
-          "fingerprint": "3405e760186a94f4",
+          "fingerprint": "b6b792bf16d3fb4a",
           "summary": "tools=100 [user(We're out of coffee. Als) assistant user(I bought everything exce)]",
           "response": {
             "role": "assistant",
@@ -89,7 +89,7 @@
           }
         },
         {
-          "fingerprint": "12f2bf2f21431cec",
+          "fingerprint": "bb707609494f207c",
           "summary": "tools=100 [user(We're out of coffee. Als) assistant user(I bought everything exce) assistant->add_grocery+clear_purchased_groceries tool:add_grocery tool:clear_purchased_groceries]",
           "response": {
             "role": "assistant",
@@ -102,7 +102,7 @@
           }
         },
         {
-          "fingerprint": "82e421df4c2a4b4f",
+          "fingerprint": "3db0050c08ff9b9f",
           "summary": "tools=1 [user({\"earlier\":[{\"role\":\"use)]",
           "response": {
             "role": "assistant",

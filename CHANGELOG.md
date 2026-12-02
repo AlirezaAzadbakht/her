@@ -16,6 +16,11 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - Her's reply no longer freezes partway through while she's writing it. The full reply now shows without switching tabs.
 - Her no longer gets "today" and "tomorrow" a day wrong after her nightly review, like saying your vitamins are tomorrow when they're today.
 - The line under **How she feels** is now in her own words and your language, like "they asked me what I make of their life story", instead of talking about herself as "the assistant".
+- A reminder about something overdue no longer gets lost when Her holds back a check-in at the same time. She tries again the next hour.
+- On a busy week Her no longer treats a day as free just because it didn't fit in what she was shown. She checks your calendar first.
+- Something you asked Her to say in your morning note no longer gets crowded out by her other notes.
+- Passing moods and temporary details ("I'm parked at P3") now fade after a week instead of staying around as if they were still true.
+- When Her keeps something you told her for good, that day's note in her memory now stays too. Before, it could be lost.
 
 ## [0.3.1] - 2026-11-20
 

@@ -220,8 +220,11 @@ class CompanionTest {
         assertEquals(shown.single(), repo.recentMessages(20).last { it.role == MessageRole.ASSISTANT }.content)
         // A second pass cannot replace suppressed tool output with final prose.
         clock.advance(3_600_000L)
-        assertFalse(orchestrator().runHourly().failed)
+        val hourly = orchestrator().runHourly()
+        assertFalse(hourly.failed)
         assertEquals(1, shown.size)
+        // What else that prose said was never delivered, so the pass's triggers stay new for the next hour.
+        assertTrue(hourly.held)
     }
 
     @Test fun socialConsentDailyLimitsAndNotificationFeedbackArePersisted() = runBlocking {

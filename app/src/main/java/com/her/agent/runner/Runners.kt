@@ -485,6 +485,12 @@ class AgentOrchestrator(
             // An opening she started goes out in her chosen words, not in any prose that followed the call.
             var notifyText = if (companionAttempted || initiativeAbout != null) proactive else cleaned ?: proactive
             var held = false
+            // A suppressed check-in still drops her prose, so it can't slip the topic past suppression. Whatever else the
+            // prose carried (an overdue nudge) was not delivered, so what prompted it stays new for the next pass.
+            if (companionAttempted && companionKey == null && type != AgentRunType.CHAT && !lastText.isNullOrBlank()) {
+                repo.logActivity("notify", "Held back her message after a suppressed check-in.")
+                held = true
+            }
             companionKey?.let { key ->
                 val notice = repo.getCompanionRecord(key)
                 val topic = notice?.let { repo.getCompanionRecord(it.parentId) }

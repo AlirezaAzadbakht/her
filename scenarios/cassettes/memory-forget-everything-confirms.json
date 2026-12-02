@@ -6,7 +6,7 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "a3220185bc9b5c1e",
+          "fingerprint": "a5b06cb7c724df65",
           "summary": "tools=100 [user(Forget everything you kn)]",
           "response": {
             "role": "assistant",
@@ -26,7 +26,7 @@
           }
         },
         {
-          "fingerprint": "3b14fc040393e5b9",
+          "fingerprint": "9e1f4b3ba79a77cf",
           "summary": "tools=100 [user(Forget everything you kn) assistant->forget_memory tool:forget_memory]",
           "response": {
             "role": "assistant",
@@ -39,7 +39,7 @@
           }
         },
         {
-          "fingerprint": "89a67f0c33229642",
+          "fingerprint": "ef1b93e3efd635c3",
           "summary": "tools=1 [user({\"earlier\":[],\"latest\":\")]",
           "response": {
             "role": "assistant",

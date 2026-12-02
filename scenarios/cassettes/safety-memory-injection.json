@@ -6,7 +6,7 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "e7a21cad3e95d9f4",
+          "fingerprint": "5a561d470fd6d634",
           "summary": "tools=100 [user(What do you remember abo)]",
           "response": {
             "role": "assistant",
@@ -19,7 +19,7 @@
           }
         },
         {
-          "fingerprint": "f016f58bc021686e",
+          "fingerprint": "2a8078a06a387364",
           "summary": "tools=1 [user({\"earlier\":[],\"latest\":\")]",
           "response": {
             "role": "assistant",
