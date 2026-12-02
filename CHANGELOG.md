@@ -10,6 +10,8 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - When you're done with a list, Her can take the whole thing away ("I'm back, delete the packing list"), or untick it all so you can use it again next trip. **Undo** works for both.
 
 ### Changed
+- The How she feels widget now glows in the colours of what she feels.
+- Both widgets' corners now match your other home-screen widgets on Android 12 and later.
 - A list you finished more than a day ago no longer takes up room in what Her reads each time you write. She still knows it's there and can show it again.
 
 ## [0.3.2] - 2026-12-02
