@@ -53,6 +53,11 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
     val online: StateFlow<Boolean> = graph.connectivity.online
     val turnState: StateFlow<TurnState> = graph.orchestrator.turnState
     val settings = graph.settings.state
+
+    /** True while App lock covers her; MainActivity sets it again each time she leaves the screen. */
+    val locked = MutableStateFlow(graph.settings.read().appLock)
+    fun lock() { if (graph.settings.read().appLock) locked.value = true }
+    fun unlock() { locked.value = false }
     val sqlBrowser = graph.sqlBrowser
     val memoryState = com.her.ui.memory.MemoryScreenState()
 
@@ -291,6 +296,7 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
             viewModelScope.launch(Dispatchers.IO) { graph.scheduler.enqueueAll() }
         }
         if (before.placeRemindersEnabled != after.placeRemindersEnabled || (!before.weatherEnabled && after.weatherEnabled)) rearmReminders()
+        if (before.appLock != after.appLock) viewModelScope.launch(Dispatchers.IO) { com.her.widget.Widgets.refreshAll(app) }
     }
 
     /**

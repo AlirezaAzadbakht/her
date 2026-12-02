@@ -212,6 +212,14 @@
     <string name="widget_description">آخرین پیامش، و راهی سریع برای نوشتن به او</string>
     <string name="widget_feeling_description">حالِ این لحظه‌اش</string>
     <string name="widget_empty">چیزی به او بگو.</string>
+    <string name="widget_locked">هِر را باز کن تا حرفش را بخوانی.</string>
+    <string name="privacy">حریم خصوصی</string>
+    <string name="privacy_desc">چه کسی می‌تواند بازش کند</string>
+    <string name="app_lock">قفل برنامه</string>
+    <string name="app_lock_hint">باز کردن هِر اثر انگشت، چهره یا قفل صفحهٔ گوشی را می‌خواهد، و ویجت‌ها حرف‌هایش را نشان نمی‌دهند.</string>
+    <string name="app_lock_needs_screen_lock">اول برای گوشی‌ات قفل صفحه بگذار.</string>
+    <string name="app_lock_prompt">باز کردن هِر</string>
+    <string name="app_lock_unlock">باز کردن قفل</string>
     <string name="widget_write">بنویس</string>
     <string name="widget_write_hint">هر چه می‌خواهی بگو…</string>
     <string name="widget_send">بفرست</string>

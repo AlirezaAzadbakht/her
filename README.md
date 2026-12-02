@@ -86,7 +86,7 @@ Core principles:
 | 🔎 **Web search** | Optional, when she needs current information, or to read a link you send her |
 | 🗄️ **Memory SQL navigator** | Inspect exactly what she has stored |
 | 🔑 **Her Cloud** | No API key? Buy credit on [Her Cloud](https://cloud.her-project.ir/), then paste or scan the settings it gives you, on the first screen or in Settings |
-| 🔐 **Private by design** | API keys in Android Keystore-backed storage; never written to the database or a backup |
+| 🔐 **Private by design** | API keys in Android Keystore-backed storage; never written to the database or a backup. Optional app lock asks for your fingerprint or screen lock, and widgets then hide what she said |
 
 ### Special names
 

@@ -38,7 +38,8 @@ class BackupTest {
     @Test
     fun backupRestoresDataAndSettingsButNeverKeys() {
         val source = AppSettingsStore(context, "backup_source")
-        source.update { it.copy(webSearchApiKey = "secret-key", backgroundModel = "small-model", chatToolCallLimit = 7) }
+        source.update { it.copy(webSearchApiKey = "secret-key", backgroundModel = "small-model", chatToolCallLimit = 7, appLock = true) }
+        assertTrue(source.read().appLock)
         val zip = ByteArrayOutputStream()
         HerDatabase.build(context).apply {
             openHelper.writableDatabase.execSQL(
@@ -67,6 +68,8 @@ class BackupTest {
         assertEquals(7, settings.chatToolCallLimit)
         assertEquals(source.read().deviceId, settings.deviceId)
         assertEquals("this-phone-key", settings.webSearchApiKey)
+        // App lock depends on this phone's screen lock, so a restore never turns it on.
+        assertFalse(settings.appLock)
         assertFalse(context.getDatabasePath("restore.db").exists())
     }
 
