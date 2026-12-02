@@ -322,6 +322,8 @@ open class ToolRegistry(
                             name = before.getString("name"),
                             status = GroceryStatus.valueOf(before.getString("status")),
                             notes = if (before.has("notes")) before.getString("notes") else null,
+                            quantity = if (before.has("quantity")) before.getString("quantity") else null,
+                            list = before.getString("list"),
                             deletedAt = if (before.has("deletedAt")) before.getLong("deletedAt") else null,
                             updatedAt = now,
                             version = item.version + 1,

@@ -12,7 +12,7 @@ data class Receipt(
     val entityId: String,
     val undoable: Boolean,
     val undone: Boolean = false,
-    /** For a named list: each changed item's state before the turn, see [com.her.agent.tools.undoEntry]. */
+    /** For a named list: each changed item's state before the turn, see `writeListItem` in EntityTools. */
     val undo: String? = null,
 )
 
