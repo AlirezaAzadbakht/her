@@ -105,6 +105,8 @@ import com.her.agent.runner.Receipts
 import com.her.agent.runner.TurnFailure
 import com.her.agent.runner.TurnState
 import androidx.compose.ui.platform.LocalUriHandler
+import com.her.domain.DEFAULT_LIST
+import com.her.domain.GroceryStatus
 import com.her.ui.HerViewModel
 import com.her.ui.components.HerButton
 import com.her.ui.components.HerButtonTone
@@ -302,7 +304,10 @@ fun HerScreen(vm: HerViewModel, onOpenSettings: () -> Unit) {
                         lists.forEach { name ->
                             key(name) {
                                 val items by remember(name) { vm.listItems(name) }.collectAsState(initial = emptyList())
-                                Checklist(name, items, responseStyle, onToggle = { item, done -> vm.setListItemDone(item.id, done) })
+                                // Groceries bought before this reply stay hidden; ones ticked in the store since stay, so they can be unticked.
+                                val since = latest?.createdAt ?: 0L
+                                val rows = if (name != DEFAULT_LIST) items else items.filter { it.status == GroceryStatus.ACTIVE || it.updatedAt >= since }
+                                Checklist(name, rows, responseStyle, onToggle = { item, done -> vm.setListItemDone(item.id, done) })
                             }
                         }
                     }

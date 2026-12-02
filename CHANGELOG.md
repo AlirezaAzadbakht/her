@@ -4,6 +4,14 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+### Added
+- Tick off your groceries in the store. Ask Her "what's on the shopping list?" and it shows as a checklist under her reply, with only what you still need. Ticked something by mistake? Untick it.
+- Tell Her "do the floor first" and she moves that step to the top of the checklist.
+- When you're done with a list, Her can take the whole thing away ("I'm back, delete the packing list"), or untick it all so you can use it again next trip. **Undo** works for both.
+
+### Changed
+- A list you finished more than a day ago no longer takes up room in what Her reads each time you write. She still knows it's there and can show it again.
+
 ## [0.3.2] - 2026-12-02
 
 ### Added

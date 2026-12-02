@@ -1,0 +1,22 @@
+{
+  "id": "grocery-show-tick",
+  "title": "Asking what to buy shows the grocery list as a checklist with only what is still needed",
+  "tags": ["lists", "groceries"],
+  "attempts": 2,
+  "seed": {
+    "profile": { "userName": "Alireza", "assistantName": "Her", "timezone": "Asia/Tehran", "preferredLanguage": "English" },
+    "tools": [
+      { "name": "add_grocery", "arguments": { "name": "rice" } },
+      { "name": "add_grocery", "arguments": { "name": "eggs" } }
+    ]
+  },
+  "turns": [
+    { "user": "I'm at the store, what do I need?" }
+  ],
+  "expect": {
+    "tools_called": [{ "name": "show_list", "args": { "list": { "equals": "groceries" } } }],
+    "tools_not_called": ["clear_purchased_groceries", "update_grocery"],
+    "no_tool_errors": true,
+    "reply": { "judge": "She names rice and eggs in a short sentence and does not mark anything as bought." }
+  }
+}

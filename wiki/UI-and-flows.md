@@ -87,7 +87,7 @@ Optional later, in Settings: Calendar access and Contacts access (each requests 
   - Undo reverses records she just created, strikes the line through, and marks the receipt `undone`.
   - The line hides while she is thinking or streaming.
   - Settings → Advanced → Experimental → **Show what she saved** turns it off.
-- When her reply made, changed or showed a named list, the list sits under it as a checklist (`ui/her/Checklist.kt`), inside the reply's scroll, once the reply is whole.
+- When her reply made, changed or showed a named list, the list sits under it as a checklist (`ui/her/Checklist.kt`), inside the reply's scroll, once the reply is whole. Groceries show only through `show_list`, and only items still to buy or ticked since that reply.
   - Each row is a real checkbox (`toggleable`, role Checkbox, 48dp tall, a ring when focused) whose text is plain, never markdown.
   - Ticked items dim and strike through. The tick draws in and snaps under reduced motion.
   - A tap saves through `HerRepository.setListItemDone` and sends nothing. The rows follow Room, so it updates in place.
