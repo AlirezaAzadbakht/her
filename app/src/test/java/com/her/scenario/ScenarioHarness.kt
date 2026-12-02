@@ -140,6 +140,12 @@ class ScenarioHarness(
     private val composer = object : com.her.data.contacts.MessageComposer {
         override fun compose(phone: String, text: String): Result<Unit> { shared += mapOf("app" to "sms", "to" to phone, "text" to text); return Result.success(Unit) }
         override fun share(text: String, subject: String?): Result<Unit> { shared += mapOf("app" to "share sheet", "subject" to subject, "text" to text); return Result.success(Unit) }
+        override fun dial(phone: String): Result<Unit> { shared += mapOf("app" to "dialer", "to" to phone); return Result.success(Unit) }
+        override fun email(to: String, subject: String?, text: String): Result<Unit> { shared += mapOf("app" to "email", "to" to to, "subject" to subject, "text" to text); return Result.success(Unit) }
+        override fun addContact(name: String, phone: String?, email: String?, company: String?, title: String?): Result<Unit> {
+            shared += mapOf("app" to "new contact", "name" to name, "phone" to phone, "email" to email, "company" to company, "title" to title)
+            return Result.success(Unit)
+        }
     }
     private val notifier = RecordingNotifier(context)
     private val focus = FocusTimer(settings, repo, notifier, SilentFocusAlarm)
