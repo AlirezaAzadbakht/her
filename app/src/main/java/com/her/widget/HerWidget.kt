@@ -72,8 +72,10 @@ object Widgets {
         val dark = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         val palette = feelingPalette(feeling.main, dark)
         val orb = WidgetOrb.still(palette, dark, px = 320)
+        // With App lock on, the home screen shows nothing she said: open her to read it.
+        val locked = graph.settings.read().appLock
         if (messageIds.isNotEmpty()) {
-            val line = HerWidget.lineFor(graph.repo.observeLatestAssistant().first()?.content)
+            val line = if (locked) context.getString(R.string.widget_locked) else HerWidget.lineFor(graph.repo.observeLatestAssistant().first()?.content)
                 ?: context.getString(R.string.widget_empty)
             val replying = graph.orchestrator.turnState.value != TurnState.Idle
             // Drawn only while she replies; every size below shares these bitmaps.
@@ -97,8 +99,8 @@ object Widgets {
                     SizeF(50f, 50f) to feelingView(context, R.layout.widget_feeling_small, feeling, feelingOrb),
                     SizeF(150f, 50f) to feelingView(context, R.layout.widget_feeling, feeling, feelingOrb, withNote = false),
                     SizeF(100f, 100f) to feelingView(context, R.layout.widget_feeling_square, feeling, feelingOrb),
-                    SizeF(180f, 130f) to feelingView(context, R.layout.widget_feeling, feeling, feelingOrb),
-                    SizeF(130f, 200f) to feelingView(context, R.layout.widget_feeling_tall, feeling, feelingOrb),
+                    SizeF(180f, 130f) to feelingView(context, R.layout.widget_feeling, feeling, feelingOrb, withNote = !locked),
+                    SizeF(130f, 200f) to feelingView(context, R.layout.widget_feeling_tall, feeling, feelingOrb, withNote = !locked),
                 ),
             )
         }

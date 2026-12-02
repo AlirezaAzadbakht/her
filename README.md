@@ -70,7 +70,7 @@ Core principles:
 | 💸 **Money log** | Notes what you say you spent and adds it up by day, week, or category when you ask |
 | ✅ **Checklists** | "Help me get my room together" gets a few small steps you tick under her reply. She ticks things off when you say they're done, adds and renames steps, breaks a step that feels too big into smaller ones, moves one to the front, and clears or resets a list you are done with. Her changes can be undone |
 | 🛒 **Groceries & lists** | Maintains a shopping list from casual mentions, and any other list you name: packing, books to read, gift ideas. Ask what to buy and you can tick it off in the store |
-| 📇 **Contacts** | Looks up a phone number or birthday from the phone's contacts, and opens a text to someone, or the share sheet for WhatsApp, Telegram or email, for you to send |
+| 📇 **Contacts** | Looks up a phone number, email or birthday from the phone's contacts. Opens a text or an email to someone, the dialer to call them, the new-contact screen filled in from a business card, or the share sheet for WhatsApp or Telegram. You press send, call or save |
 | 📅 **Calendar** | Creates and reads events in the phone calendar |
 | 📍 **Place reminders** | "Remind me when I get home": say "this is home" once while you're there, and the reminder rings on arrival. Uses the phone's own location (no Google Play Services), and nothing runs while location is off |
 | 🌦️ **Weather** | "Bring a coat, it's windy today": with weather on, the morning note and chat use the real forecast from Open-Meteo (free, no key). Only a location rounded to about 1 km is sent, never to your model |
@@ -82,11 +82,11 @@ Core principles:
 | 📴 **Offline queue** | Messages sent without a connection are processed in one batch later |
 | 🏠 **Home-screen widgets** | Her latest message with a **Write** button to send her a note without opening the app, and a separate widget for how she feels; both resize from one row or one square up |
 | 💾 **Backup** | Save or share one zip of everything she knows and your settings, then import it on a new phone; API keys stay out |
-| 🖼️ **Share an image** | Share a screenshot or photo (a ticket, receipt or poster) and she reads the text in it; only the text is kept. Needs a model that can read images |
+| 🖼️ **Share an image or PDF** | Share a screenshot, photo or PDF (a ticket, receipt, poster or contract) and she reads the text in it, up to the first 10 pages of a PDF; only the text is kept. Needs a model that can read images |
 | 🔎 **Web search** | Optional, when she needs current information, or to read a link you send her |
 | 🗄️ **Memory SQL navigator** | Inspect exactly what she has stored |
 | 🔑 **Her Cloud** | No API key? Buy credit on [Her Cloud](https://cloud.her-project.ir/), then paste or scan the settings it gives you, on the first screen or in Settings |
-| 🔐 **Private by design** | API keys in Android Keystore-backed storage; never written to the database or a backup |
+| 🔐 **Private by design** | API keys in Android Keystore-backed storage; never written to the database or a backup. Optional app lock asks for your fingerprint or screen lock, and widgets then hide what she said |
 
 ### Special names
 
