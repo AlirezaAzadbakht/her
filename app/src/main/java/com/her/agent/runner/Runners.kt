@@ -452,7 +452,7 @@ class AgentOrchestrator(
                     }
                     if (result.ok && replayed == null) Receipts.describe(call.name, call.arguments, result.payloadJson)?.let { receipts += it }
                     if (result.ok && call.name in Receipts.SHOWN_LIST_TOOLS) {
-                        org.json.JSONObject(result.payloadJson).optString("list").takeIf { it.isNotBlank() && it != com.her.domain.DEFAULT_LIST }?.let { shownLists += it }
+                        org.json.JSONObject(result.payloadJson).optString("list").takeIf { it.isNotBlank() && (it != com.her.domain.DEFAULT_LIST || call.name == "show_list" || call.name == "get_groceries") }?.let { shownLists += it }
                     }
                     if (call.name == "send_user_message" && result.ok) {
                         val content = runCatching { org.json.JSONObject(call.arguments).optString("content").trim() }.getOrDefault("")
