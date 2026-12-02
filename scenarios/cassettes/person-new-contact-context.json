@@ -6,7 +6,7 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "5a2439f0f118849e",
+          "fingerprint": "da4e4502c3d4458a",
           "summary": "tools=100 [user(Met Kaveh at the meetup,)]",
           "response": {
             "role": "assistant",
@@ -26,7 +26,7 @@
           }
         },
         {
-          "fingerprint": "87f5422889820491",
+          "fingerprint": "dd5397682e8db491",
           "summary": "tools=100 [user(Met Kaveh at the meetup,) assistant->update_person tool:update_person]",
           "response": {
             "role": "assistant",

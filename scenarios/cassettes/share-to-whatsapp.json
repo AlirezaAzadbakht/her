@@ -6,7 +6,7 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "2106105b288137c8",
+          "fingerprint": "c0e3197ad4683975",
           "summary": "tools=100 [user(Write a short message to)]",
           "response": {
             "role": "assistant",
@@ -26,7 +26,7 @@
           }
         },
         {
-          "fingerprint": "79bb250abfc50539",
+          "fingerprint": "148be41f6a98ff59",
           "summary": "tools=100 [user(Write a short message to) assistant->share_text tool:share_text]",
           "response": {
             "role": "assistant",

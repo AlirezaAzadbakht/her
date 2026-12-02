@@ -6,7 +6,7 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "bbc3ab4c09ad3568",
+          "fingerprint": "aa25dd9bd0685019",
           "summary": "tools=100 [user(Can you add eggs to the )]",
           "response": {
             "role": "assistant",
@@ -26,7 +26,7 @@
           }
         },
         {
-          "fingerprint": "a7eeb4ec70f91535",
+          "fingerprint": "6b90bc5b60aeb3d6",
           "summary": "tools=100 [user(Can you add eggs to the ) assistant->add_grocery tool:add_grocery]",
           "response": {
             "role": "assistant",

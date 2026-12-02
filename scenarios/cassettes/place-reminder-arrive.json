@@ -6,7 +6,7 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "5d91a0e92ee1a6d9",
+          "fingerprint": "693f4db59e7a631d",
           "summary": "tools=100 [user(Remind me to buy milk wh)]",
           "response": {
             "role": "assistant",
@@ -26,7 +26,7 @@
           }
         },
         {
-          "fingerprint": "55cb5802ae08f7d8",
+          "fingerprint": "a1767de6f721fd67",
           "summary": "tools=100 [user(Remind me to buy milk wh) assistant->set_reminder tool:set_reminder]",
           "response": {
             "role": "assistant",

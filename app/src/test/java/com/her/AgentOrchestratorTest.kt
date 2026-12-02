@@ -138,6 +138,13 @@ class AgentOrchestratorTest {
     }
 
     @Test
+    fun aFactSavedWithoutAScopeIsKept() = runBlocking {
+        tools.execute("remember", """{"content":"The hall lamp takes an E27 bulb"}""")
+        assertEquals(listOf("The hall lamp takes an E27 bulb"), repo.activeLong().map { it.content })
+        assertTrue(repo.activeShort().isEmpty())
+    }
+
+    @Test
     fun sharedTextReachesTheModel() = runBlocking {
         val llm = ScriptedLlm({ reply("Saved your ticket.") })
         val orchestrator = orchestrator(llm)

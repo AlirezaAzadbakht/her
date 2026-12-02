@@ -6,7 +6,7 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "48158256ee87bd3b",
+          "fingerprint": "db1ed36c04258cb2",
           "summary": "tools=100 [user(Our wedding anniversary )]",
           "response": {
             "role": "assistant",
@@ -26,7 +26,7 @@
           }
         },
         {
-          "fingerprint": "b509fd8f98ed848f",
+          "fingerprint": "052d4fe2fda12783",
           "summary": "tools=100 [user(Our wedding anniversary ) assistant->create_important_date tool:create_important_date]",
           "response": {
             "role": "assistant",

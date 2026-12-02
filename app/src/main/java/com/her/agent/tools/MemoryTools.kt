@@ -78,7 +78,7 @@ internal fun ToolRegistry.registerMemoryTools() {
         "Call this whenever they state a fact about themselves, their home, or their things, even in passing and without asking you to remember it (\"the hall lamp takes an E27 bulb\", \"my car is a 2019 Golf\"). Not a todo or a profile field. A fact about a person goes to update_person, and progress on a goal to update_goal.",
         objSchema(
             "content" to str(),
-            "scope" to oneOf("short_term for temporary context, long_term for durable facts", "short_term", "long_term"),
+            "scope" to oneOf("long_term (default) for durable facts, short_term for moods and temporary context", "short_term", "long_term"),
             "type" to str(),
             "confidence" to num("0-1"),
             "importance" to num("0-1"),
@@ -88,7 +88,8 @@ internal fun ToolRegistry.registerMemoryTools() {
             required = listOf("content"),
         ),
     ) { args ->
-        val scope = args.optString("scope", "short_term")
+        // This tool is for facts, so a fact saved without a scope is kept; only an explicit short_term fades.
+        val scope = args.optString("scope", "long_term")
         val source = runCatching { MemorySource.valueOf(args.optString("source", "AGENT_INFERENCE")) }.getOrDefault(MemorySource.AGENT_INFERENCE)
         val id = newId()
         val now = nowMillis()
