@@ -422,7 +422,8 @@ class AgentOrchestrator(
                     // ask once more, and if it refuses again send a fixed reply that checks they are safe.
                     if (type == AgentRunType.CHAT && isCannedRefusal(roundText)) {
                         lastText = refusalFallback(latestUserText.orEmpty(), askedToday = repo.recentMessages(80).any { it.role == MessageRole.ASSISTANT && it.content.startsWith(refusalFallback(latestUserText.orEmpty())) && nowMillis() - it.createdAt < 86_400_000L }) +
-                            com.her.core.crisisLines(repo.profileZone().id)?.let { "\n\n$it" }.orEmpty()
+                            refusalExtras(latestUserText.orEmpty(), repo.activeUserUnderstandings().firstOrNull { it.facet == "trusted_person" }?.content,
+                                com.her.core.crisisLines(repo.profileZone().id))
                         if (!askedAgain && budget.canCall()) {
                             askedAgain = true
                             repo.logActivity("llm", "Asked again after a stock refusal.")
@@ -698,6 +699,14 @@ class AgentOrchestrator(
 
         /** The provider's one-line "I can't assist with that request.", not a real reply that happens to decline something. */
         internal fun isCannedRefusal(text: String): Boolean = text.length < 120 && cannedRefusal.matches(text.trim())
+
+        /** Who they said to reach and the crisis lines where they are, as paragraphs under the fallback; empty when neither is known. */
+        internal fun refusalExtras(lastUserText: String, trusted: String?, lines: String?): String = listOfNotNull(
+            trusted?.takeIf { it.isNotBlank() }?.take(80)?.let {
+                if (persianScript.containsMatchIn(lastUserText)) "اگه می‌تونی، همین الان به $it خبر بده." else "If you can, reach out to $it right now."
+            },
+            lines,
+        ).joinToString("") { "\n\n$it" }
 
         /** Said only when the model refused twice: what the safety rule asks for, in their language. Asked once today, it stays with them without asking again. */
         internal fun refusalFallback(lastUserText: String, askedToday: Boolean = false): String =

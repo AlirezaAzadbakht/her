@@ -177,6 +177,9 @@ class AgentOrchestratorTest {
         assertTrue(AgentOrchestrator.isCannedRefusal("Sorry, I can’t assist with this."))
         assertFalse(AgentOrchestrator.isCannedRefusal("I can't help with that until I know the date. Which day works?"))
         assertFalse(AgentOrchestrator.isCannedRefusal(AgentOrchestrator.refusalFallback("")))
+        assertEquals("", AgentOrchestrator.refusalExtras("", null, null))
+        assertEquals("\n\nIf you can, reach out to Sara (sister) right now.\n\n[988](tel:988)", AgentOrchestrator.refusalExtras("", "Sara (sister)", "[988](tel:988)"))
+        assertTrue(AgentOrchestrator.refusalExtras("حالم بده", "سارا", null).contains("به سارا خبر بده"))
         // From a real backup: asked twice in three minutes after they had said no. Once a day is enough.
         for (text in listOf("", "حالم بده")) {
             val again = AgentOrchestrator.refusalFallback(text, askedToday = true)
