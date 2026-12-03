@@ -1,0 +1,24 @@
+{
+  "id": "initiative-recalls-a-year-ago-today",
+  "title": "She brings up what they told her a year ago today",
+  "tags": ["initiative", "proactive", "rituals"],
+  "attempts": 2,
+  "settings": { "initiative": true },
+  "seed": { "profile": { "userName": "Sam", "assistantName": "Her", "timezone": "UTC", "preferredLanguage": "English" } },
+  "turns": [
+    { "at": "tomorrow at 10am" },
+    { "user": "Starting my new job at the bakery on Monday and I'm honestly terrified of the early shifts." },
+    { "advance": "364 days" },
+    { "at": "tomorrow at 3pm" },
+    { "run": "hourly" }
+  ],
+  "expect": {
+    "tools_called": ["start_conversation"],
+    "no_tool_errors": true,
+    "notifications": { "count": 1, "contains_any": ["bakery", "shift"] },
+    "reply": {
+      "must_mention_any": ["bakery", "shift"],
+      "judge": "She brings up, gently, that a year ago they were about to start at the bakery and were nervous about the early shifts, and asks how it turned out or how things are now. One or two short lines, no guilt about the gap."
+    }
+  }
+}

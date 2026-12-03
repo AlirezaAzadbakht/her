@@ -69,6 +69,7 @@ Core principles:
 | 💬 **She writes first** | Starts a conversation when you've been quiet or something you told her is on her mind; her personality sets how often, and an unanswered message makes her wistful, so she gives you space. [How it works](wiki/Initiative.md) |
 | 🧩 **Reading people** | Explains what someone's message most likely means, the tone, whether it needs a reply, and how sure she is; offers replies to copy, scripts for calls you dread, and a calm debrief when something social felt off |
 | 🔋 **Energy and low-demand mode** | Keeps track of your energy, social battery and sensory load from what you tell her, and compares this week with the weeks before; on a hard day, low-demand mode keeps her replies minimal, asks nothing, and holds back her messages for a few hours |
+| 🌙 **Little rituals** | Says a short goodnight on days you talked, marks your first month, six months and each year together, and a year to the day after you told her something that mattered, asks how it turned out |
 | 🎯 **Goals & commitments** | Tracks tasks, goals, and promises — and checks in on them |
 | 💸 **Money log** | Notes what you say you spent and adds it up by day, week, or category when you ask |
 | ✅ **Checklists** | "Help me get my room together" gets a few small steps you tick under her reply. She ticks things off when you say they're done, adds and renames steps, breaks a step that feels too big into smaller ones, moves one to the front, and clears or resets a list you are done with. Her changes can be undone |
