@@ -17,6 +17,7 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - Talk to Her about something you love and she goes deep with you, adding new facts and questions instead of steering you back to your to-dos. She remembers the details, and never turns a hobby into a goal unless you ask.
 
 ### Changed
+- Share a photo of your day with Her (your cat at breakfast, a sunset, a meal you made) and she sees what's in it, not just any text, so she can react like a friend would. Only her description is kept, never the photo. PDFs are still read for their text only.
 - The Memory tab opens lighter: how she feels comes first, the counts sit on one line, Lately shows the three newest things (tap **Show more** for the rest), and topics are chips you tap to open.
 - The How she feels widget now glows in the colours of what she feels.
 - Both widgets' corners now match your other home-screen widgets on Android 12 and later.

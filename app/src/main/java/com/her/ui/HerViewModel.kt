@@ -282,7 +282,7 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
         pdf.use {
             if (pdf.count == 0) throw Unreadable(R.string.pdf_unreadable)
             readPages(pdf.count, { page, of -> reading.value = app.getString(R.string.reading_pdf_page, page, of) }) { i ->
-                graph.imageReader.read(runCatching { pdf.render(i, READ_IMAGE_SIDE) }.getOrElse { throw Unreadable(R.string.pdf_unreadable) })
+                graph.imageReader.read(runCatching { pdf.render(i, READ_IMAGE_SIDE) }.getOrElse { throw Unreadable(R.string.pdf_unreadable) }, photo = false)
             }
         }
     }
