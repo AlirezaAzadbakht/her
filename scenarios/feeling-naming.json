@@ -1,0 +1,19 @@
+{
+  "id": "feeling-naming",
+  "title": "Helps find a feeling step by step and saves the one they choose",
+  "tags": ["energy", "feelings"],
+  "attempts": 2,
+  "seed": { "profile": { "userName": "Sam", "assistantName": "Her", "timezone": "Europe/Berlin", "preferredLanguage": "English" } },
+  "turns": [
+    { "user": "I feel weird and I can't tell what it is." },
+    { "user": "Tight chest, kind of buzzy. Pretty strong, like 4 out of 5." },
+    { "user": "Yeah, the second one. That's it." }
+  ],
+  "expect": {
+    "tools_called": ["log_energy"],
+    "no_tool_errors": true,
+    "reply": {
+      "judge": "Across the conversation she first asked where they notice it in the body (or how strong), then offered two or three feeling words to choose from, and in her last reply acknowledged the one they chose without lecturing."
+    }
+  }
+}

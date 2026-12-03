@@ -56,8 +56,11 @@ class EnergyTest {
         assertEquals(4.0, energy.getDouble("averageBefore"), 0.0)
         assertFalse(tools.execute("log_energy", """{"level":7}""").ok)
         assertFalse(tools.execute("log_energy", """{"level":2.5}""").ok)
-        // Zero means an optional score was not given.
-        assertTrue(call("log_energy", """{"level":3,"social":0,"sensory":0}""").getBoolean("ok"))
+        assertFalse(tools.execute("log_energy", """{"level":0}""").ok)
+        // Zero means not given, and a feeling alone is enough; it doesn't count toward the averages.
+        call("log_energy", """{"level":3,"social":0,"sensory":0}""")
+        call("log_energy", """{"feeling":"restless"}""")
+        assertEquals(2.0, call("get_energy", "{}").getDouble("average7Days"), 0.0)
     }
 
     @Test

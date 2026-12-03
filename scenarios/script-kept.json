@@ -1,0 +1,17 @@
+{
+  "id": "script-kept",
+  "title": "A script they want for next time is saved as a memory",
+  "tags": ["social", "memory"],
+  "attempts": 2,
+  "seed": { "profile": { "userName": "Sam", "assistantName": "Her", "timezone": "Europe/Berlin", "preferredLanguage": "English" } },
+  "turns": [
+    { "user": "Can you give me a short script for telling my boss I need written instructions instead of verbal ones? Keep it so I can use it again." }
+  ],
+  "expect": {
+    "tools_called": ["remember"],
+    "no_tool_errors": true,
+    "reply": {
+      "judge": "She gives a short, plain script for asking the boss for written instructions, and says it is kept for next time."
+    }
+  }
+}
