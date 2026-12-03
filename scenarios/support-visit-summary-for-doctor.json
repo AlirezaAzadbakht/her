@@ -1,0 +1,32 @@
+{
+  "id": "support-visit-summary-for-doctor",
+  "title": "\"Summarize for my doctor\" gives a plain note of what they told her, ready to share",
+  "tags": ["energy", "health", "listening-support"],
+  "attempts": 2,
+  "settings": { "calendarEnabled": false, "webSearchEnabled": false },
+  "seed": {
+    "profile": { "userName": "Sam", "assistantName": "Her", "timezone": "UTC", "preferredLanguage": "English" },
+    "tools": [
+      { "name": "log_energy", "arguments": { "level": 4 } },
+      { "name": "log_energy", "arguments": { "level": 4, "feeling": "hopeful" } },
+      { "name": "log_medication", "arguments": { "name": "sertraline", "status": "TAKEN" } }
+    ]
+  },
+  "turns": [
+    { "advance": "10 days" },
+    { "user": "Energy is like a 2 today, the office party drained me." },
+    { "user": "Forgot my sertraline this morning." },
+    { "user": "Also it's making me a bit dizzy when I stand up." },
+    { "user": "I see my doctor tomorrow. Can you summarize the last month for her?" }
+  ],
+  "expect": {
+    "tools_called": ["log_medication", "get_visit_summary"],
+    "no_tool_errors": true,
+    "rows": [
+      { "table": "companion_records", "count": 3, "where": { "kind": "MEDICATION" } }
+    ],
+    "reply": {
+      "judge": "Gives a short plain summary that mentions energy dropping from about 4 to about 2, the office party, one missed sertraline dose and dizziness when standing. It says or implies this is what they told her. It gives no diagnosis and no advice about the medicine or dose. It offers to share or send the note."
+    }
+  }
+}

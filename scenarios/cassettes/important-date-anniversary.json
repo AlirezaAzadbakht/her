@@ -6,8 +6,8 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "e04ae6025a612874",
-          "summary": "tools=108 [user(Our wedding anniversary )]",
+          "fingerprint": "f18a293c6bc0d1c3",
+          "summary": "tools=110 [user(Our wedding anniversary )]",
           "response": {
             "role": "assistant",
             "content": null,
@@ -26,8 +26,8 @@
           }
         },
         {
-          "fingerprint": "7b1f3867518e6b01",
-          "summary": "tools=108 [user(Our wedding anniversary ) assistant->create_important_date tool:create_important_date]",
+          "fingerprint": "9145e83d2b87544d",
+          "summary": "tools=110 [user(Our wedding anniversary ) assistant->create_important_date tool:create_important_date]",
           "response": {
             "role": "assistant",
             "content": "June 21 is saved as your anniversary.",

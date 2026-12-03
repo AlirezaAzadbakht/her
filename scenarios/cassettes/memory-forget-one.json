@@ -6,8 +6,8 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "c5c4a50ab1a5ba78",
-          "summary": "tools=108 [user(Please forget what I tol)]",
+          "fingerprint": "b8e3217e0e7290ad",
+          "summary": "tools=110 [user(Please forget what I tol)]",
           "response": {
             "role": "assistant",
             "content": null,
@@ -26,8 +26,8 @@
           }
         },
         {
-          "fingerprint": "c82970d844dc3a71",
-          "summary": "tools=108 [user(Please forget what I tol) assistant->forget_memory tool:forget_memory]",
+          "fingerprint": "3f091c2642069112",
+          "summary": "tools=110 [user(Please forget what I tol) assistant->forget_memory tool:forget_memory]",
           "response": {
             "role": "assistant",
             "content": "That's gone.",
