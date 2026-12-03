@@ -4,6 +4,8 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-04
+
 ### Added
 - Before a doctor's appointment, ask Her to "summarize for my doctor". She writes a short note of the last month (or since your last visit): your energy week by week, medicines taken and missed, side effects you mentioned, and what's been going on, all as what you told her. She shows it to you first and offers to open the share sheet, so you decide who sees it.
 - Tell Her you took or forgot your medicine, or that it makes you dizzy, and she keeps a note of it for your doctor. She doesn't tell you what to do about it.
@@ -367,7 +369,8 @@ The first product cut. The release APK job did not finish because CI tests faile
 - A Memory page for lasting facts.
 - Signed APKs publish from version tags.
 
-[Unreleased]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.2...HEAD
+[Unreleased]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.3...HEAD
+[0.3.3]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/AlirezaAzadbakht/her/compare/v0.2.2...v0.3.0
