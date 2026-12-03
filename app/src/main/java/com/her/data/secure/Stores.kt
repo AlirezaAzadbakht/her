@@ -116,6 +116,8 @@ data class AppSettings(
     val focus: FocusSession? = null,
     /** Opening Her asks for the phone's screen lock, and widgets hide her words. Kept out of backups: it depends on this phone's lock. */
     val appLock: Boolean = false,
+    /** Low-demand mode runs until this time; 0 when off. Messages she would send first wait until it ends. */
+    val lowDemandUntil: Long = 0L,
 )
 
 const val DEFAULT_EMBEDDING_MODEL = "text-embedding-3-small"
@@ -168,6 +170,7 @@ class AppSettingsStore(context: Context, prefsName: String = "her_app_settings")
             swipedNudges = prefs.getInt(KEY_SWIPED, 0),
             focus = FocusSession.fromJson(prefs.getString(KEY_FOCUS, null)),
             appLock = prefs.getBoolean(KEY_APP_LOCK, false),
+            lowDemandUntil = prefs.getLong(KEY_LOW_DEMAND, 0L),
         )
     }
 
@@ -210,6 +213,7 @@ class AppSettingsStore(context: Context, prefsName: String = "her_app_settings")
             putInt(KEY_SWIPED, next.swipedNudges)
             putString(KEY_FOCUS, next.focus?.toJson())
             putBoolean(KEY_APP_LOCK, next.appLock)
+            putLong(KEY_LOW_DEMAND, next.lowDemandUntil)
         }
         _state.value = next
     }
@@ -258,5 +262,6 @@ class AppSettingsStore(context: Context, prefsName: String = "her_app_settings")
         private const val KEY_SWIPED = "swiped_nudges"
         private const val KEY_FOCUS = "focus_session"
         private const val KEY_APP_LOCK = "app_lock"
+        private const val KEY_LOW_DEMAND = "low_demand_until"
     }
 }

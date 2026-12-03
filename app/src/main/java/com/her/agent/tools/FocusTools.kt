@@ -61,7 +61,7 @@ internal fun ToolRegistry.registerFocusTools() {
     }
 }
 
-private fun JSONObject.whole(key: String, default: Int, range: IntRange): Int {
+internal fun JSONObject.whole(key: String, default: Int, range: IntRange): Int {
     if (!has(key) || isNull(key)) return default
     val value = optDouble(key).takeIf { !it.isNaN() }?.toInt()
         ?: throw ToolValidationException("$key must be a number")

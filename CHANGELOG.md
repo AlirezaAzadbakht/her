@@ -15,6 +15,8 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - Share a PDF to Her, like a contract or a report, and she reads it: the first 10 pages, scanned ones too. You see which page she's on while she reads. Like a shared photo, this needs a model that can read images, and only the text is kept.
 - Not sure what someone meant? Paste or share their message and ask. Her tells you what it literally says, what they most likely mean, the tone, whether it needs a reply, and how sure she is, then gives you two or three replies to copy. She can also write you a short script for a phone call you're dreading, or talk through a social moment that felt off, without judging.
 - Talk to Her about something you love and she goes deep with you, adding new facts and questions instead of steering you back to your to-dos. She remembers the details, and never turns a hobby into a goal unless you ask.
+- Tell Her how your day left you ("I'm fried", "too many people today") and she quietly keeps track of your energy, social battery and sensory load. Ask how your energy has been and she compares this week with the weeks before.
+- Low-demand mode: when it's all too much, say "low demand" or "I'm shutting down". For a few hours she answers in a sentence or two, asks nothing, and doesn't write to you first. Reminders you set still ring. Say so when you're ready and it ends.
 
 ### Changed
 - Share a photo of your day with Her (your cat at breakfast, a sunset, a meal you made) and she sees what's in it, not just any text, so she can react like a friend would. Only her description is kept, never the photo. PDFs are still read for their text only.

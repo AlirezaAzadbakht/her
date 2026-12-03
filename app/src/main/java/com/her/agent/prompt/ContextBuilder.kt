@@ -1,5 +1,7 @@
 package com.her.agent.prompt
 
+import com.her.agent.tools.HOUR_MS
+import com.her.agent.tools.energyEntries
 import com.her.agent.runner.Receipts
 import com.her.companion.initiative
 import com.her.core.formatNaturalDate
@@ -165,6 +167,12 @@ class ContextBuilder(
             }
             settings.read().swipedNudges.takeIf { it >= 2 }?.let {
                 appendLine("Their last $it notifications were swiped away without a reply.")
+            }
+            settings.read().lowDemandUntil.takeIf { it > nowMs }?.let {
+                appendLine("Low-demand mode until ${clock(it, zone)}: at most two short sentences, no questions, no suggestions or plans unless they ask.")
+            }
+            repo.energyEntries(nowMs - 3 * 24 * HOUR_MS).take(3).takeIf { it.isNotEmpty() }?.let { rows ->
+                appendLine("Their energy lately (1 empty, 5 full): " + rows.joinToString("; ") { "${stamp(it.createdAt, zone)} ${it.content}" })
             }
             settings.read().focus?.let { f ->
                 val until = clock(f.phaseEndsAt, zone)
