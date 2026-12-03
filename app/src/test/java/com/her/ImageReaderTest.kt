@@ -64,6 +64,16 @@ class ImageReaderTest {
     }
 
     @Test
+    fun aPhotoIsDescribedButADocumentPageIsOnlyRead() = runBlocking<Unit> {
+        fun system() = JSONObject(server.takeRequest().body.readUtf8()).getJSONArray("messages").getJSONObject(0).getString("content")
+        repeat(2) { server.enqueue(MockResponse().setBody("""{"choices":[{"message":{"role":"assistant","content":"A cat."}}]}""")) }
+        reader().read(image)
+        assertTrue(system().contains("a friend would notice"))
+        reader().read(image, photo = false)
+        assertTrue(!system().contains("a friend would notice"))
+    }
+
+    @Test
     fun textOnlyMessagesKeepPlainStringContent() = runBlocking {
         server.enqueue(MockResponse().setBody("""{"choices":[{"message":{"role":"assistant","content":"ok"}}]}"""))
         reader().read(image)
