@@ -60,6 +60,8 @@ internal fun ToolRegistry.registerMessagingTools() {
         if (com.her.companion.openings(repo, settings).none { it.about == about }) throw ToolValidationException("Not an opening that is offered now")
         // ponytail: marked asked before delivery, so a notification held back by focus loses this question for three days.
         if (about.startsWith("wonder:")) repo.getWondering(about.removePrefix("wonder:"))?.let { repo.markAsked(it, repo.clock.nowMillis()) }
+        // Asking after someone counts as them coming up, so she won't ask about the same person again for three weeks.
+        if (about.startsWith("person:")) repo.getPerson(about.removePrefix("person:"))?.let { repo.savePerson(it.copy(lastMentioned = repo.clock.nowMillis())) }
         jsonObjectOf("ok" to true, "queued" to true, "about" to about)
     }
 }
