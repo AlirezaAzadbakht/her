@@ -179,6 +179,12 @@ object RelativeTimeParser {
         "evening" to LocalTime.of(18, 0),
         "night" to LocalTime.of(20, 0),
     )
+    private val persianDurationPattern =
+        Regex("""^(?:(?:تا|برای)\s+)?(\S+)\s+(دقیقه|ساعت|روز|هفته|ماه)(?:\s+(?:دیگه|دیگر|بعد))?$""")
+    private val PERSIAN_AMOUNTS = mapOf(
+        "یک" to 1L, "یه" to 1L, "دو" to 2L, "سه" to 3L, "چهار" to 4L, "پنج" to 5L,
+        "شش" to 6L, "هفت" to 7L, "هشت" to 8L, "نه" to 9L, "ده" to 10L,
+    )
     private val PERSIAN_DAYS = mapOf("امروز" to 0L, "فردا" to 1L, "پسفردا" to 2L, "دیروز" to -1L)
     private val WEEKDAY_WORDS = setOf(
         "monday", "mon", "tuesday", "tue", "tues", "wednesday", "wed", "thursday", "thu", "thur", "thurs",
@@ -194,6 +200,7 @@ object RelativeTimeParser {
         }
         parseIso(raw, now)?.let { return it }
         parseNatural(raw, now)?.let { return it }
+        persianDuration(raw, now)?.let { return it }
         // A trailing zone id ("2026-09-22 10:00 Asia/Tehran") names the clock the rest of the phrase is on.
         zoneSuffix.find(raw)?.let { match ->
             val zone = runCatching { ZoneId.of(match.groupValues[1]) }.getOrNull() ?: return@let
@@ -296,7 +303,22 @@ object RelativeTimeParser {
             text.startsWith("in ") -> parseIn(text.removePrefix("in ").trim(), now)
             text.startsWith("next ") -> parseNextWeekday(text.removePrefix("next ").trim(), now)
                 ?.atStartOfDay(now.zone)
-            else -> parseBareDate(text, now)?.atStartOfDay(now.zone)
+            // A bare duration ("two weeks", "for a month") counts from now, like "in two weeks". Only two words, so "2 days ago" is not read as ahead.
+            else -> text.removePrefix("for ").takeIf { it.split(' ').size == 2 }?.let { parseIn(it, now) }
+                ?: parseBareDate(text, now)?.atStartOfDay(now.zone)
+        }
+    }
+
+    /** "دو هفته", "یه ماه", "تا سه روز دیگه": a duration from now, before ساعت is read as a clock. */
+    private fun persianDuration(raw: String, now: ZonedDateTime): ZonedDateTime? {
+        val match = persianDurationPattern.matchEntire(raw.replace("‌", " ").trim()) ?: return null
+        val amount = match.groupValues[1].toLongOrNull() ?: PERSIAN_AMOUNTS[match.groupValues[1]] ?: return null
+        return when (match.groupValues[2]) {
+            "دقیقه" -> now.plusMinutes(amount)
+            "ساعت" -> now.plusHours(amount)
+            "روز" -> now.plusDays(amount)
+            "هفته" -> now.plusWeeks(amount)
+            else -> now.plusMonths(amount)
         }
     }
 
@@ -390,6 +412,7 @@ object RelativeTimeParser {
     }
 
     private fun parseAmount(raw: String): Long? = raw.toLongOrNull() ?: when (raw.lowercase(Locale.US)) {
+        "a", "an" -> 1
         "one" -> 1
         "two" -> 2
         "three" -> 3

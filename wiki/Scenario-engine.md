@@ -171,7 +171,7 @@ Rows are flattened by an explicit mapper, not reflection.
 | `persona_traits` | trait, value, seed, target, reason; one row per trait, seeded from her name when missing |
 | `memories_long` | id, content, category, confidence, importance, status, source |
 | `memories_long_all` | Same fields as `memories_long`, including HISTORICAL rows (for example a fact kept after `correct_memory` superseded it) |
-| `memories_short` | id, content, type, confidence, importance, source |
+| `memories_short` | id, content, type, confidence, importance, source, expiresAt |
 | `profile` | userName, assistantName, timezone, preferredLanguage, country, typicalWakeTime, typicalSleepTime, occupationOrStudyContext |
 | `user_knowledge` | Union of active durable memories and user-understanding facets, for preferences valid in either store; same shared id/content/status/source/confidence fields. |
 | `user_understandings` | id, facet, content, confidence, importance, status, source |

@@ -33,6 +33,17 @@ class RelativeTimeParserTest {
     }
 
     @Test
+    fun aBareDurationCountsFromNow() {
+        mapOf(
+            "a week" to now.plusWeeks(1), "two weeks" to now.plusWeeks(2), "3 days" to now.plusDays(3),
+            "a month" to now.plusMonths(1), "in two weeks" to now.plusWeeks(2), "for two weeks" to now.plusWeeks(2),
+            "دو هفته" to now.plusWeeks(2), "یک هفته" to now.plusWeeks(1), "۳ روز" to now.plusDays(3),
+            "یه ماه" to now.plusMonths(1), "تا دو هفته دیگه" to now.plusWeeks(2), "دو ساعت" to now.plusHours(2),
+        ).forEach { (phrase, expected) -> assertEquals(phrase, expected, RelativeTimeParser.parse(phrase, now)) }
+        assertNull(RelativeTimeParser.parse("2 days ago", now))
+    }
+
+    @Test
     fun nextFriday() {
         // 2026-09-11 is Friday, so next Friday is 2026-09-18
         assertEquals(LocalDate.of(2026, 9, 18), RelativeTimeParser.parse("next Friday", now)?.toLocalDate())

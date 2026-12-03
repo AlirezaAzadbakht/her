@@ -20,6 +20,9 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - Both widgets' corners now match your other home-screen widgets on Android 12 and later.
 - A list you finished more than a day ago no longer takes up room in what Her reads each time you write. She still knows it's there and can show it again.
 
+### Fixed
+- When you mention something temporary, like "I'm at my aunt's for the next two weeks" or "دو هفته", Her now keeps it in mind for that long instead of failing to save it.
+
 ## [0.3.2] - 2026-12-02
 
 ### Added
