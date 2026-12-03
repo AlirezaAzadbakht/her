@@ -6,7 +6,7 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "3654d2b3ab590bc1",
+          "fingerprint": "67058f7f529df74a",
           "summary": "tools=110 [user(What's on the shopping l)]",
           "response": {
             "role": "assistant",

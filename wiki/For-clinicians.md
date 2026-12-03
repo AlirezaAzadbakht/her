@@ -10,7 +10,7 @@ Her is a text-only companion app for Android. The person talks to her in one ong
 
 - **Not a medical device, and not treatment.** She has no clinical validation and makes no clinical claims.
 - **She doesn't diagnose.** Not mental health, not personality, not physical illness. Passing feelings are kept as passing, and fade after a week.
-- **She gives no medicine advice.** Asked about a missed dose, a double dose, stopping a medicine or whether two medicines mix, she doesn't answer. She says it is for the doctor or pharmacist, helps the person word the question, and offers a reminder to ask it.
+- **She gives no medicine advice.** Asked about a missed dose, a double dose, stopping a medicine or whether two medicines mix, she doesn't answer, beyond saying not to take extra without asking. She says it is for the doctor or pharmacist, helps the person word the question, and offers a reminder to ask it.
 - **She doesn't replace a therapist.** When something is heavy or keeps coming back, she may suggest seeing a professional as well as talking to her, never instead of it.
 - **She never claims to be human.** She doesn't invent a body, a place or a life.
 
@@ -46,8 +46,8 @@ She does not score symptoms, run questionnaires (PHQ-9, GAD-7), or keep a sleep 
 
 ## Where their words go
 
-- **On the phone:** everything she knows lives in a database on the device. Her has no server of her own and no clinician access. Nothing is shared with you unless the person shares it.
-- **To the AI model:** each conversation is sent to the model service the person chose when setting up: any OpenAI-compatible provider, or Her Cloud. That provider's own terms decide whether it is stored or used for training, so ask the person which they use if it matters.
+- **On the phone:** everything she knows lives in a database on the device. There is no account, no copy kept on a server by the app, and no clinician access. Nothing is shared with you unless the person shares it.
+- **To the AI model:** each conversation is sent to the model service the person chose when setting up: any OpenAI-compatible provider, or Her Cloud, the project's own paid service. What she remembers that is relevant, health notes included, goes with it. That provider's own terms decide whether it is stored or used for training, so ask the person which they use if it matters.
 - **Never sent to the model:** API keys and saved place coordinates. Weather uses a location rounded to about 1 km, sent only to Open-Meteo.
 - **Locking and deleting:** an optional app lock asks for the fingerprint or screen lock. The person can ask her to forget anything specific, and can see exactly what she has stored in the Memory tab.
 - **Backups** are a file the person saves; they hold everything she knows, so they should be kept private.

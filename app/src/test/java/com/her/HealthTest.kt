@@ -65,6 +65,17 @@ class HealthTest {
         assertEquals(1, med.getJSONObject(0).getInt("missed"))
         assertEquals("dizzy in the mornings", med.getJSONObject(0).getJSONArray("sideEffects").getString(0))
 
+        // Logging the same missed dose again a message later must not read as two; two doses said at once do.
+        assertTrue(call("log_medication", """{"name":"Sertraline","status":"MISSED","doses":0}""").getBoolean("alreadyLogged"))
+        call("log_medication", """{"name":"iron","status":"MISSED","doses":2}""")
+        val again = call("get_visit_summary", """{"days":0}""").getJSONArray("medicines")
+        val missed = (0 until again.length()).associate { again.getJSONObject(it).getString("name").lowercase() to again.getJSONObject(it).getInt("missed") }
+        assertEquals(mapOf("sertraline" to 1, "iron" to 2), missed)
+        // One wrong entry can be taken back by the id the summary gives.
+        val iron = (0 until again.length()).map { again.getJSONObject(it) }.first { it.getString("name") == "iron" }
+        call("forget_memory", JSONObject().put("id", iron.getJSONArray("logs").getJSONObject(0).getString("id")).toString())
+        assertEquals(1, call("get_visit_summary", "{}").getJSONArray("medicines").length())
+
         // A shorter window leaves out what came before it.
         val lastWeek = call("get_visit_summary", """{"days":7}""")
         assertEquals(1, lastWeek.getJSONArray("energyByWeek").length())

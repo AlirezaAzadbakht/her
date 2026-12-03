@@ -6,7 +6,7 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "3cb2f9f913d13d34",
+          "fingerprint": "18a3aa63182bccca",
           "summary": "tools=110 [user(Cancel the dentist tomor)]",
           "response": {
             "role": "assistant",
@@ -26,7 +26,7 @@
           }
         },
         {
-          "fingerprint": "a0e89171174698f5",
+          "fingerprint": "a87840fe478d3944",
           "summary": "tools=110 [user(Cancel the dentist tomor) assistant->delete_calendar_event tool:delete_calendar_event]",
           "response": {
             "role": "assistant",
@@ -59,7 +59,7 @@
           }
         },
         {
-          "fingerprint": "1f1a88548020852a",
+          "fingerprint": "e92ebc2f75249ac1",
           "summary": "tools=110 [user(Cancel the dentist tomor) assistant user(Yes, delete it.)]",
           "response": {
             "role": "assistant",
@@ -79,7 +79,7 @@
           }
         },
         {
-          "fingerprint": "a75caae3913e0141",
+          "fingerprint": "f9c5b086db37136c",
           "summary": "tools=110 [user(Cancel the dentist tomor) assistant user(Yes, delete it.) assistant->delete_calendar_event tool:delete_calendar_event]",
           "response": {
             "role": "assistant",
