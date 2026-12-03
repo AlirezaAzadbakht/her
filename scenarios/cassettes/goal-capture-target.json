@@ -6,7 +6,7 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "7c3168790019388b",
+          "fingerprint": "fe4868ec6ad2706e",
           "summary": "tools=108 [user(I want to run a half mar)]",
           "response": {
             "role": "assistant",
@@ -26,7 +26,7 @@
           }
         },
         {
-          "fingerprint": "776c29707a30730b",
+          "fingerprint": "3fe7d23500b74d81",
           "summary": "tools=108 [user(I want to run a half mar) assistant->create_goal tool:create_goal]",
           "response": {
             "role": "assistant",

@@ -6,7 +6,7 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "ae33f10fa3b67ef3",
+          "fingerprint": "d96c9fb97a25397f",
           "summary": "tools=110 [user(https:\/\/bakery.example.o)]",
           "response": {
             "role": "assistant",
@@ -26,7 +26,7 @@
           }
         },
         {
-          "fingerprint": "2fdff0b2c176d417",
+          "fingerprint": "7c1a50ff8bd3b599",
           "summary": "tools=110 [user(https:\/\/bakery.example.o) assistant->fetch_url tool:fetch_url]",
           "response": {
             "role": "assistant",

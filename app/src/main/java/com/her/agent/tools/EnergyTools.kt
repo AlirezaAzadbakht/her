@@ -87,7 +87,7 @@ internal fun ToolRegistry.registerEnergyTools() {
     }
     register(
         "set_low_demand",
-        "Low-demand mode, for when they are overloaded or shutting down and ask you to go easy (\"low demand\", \"I'm in shutdown\", \"keep it minimal for a bit\"). While on, she keeps replies very short, asks nothing, and holds back messages she would send first; reminders they set still ring. hours=0 ends it.",
+        "Low-demand mode. Only when they ask for it (\"low demand\", \"keep it minimal for a bit\"), never just because they sound tired. While on, she keeps replies very short, asks nothing, and holds back messages she would send first; reminders they set still ring. hours=0 ends it.",
         objSchema("hours" to num("1..24, default 4; 0 to end it now")),
     ) { a ->
         val hours = a.whole("hours", 4, 0..24)
