@@ -6,8 +6,8 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "ac83f1fa319676c9",
-          "summary": "tools=101 [user(What's on the shopping l)]",
+          "fingerprint": "6b21a5ac9cd43571",
+          "summary": "tools=102 [user(What's on the shopping l)]",
           "response": {
             "role": "assistant",
             "content": "Coffee, rice, and eggs.",

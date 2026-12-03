@@ -6,8 +6,8 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "c7d3b61e46743be6",
-          "summary": "tools=101 [user(Across my tasks, goals a)]",
+          "fingerprint": "02fac6d0fe40e9b5",
+          "summary": "tools=102 [user(Across my tasks, goals a)]",
           "response": {
             "role": "assistant",
             "content": null,
@@ -26,8 +26,8 @@
           }
         },
         {
-          "fingerprint": "2ec51dae8b79650b",
-          "summary": "tools=101 [user(Across my tasks, goals a) assistant->query_records tool:query_records]",
+          "fingerprint": "1c3999cea3a5283b",
+          "summary": "tools=102 [user(Across my tasks, goals a) assistant->query_records tool:query_records]",
           "response": {
             "role": "assistant",
             "content": "Tasks: 3, goals: 1, promises: 2. Total: 6.",
