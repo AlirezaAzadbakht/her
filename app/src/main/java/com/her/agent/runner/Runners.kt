@@ -421,7 +421,8 @@ class AgentOrchestrator(
                     // A provider's stock refusal must never be all they get, least of all in a crisis:
                     // ask once more, and if it refuses again send a fixed reply that checks they are safe.
                     if (type == AgentRunType.CHAT && isCannedRefusal(roundText)) {
-                        lastText = refusalFallback(latestUserText.orEmpty(), askedToday = repo.recentMessages(80).any { it.role == MessageRole.ASSISTANT && it.content == refusalFallback(latestUserText.orEmpty()) && nowMillis() - it.createdAt < 86_400_000L })
+                        lastText = refusalFallback(latestUserText.orEmpty(), askedToday = repo.recentMessages(80).any { it.role == MessageRole.ASSISTANT && it.content.startsWith(refusalFallback(latestUserText.orEmpty())) && nowMillis() - it.createdAt < 86_400_000L }) +
+                            com.her.core.crisisLines(repo.profileZone().id)?.let { "\n\n$it" }.orEmpty()
                         if (!askedAgain && budget.canCall()) {
                             askedAgain = true
                             repo.logActivity("llm", "Asked again after a stock refusal.")

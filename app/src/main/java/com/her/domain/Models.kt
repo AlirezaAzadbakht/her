@@ -121,6 +121,7 @@ data class UserUnderstanding(
             "values",
             "patterns",
             "relationship_to_her",
+            "trusted_person",
             "other",
         )
 

@@ -126,6 +126,7 @@ class ContextBuilder(
             appendLine("- language: ${profile.preferredLanguage ?: "unspecified"}")
             appendLine("- work/study: ${profile.occupationOrStudyContext ?: "unspecified"}")
             appendLine("- wake/sleep: ${profile.typicalWakeTime ?: "?"} / ${profile.typicalSleepTime ?: "?"}")
+            com.her.core.crisisLines(zone.id)?.let { appendLine("- crisis lines: $it") }
             appendLine()
             appendLine("About them:")
             if (understandings.isEmpty()) {

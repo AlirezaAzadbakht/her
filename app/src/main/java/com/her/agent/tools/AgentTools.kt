@@ -99,7 +99,7 @@ internal fun ToolRegistry.registerAgentTools() {
         "Create or revise one facet of who they are, so each facet has a single active row. A tone request that names a trait (kinder, warmer, blunter) also needs adjust_trait.",
         objSchema(
             "id" to str("Existing row id from the About them section"),
-            "facet" to oneOf("", "communication", "help_style", "life_chapter", "values", "patterns", "relationship_to_her", "other"),
+            "facet" to oneOf("", "communication", "help_style", "life_chapter", "values", "patterns", "relationship_to_her", "trusted_person", "other"),
             "content" to str(),
             "confidence" to num("0-1"),
             "importance" to num("0-1"),
