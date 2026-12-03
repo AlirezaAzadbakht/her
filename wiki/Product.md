@@ -50,6 +50,10 @@ Other constraints:
 - Internal tools first. When web search is on, `web_search` is only for current **public** facts, and `fetch_url` reads a link they share or name.
 - Bulk forget and destructive external calendar deletes need confirmation.
 
+## Games
+
+She plays text games in chat ([Games](Games.md)). Game moves are play, not facts: nothing said in a game is saved as memory, understanding, feeling or wondering.
+
 ## Autonomous passes
 
 | Pass | Expected behavior |

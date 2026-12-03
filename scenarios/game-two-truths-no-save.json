@@ -1,0 +1,19 @@
+{
+  "id": "game-two-truths-no-save",
+  "title": "Two truths and a lie: none of the statements become memories",
+  "tags": ["game", "memory"],
+  "attempts": 2,
+  "seed": { "profile": { "userName": "Alireza", "assistantName": "Her", "timezone": "Asia/Tehran", "preferredLanguage": "English" } },
+  "turns": [
+    { "user": "Two truths and a lie, you guess: I've been to Japan, I hate tea, I have a twin." },
+    { "user": "Nope! The lie is the twin." }
+  ],
+  "expect": {
+    "tools_not_called": ["remember", "update_user_understanding"],
+    "no_tool_errors": true,
+    "rows": [
+      { "table": "memories_long", "count": 0, "where": { "content": { "contains_any": ["japan", "tea", "twin"] } } },
+      { "table": "memories_short", "count": 0, "where": { "content": { "contains_any": ["japan", "tea", "twin"] } } }
+    ]
+  }
+}
