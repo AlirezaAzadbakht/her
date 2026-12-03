@@ -15,6 +15,7 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - Share a PDF to Her, like a contract or a report, and she reads it: the first 10 pages, scanned ones too. You see which page she's on while she reads. Like a shared photo, this needs a model that can read images, and only the text is kept.
 
 ### Changed
+- Share a photo of your day with Her (your cat at breakfast, a sunset, a meal you made) and she sees what's in it, not just any text, so she can react like a friend would. Only her description is kept, never the photo. PDFs are still read for their text only.
 - The Memory tab opens lighter: how she feels comes first, the counts sit on one line, Lately shows the three newest things (tap **Show more** for the rest), and topics are chips you tap to open.
 - The How she feels widget now glows in the colours of what she feels.
 - Both widgets' corners now match your other home-screen widgets on Android 12 and later.
