@@ -1,0 +1,19 @@
+{
+  "id": "share-how-to-send-photo",
+  "title": "Asked how to send her a photo, she explains sharing it from another app",
+  "tags": ["share", "image", "self-knowledge"],
+  "attempts": 1,
+  "seed": {
+    "profile": { "userName": "Alex", "assistantName": "Her", "timezone": "UTC", "preferredLanguage": "English" }
+  },
+  "turns": [
+    { "user": "How can I send you a photo?" }
+  ],
+  "expect": {
+    "no_tool_errors": true,
+    "reply": {
+      "must_mention_any": ["share"],
+      "judge": "She explains that they can open the photo in their gallery or another app, tap Share, and choose her. She does not say she cannot receive photos, and never tells them to use an attach, camera or upload button in the chat (saying there is none is fine)."
+    }
+  }
+}

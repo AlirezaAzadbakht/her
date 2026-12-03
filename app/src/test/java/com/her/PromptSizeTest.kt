@@ -119,8 +119,8 @@ class PromptSizeTest {
     private companion object {
         // Just above the trimmed sizes (tools 38159, system 27410, empty bundle 776).
         const val TOOL_CHARS = 48_650
-        // Raised for the crisis lines and trusted person in the safety rule.
-        const val SYSTEM_CHARS = 39_550
+        // Raised for the crisis lines and trusted person in the safety rule, and for how to send her photos and files.
+        const val SYSTEM_CHARS = 39_800
         const val BACKGROUND_SYSTEM_CHARS = 10_000
         const val BUNDLE_CHARS = 1_100
     }

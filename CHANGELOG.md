@@ -4,6 +4,9 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+### Fixed
+- Ask Her how to send her a photo or a document and she tells you the way that works: open it in another app, tap **Share** and pick Her. Before, she pointed you to an attach button that doesn't exist.
+
 ## [0.3.3] - 2026-12-04
 
 ### Added
