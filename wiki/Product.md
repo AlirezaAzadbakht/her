@@ -71,4 +71,6 @@ The Memory tab is an experimental, read-only SQL navigator over her local databa
 
 Life threads, waiting-on extensions, opted-in check-ins, meeting preparation and resumable working sessions are described in [Ongoing support](Ongoing-support.md). They remain conversational: no dashboards or new record vocabulary for the user. Social reconnection is opt-in, silence is ambiguous, and a saved draft is never evidence that a message was sent.
 
+When she has become most of who they talk to, `companion/Reliance.kt` adds a line under About them: they wrote on 10 or more of the last 14 days, 50 or more messages, and the people she knows (by name, first name or relationship, as whole words) came up in at most 1 in 20. The line gives the counts and asks her to stay as warm as ever, never mention it or hint they talk to her too much, take interest in their life outside the chats, and when it fits encourage one small step toward someone or something. It is counting only, no model call, and it goes away by itself once their weeks change.
+
 See [Personal support](Personal-support.md) for the extensions to memory, planning, recurring responsibilities, decisions and situation briefings, including notification limitations.
