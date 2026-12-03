@@ -66,6 +66,8 @@ A gated hourly or catch-up pass skips while the person wrote in the last 15 minu
 
 On the first day of the week (`WeekFields` for the device locale: Saturday in Iran, Monday in most of Europe, Sunday in the US) the briefing prompt gains `Identity.WEEKLY_REVIEW_PROMPT`, so the same note also looks back at last week through `get_situation_briefing`. There is no separate worker or notification. Scenarios leave it off unless `settings.weeklyReviewDay` names a day.
 
+With **Web search** on, the briefing prompt also gains `Identity.BRIEFING_WATCH_PROMPT` and the first three active items on the `watch` list (`Identity.WATCH_LIST`). She runs `web_search` once for each and adds a sentence only for a topic with news since yesterday. Chat files "keep an eye on the dollar rate" there with `add_grocery`, which notes in its result when Web search is off. Three topics keep the briefing inside its 8 calls.
+
 The morning briefing is scheduled at the **end** of quiet hours, not at a fixed 8:00 if the user changed the window.
 
 ## Foreground and battery exemption

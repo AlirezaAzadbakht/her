@@ -44,7 +44,7 @@ Important record kinds:
 Settings → **Backup** and the first-run **Restore from a backup** use `Backup` (`app/src/main/java/com/her/data/backup/Backup.kt`). A backup is a zip with two entries:
 
 - `her.db`: the Room file. Export runs `PRAGMA wal_checkpoint(TRUNCATE)`, then copies the file inside `runInTransaction`, so no writer or checkpoint changes it mid-copy.
-- `settings.json`: the portable part of `AppSettings` (`toBackupJson` / `withBackup`). That is quiet hours, web search and embeddings toggles and models, tool-call limit, Memory tab, receipts, background model and cap, and `deviceId`. The device id comes along because reminders and schedules ring only on the device that owns them. API keys, calendar access (a per-phone permission), run bookkeeping, and onboarding flags stay out.
+- `settings.json`: the portable part of `AppSettings` (`toBackupJson` / `withBackup`). That is quiet hours, web search and embeddings toggles and models, tool-call limit, Memory tab, receipts, background model and cap, and `deviceId`. The device id comes along because reminders and schedules ring only on the device that owns them. API keys, calendar access (a per-phone permission), app lock (it needs this phone's screen lock), run bookkeeping, and onboarding flags stay out.
 
 Saved places hold precise coordinates, and they travel in `her.db` like everything else, so treat a backup file as private. The coordinates are never sent to the model.
 

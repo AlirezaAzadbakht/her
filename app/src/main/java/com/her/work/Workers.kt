@@ -266,22 +266,16 @@ class Scheduler(private val context: Context, private val settings: com.her.data
         )
     }
 
-    fun runHourlyNow() {
-        WorkManager.getInstance(context).enqueueUniqueWork(
-            "hourly-now",
-            ExistingWorkPolicy.REPLACE,
-            OneTimeWorkRequestBuilder<HourlyWorker>()
-                .setInputData(workDataOf(KEY_MANUAL to true))
-                .setConstraints(networkOnly())
-                .build(),
-        )
-    }
+    fun runHourlyNow() = runNow<HourlyWorker>("hourly-now")
+    fun runNightlyNow() = runNow<NightlyWorker>("nightly-now")
+    fun runBriefingNow() = runNow<BriefingWorker>("briefing-now")
 
-    fun runNightlyNow() {
+    /** A developer run: ungated, and it schedules nothing after itself. */
+    private inline fun <reified W : CoroutineWorker> runNow(name: String) {
         WorkManager.getInstance(context).enqueueUniqueWork(
-            "nightly-now",
+            name,
             ExistingWorkPolicy.REPLACE,
-            OneTimeWorkRequestBuilder<NightlyWorker>()
+            OneTimeWorkRequestBuilder<W>()
                 .setInputData(workDataOf(KEY_MANUAL to true))
                 .setConstraints(networkOnly())
                 .build(),

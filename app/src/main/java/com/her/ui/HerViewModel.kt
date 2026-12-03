@@ -16,6 +16,10 @@ import com.her.agent.runner.TurnState
 import com.her.core.redactSecrets
 import com.her.core.nowMillis
 import com.her.data.backup.Backup
+import com.her.data.remote.PdfPages
+import com.her.data.remote.READ_IMAGE_SIDE
+import com.her.data.remote.decodeScaled
+import com.her.data.remote.readPages
 import com.her.data.secure.LlmSettings
 import com.her.domain.ChatMessage
 import com.her.domain.Feeling
@@ -53,6 +57,11 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
     val online: StateFlow<Boolean> = graph.connectivity.online
     val turnState: StateFlow<TurnState> = graph.orchestrator.turnState
     val settings = graph.settings.state
+
+    /** True while App lock covers her; MainActivity sets it again each time she leaves the screen. */
+    val locked = MutableStateFlow(graph.settings.read().appLock)
+    fun lock() { if (graph.settings.read().appLock) locked.value = true }
+    fun unlock() { locked.value = false }
     val sqlBrowser = graph.sqlBrowser
     val memoryState = com.her.ui.memory.MemoryScreenState()
 
@@ -65,8 +74,8 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
     val backupBusy = MutableStateFlow(false)
     val backupMessage = MutableStateFlow<String?>(null)
     val pendingShare = MutableStateFlow<String?>(null)
-    /** True while a shared image is being read into text. */
-    val readingImage = MutableStateFlow(false)
+    /** What she says while a shared image or PDF is read into text ("Reading page 2 of 5…"); null when she isn't. */
+    val reading = MutableStateFlow<String?>(null)
     private var turnJob: Job? = null
     private var backupJob: Job? = null
 
@@ -262,26 +271,47 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Reads a shared image into text with the chat model; only the text is kept, as a share for the next message. */
-    fun consumeSharedImage(uri: Uri) {
-        readingImage.value = true
+    fun consumeSharedImage(uri: Uri) = readShared(app.getString(R.string.reading_image)) {
+        val bitmap = runCatching { decodeScaled(app, uri, READ_IMAGE_SIDE) }.getOrElse { throw Unreadable(R.string.image_unreadable) }
+        graph.imageReader.read(bitmap)
+    }
+
+    /** Reads a shared PDF page by page, each page like an image; only the text is kept. */
+    fun consumeSharedPdf(uri: Uri) = readShared(app.getString(R.string.reading_pdf)) {
+        val pdf = runCatching { PdfPages(app, uri) }.getOrElse { throw Unreadable(R.string.pdf_unreadable) }
+        pdf.use {
+            if (pdf.count == 0) throw Unreadable(R.string.pdf_unreadable)
+            readPages(pdf.count, { page, of -> reading.value = app.getString(R.string.reading_pdf_page, page, of) }) { i ->
+                graph.imageReader.read(runCatching { pdf.render(i, READ_IMAGE_SIDE) }.getOrElse { throw Unreadable(R.string.pdf_unreadable) })
+            }
+        }
+    }
+
+    /** Turns a shared file into text off the main thread, showing [label] meanwhile. A failure becomes the notice card. */
+    private fun readShared(label: String, read: suspend () -> String) {
+        reading.value = label
         viewModelScope.launch(Dispatchers.IO) {
             val failure: String? = try {
-                val bitmap = runCatching { com.her.data.remote.decodeScaled(app, uri, com.her.data.remote.READ_IMAGE_SIDE) }.getOrNull()
-                if (bitmap == null) app.getString(R.string.image_unreadable)
-                else { pendingShare.value = graph.imageReader.read(bitmap); null }
+                pendingShare.value = read()
+                null
             } catch (e: kotlin.coroutines.cancellation.CancellationException) {
                 throw e
+            } catch (e: Unreadable) {
+                app.getString(e.res)
             } catch (e: com.her.data.remote.ImageUnsupportedException) {
                 app.getString(R.string.image_unsupported)
             } catch (e: Exception) {
                 val why = AgentOrchestrator.failureOf(e).let { if (app.resources.configuration.locales[0].language == "fa") it.persian else it.english }
                 "$why ${app.getString(R.string.image_share_again)}"
             } finally {
-                readingImage.value = false
+                reading.value = null
             }
             if (failure != null) notice.value = TurnResult(null, failed = true, error = null, callsUsed = 0, runId = "", notice = failure)
         }
     }
+
+    /** The shared file itself would not open; [res] says so. */
+    private class Unreadable(val res: Int) : Exception()
 
     fun updateSettings(transform: (com.her.data.secure.AppSettings) -> com.her.data.secure.AppSettings) {
         val before = graph.settings.read()
@@ -291,6 +321,7 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
             viewModelScope.launch(Dispatchers.IO) { graph.scheduler.enqueueAll() }
         }
         if (before.placeRemindersEnabled != after.placeRemindersEnabled || (!before.weatherEnabled && after.weatherEnabled)) rearmReminders()
+        if (before.appLock != after.appLock) viewModelScope.launch(Dispatchers.IO) { com.her.widget.Widgets.refreshAll(app) }
     }
 
     /**
@@ -304,6 +335,11 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
 
     fun runHourly() = graph.scheduler.runHourlyNow()
     fun runNightly() = graph.scheduler.runNightlyNow()
+    fun runBriefing() {
+        // "Run it now" means again: today's note already being written doesn't stop it.
+        graph.settings.update { it.copy(lastBriefingDate = "") }
+        graph.scheduler.runBriefingNow()
+    }
     fun saveBackup(uri: Uri) = backupJob {
         withContext(Dispatchers.IO) {
             val out = app.contentResolver.openOutputStream(uri) ?: error(app.getString(R.string.file_open_failed))

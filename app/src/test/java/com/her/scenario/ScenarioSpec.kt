@@ -349,12 +349,14 @@ object ScenarioLoader {
         val contacts = obj.optJSONArray("contacts")?.let { array ->
             (0 until array.length()).map { i ->
                 val item = array.optJSONObject(i) ?: throw ScenarioParseException(file, "$path.contacts[$i] must be an object")
-                rejectUnknown(item, setOf("name", "phones", "birthday"), "$path.contacts[$i]", file)
+                rejectUnknown(item, setOf("name", "phones", "emails", "birthday"), "$path.contacts[$i]", file)
                 val phones = item.optJSONArray("phones")
+                val emails = item.optJSONArray("emails")
                 com.her.data.contacts.PhoneContact(
                     item.optString("name").ifBlank { throw ScenarioParseException(file, "$path.contacts[$i].name is required") },
                     (0 until (phones?.length() ?: 0)).map { phones!!.getString(it) },
                     item.optString("birthday").takeIf { it.isNotBlank() },
+                    (0 until (emails?.length() ?: 0)).map { emails!!.getString(it) },
                 )
             }
         }.orEmpty()

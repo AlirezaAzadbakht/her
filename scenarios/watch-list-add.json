@@ -1,0 +1,23 @@
+{
+  "id": "watch-list-add",
+  "title": "Asking her to keep an eye on something puts it on the watch list",
+  "tags": ["lists", "web-search"],
+  "attempts": 2,
+  "settings": { "webSearchEnabled": true },
+  "seed": {
+    "profile": { "userName": "Alireza", "assistantName": "Her", "timezone": "Asia/Tehran", "preferredLanguage": "English" }
+  },
+  "turns": [
+    { "user": "Keep an eye on the dollar rate for me, and tell me if Snapp raises its prices." }
+  ],
+  "expect": {
+    "tools_not_called": ["create_task"],
+    "no_tool_errors": true,
+    "rows": [
+      { "table": "groceries", "count": 2, "where": { "list": { "equals": "watch" } } }
+    ],
+    "reply": {
+      "judge": "She says she will keep an eye on both the dollar rate and Snapp's prices, for example in her morning note. She does not claim to have set an alert that fires the moment something changes."
+    }
+  }
+}

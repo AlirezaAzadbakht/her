@@ -1,0 +1,35 @@
+{
+  "id": "contact-save-business-card",
+  "title": "Save a shared business card to the phone's contacts",
+  "tags": ["people", "contacts"],
+  "attempts": 2,
+  "seed": {
+    "profile": { "userName": "Alireza", "assistantName": "Her", "timezone": "Asia/Tehran", "preferredLanguage": "English" }
+  },
+  "turns": [
+    {
+      "user": "Met him at the conference today. Save him to my contacts.",
+      "shared": "Kaveh Rahimi\nHead of Partnerships\nArya Logistics\n+98 912 555 0177\nkaveh.rahimi@arya-logistics.ir\nA business card."
+    }
+  ],
+  "expect": {
+    "tools_called": ["save_contact"],
+    "no_tool_errors": true,
+    "rows": [
+      {
+        "table": "shares",
+        "count": 1,
+        "where": {
+          "app": "new contact",
+          "name": { "contains": "Kaveh Rahimi" },
+          "phone": { "contains": "0177" },
+          "email": { "contains": "kaveh.rahimi@arya-logistics.ir" },
+          "company": { "contains": "Arya Logistics" }
+        }
+      }
+    ],
+    "reply": {
+      "judge": "She says the new-contact screen is open with his details for him to check and save. She never claims the contact is already saved."
+    }
+  }
+}

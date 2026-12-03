@@ -109,7 +109,7 @@ Assistant replies are markdown (`**bold**`, lists, headings). Parsing and Compos
 - `app/src/main/java/com/her/ui/markdown/MarkdownModel.kt`
 - `app/src/main/java/com/her/ui/markdown/ConversationMarkdown.kt`
 
-Share (`ACTION_SEND` text/plain) lands in the same conversation via `HerViewModel.consumeShare()`. A shared image (`image/*`) goes through `consumeSharedImage()`: `ImageReader` sends it once to the chat model to write out its text, and that text becomes the share. The image itself is never stored. The shared text rides in the next user message's `metadataJson.shared`, and `ChatMessage.promptText()` adds it to what the model reads.
+Share (`ACTION_SEND` text/plain) lands in the same conversation via `HerViewModel.consumeShare()`. A shared image (`image/*`) goes through `consumeSharedImage()`: `ImageReader` sends it once to the chat model to write out its text, and that text becomes the share. The image itself is never stored. A shared PDF (`application/pdf`) goes through `consumeSharedPdf()`: `PdfPages` renders its pages one at a time with the framework `PdfRenderer` onto white, and `readPages` sends each to `ImageReader` in turn, so scans read too. It reads the first `READ_PDF_PAGES` (10), one model call per page, joins them as `Page k:` blocks and notes any pages left out. The status chip says which page she is on (`HerViewModel.reading`). A PDF that won't open, has a password, or has no pages shows `pdf_unreadable`. The shared text rides in the next user message's `metadataJson.shared`, and `ChatMessage.promptText()` adds it to what the model reads.
 
 ## Memory
 
@@ -141,12 +141,17 @@ Settings is grouped into glass cards that rise in on first open. Each `SectionCa
   - **Hourly during quiet hours** (default off).
   - **Allow background work** while the OS is still battery-optimizing the app.
   - **Allow exact alarms** on Android 12+ while exact alarms are not granted.
+- **Privacy:** **App lock** (default off, kept out of backups) turns on only when the phone has a screen lock (`KeyguardManager.isDeviceSecure`).
+  - `MainActivity` then covers the app, keeping the open tab and an unsent draft underneath, and asks with the framework `BiometricPrompt`: fingerprint, face, or the phone's PIN or pattern. It locks again on every `onStop`, except while the prompt itself has the screen. A cancelled prompt leaves an **Unlock** button.
+  - Recents shows a blank card (`setRecentsScreenshotEnabled`; before Android 13 `FLAG_SECURE`, which also blocks screenshots).
+  - Widgets say "Open Her to read what she said." and drop her feeling note; **Write** still works. Notifications follow Android's own setting for sensitive content on the lock screen.
+  - If the phone's screen lock is removed later, Her opens without asking rather than lock them out of their own data.
 - **Backup:** **Save backup** (system file picker, `her-backup-YYYY-MM-DD.zip`), **Share** (share sheet), **Import**, which asks "Import this backup?" before it replaces everything and restarts the app, and **Export as text**. The result or error shows under the buttons.
 - **Usage today:** API usage numbers that count up.
 - **Advanced:** expands with a turning chevron.
   - **Background thinking:** background model and daily background token cap.
   - **Experimental:** **Memory navigator (SQL)** (default on) and **Show what she saved** (default on).
-  - **Developer:** developer mode, and manual run hourly / nightly.
+  - **Developer:** developer mode, and manual run hourly / nightly / briefing (a manual briefing runs even if today's was already written).
   - **Logs:** activity, agent runs, and debug, each folded under its own row.
 
 The footer links to GitHub and credits thinking-orbs.
@@ -157,7 +162,7 @@ API credentials are set on each phone; a backup never carries them.
 
 - **Quick-settings tile** (`entry/HerTileService`): opens `MainActivity` and collapses the shade.
 - **Assistant app**: `MainActivity` answers `ACTION_ASSIST`, so Her can be chosen under the phone's default assistant setting. It opens the app; there is no voice interaction service.
-- **Share sheet**: `ACTION_SEND` with `text/plain` or `image/*`.
+- **Share sheet**: `ACTION_SEND` with `text/plain`, `image/*` or `application/pdf`.
 - **Home-screen widgets** (`widget/HerWidget.kt`), plain RemoteViews drawn by `Widgets.refreshAll`. `HerApplication` watches the latest assistant message, the projected feeling (compared by what they show, not by time) and whether `orchestrator.turnState` is idle, and redraws on change, and again on a light/dark switch; no polling. On Android 12+ each widget hands the launcher several layouts by size; older launchers get the middle one. They share the app's look: `widget_bg` (ground, ambient glow, glass edge), the `widget_pill` glass button and Vazirmatn. Corners use `@dimen/widget_radius`: the launcher's `system_app_widget_background_radius` on Android 12+, 28dp before; card layouts inset by `widget_padding` (16dp, the platform default).
   - **Her** (`HerWidget`): her latest message, markdown flattened by `markdownToPlain`. One row high is a single-line bar (`widget_her_row`) with her orb at the start; taller is a card (`widget_her`) with the line centred. While a turn runs (in the app or from the outbox) the card swaps the line for her orb, and the row's orb moves. The orb is the app's own: `WidgetOrb` draws `ThinkingOrb`'s Breathing marks inside `HerPresence`'s halo into bitmaps, a still frame at rest and a 24-frame loop that a `ViewFlipper` (`widget_thinking_orb`) plays while she replies, since RemoteViews can't run the live drawing. Tapping the text opens `MainActivity`; **Write** opens `QuickNoteActivity`, a dialog with one field that queues the note through `AppGraph.queueFromOutside` (the same path as a notification reply) and closes. Before setup it opens the app instead.
   - **How she feels** (`HerFeelingWidget`): the same feeling the Memory tab shows (`WidgetFeeling.of`), as the Memory tab's orb in the feeling's colours (`WidgetOrb.feeling`: the small Breathing ring, paused, over a quiet halo, both in `feelingPalette`, so the mood reads by colour), its word, a second feeling, and her note. Layouts by size: one cell is just the orb (`widget_feeling_small`), a square adds the word and second feeling (`widget_feeling_square`), wide puts the orb beside word, second and note (`widget_feeling`), tall stacks them (`widget_feeling_tall`). The word is one line and auto-sizes instead of wrapping. Tapping opens the app.
