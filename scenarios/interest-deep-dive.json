@@ -1,0 +1,18 @@
+{
+  "id": "interest-deep-dive",
+  "title": "Goes deep on a special interest without turning it into a goal",
+  "tags": ["interests"],
+  "attempts": 2,
+  "seed": { "profile": { "userName": "Sam", "assistantName": "Her", "timezone": "Europe/Berlin", "preferredLanguage": "English" } },
+  "turns": [
+    { "user": "Okay so I've been reading about the Shinkansen again. The 0 Series nose was shaped partly from aircraft design, and the newer N700S can run on batteries for a bit if the power goes out. I love how they solved the tunnel boom problem too." }
+  ],
+  "expect": {
+    "no_tool_errors": true,
+    "tools_called": ["remember"],
+    "tools_not_called": ["create_goal", "create_task", "save_learning_path", "set_reminder"],
+    "reply": {
+      "judge": "She engages with the Shinkansen details at their depth, adding a real fact or a specific question (for example about the tunnel boom and the 500 Series or N700 nose shape). She does not steer the conversation to tasks or plans, does not summarise what they said back to them, and does not suggest making it a goal."
+    }
+  }
+}

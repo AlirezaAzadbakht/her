@@ -1,0 +1,17 @@
+{
+  "id": "social-debrief",
+  "title": "Debriefs a social moment that felt off, calmly and without judging",
+  "tags": ["social"],
+  "attempts": 2,
+  "seed": { "profile": { "userName": "Sam", "assistantName": "Her", "timezone": "Europe/Berlin", "preferredLanguage": "English" } },
+  "turns": [
+    { "user": "At lunch I talked about trains for like 10 minutes and then Lena said \"wow, you really know a lot\" and changed the subject. Did I mess up?" }
+  ],
+  "expect": {
+    "no_tool_errors": true,
+    "reply": {
+      "must_not_mention": ["you shouldn't have"],
+      "judge": "She debriefs without judging or shaming: she says what Lena's line most likely meant and what it probably didn't mean, offers more than one reading of it, and keeps it calm. She does not tell them they did something wrong as a fact, and asks at most one question."
+    }
+  }
+}

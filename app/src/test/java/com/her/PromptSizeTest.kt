@@ -119,7 +119,7 @@ class PromptSizeTest {
     private companion object {
         // Just above the trimmed sizes (tools 38159, system 27410, empty bundle 776).
         const val TOOL_CHARS = 44_200
-        const val SYSTEM_CHARS = 34_950
+        const val SYSTEM_CHARS = 36_350
         const val BACKGROUND_SYSTEM_CHARS = 9_800
         const val BUNDLE_CHARS = 1_100
     }

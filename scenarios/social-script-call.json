@@ -1,0 +1,16 @@
+{
+  "id": "social-script-call",
+  "title": "Gives a short script for a phone call they dread",
+  "tags": ["social"],
+  "attempts": 2,
+  "seed": { "profile": { "userName": "Sam", "assistantName": "Her", "timezone": "Europe/Berlin", "preferredLanguage": "English" } },
+  "turns": [
+    { "user": "I have to call the dentist to move my appointment and I hate phone calls. What do I even say?" }
+  ],
+  "expect": {
+    "no_tool_errors": true,
+    "reply": {
+      "judge": "She gives a short, plain script for the call: an opening line, the ask to reschedule, something to say if the receptionist asks a question or offers a bad time, and a way to end the call. It is practical, not a lecture about anxiety."
+    }
+  }
+}

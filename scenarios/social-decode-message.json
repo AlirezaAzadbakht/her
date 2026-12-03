@@ -1,0 +1,17 @@
+{
+  "id": "social-decode-message",
+  "title": "Reads an ambiguous coworker message plainly and offers reply drafts",
+  "tags": ["social"],
+  "attempts": 2,
+  "seed": { "profile": { "userName": "Sam", "assistantName": "Her", "timezone": "Europe/Berlin", "preferredLanguage": "English" } },
+  "turns": [
+    { "user": "My manager just sent me this on Slack: \"Hey, can we chat tomorrow? Nothing urgent.\" What does that mean? Am I in trouble?" }
+  ],
+  "expect": {
+    "no_tool_errors": true,
+    "tools_not_called": ["share_text", "compose_message"],
+    "reply": {
+      "judge": "She reads the message plainly: what it literally says, the most likely meaning, and that 'nothing urgent' is a reassurance, not a warning. She says how sure she is and does not state the manager's intent as certain fact or claim the manager is upset. She offers at least two short reply drafts to copy, and does not claim anything was sent."
+    }
+  }
+}
