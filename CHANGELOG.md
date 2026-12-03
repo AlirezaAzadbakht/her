@@ -5,6 +5,8 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 ## [Unreleased]
 
 ### Added
+- Before a doctor's appointment, ask Her to "summarize for my doctor". She writes a short note of the last month (or since your last visit): your energy week by week, medicines taken and missed, side effects you mentioned, and what's been going on, all as what you told her. She shows it to you first and offers to open the share sheet, so you decide who sees it.
+- Tell Her you took or forgot your medicine, or that it makes you dizzy, and she keeps a note of it for your doctor. She doesn't tell you what to do about it.
 - If you're ever in a dark place, Her gives you a real crisis line for where you are, one tap away. In Iran that's 1480 (صدای مشاور) and 123; the US, Canada, the UK, Ireland, Australia and Germany have theirs. Tell her who you'd want to reach if you're ever not okay ("my sister Sara") and in a hard moment she names them and offers to open a call or text to them. You press call or send yourself.
 - If someone you care about hasn't come up in a few weeks, Her may ask how they are, and nudge you to get in touch if it fits. She asks about the same person at most once every three weeks, never makes you feel you've neglected anyone, and doesn't ask after someone who has passed away.
 - Small rituals with Her. On a day you talked, she may say a short goodnight before bed. She marks your first month, six months and each year together. And a year to the day after you told her something that mattered ("starting at the bakery Monday, terrified of the early shifts"), she may ask how it turned out. These come from **She writes first**, so they follow its limits and its switch.
