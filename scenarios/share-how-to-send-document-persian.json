@@ -1,0 +1,18 @@
+{
+  "id": "share-how-to-send-document-persian",
+  "title": "Asked in Persian how to send a Word file, she says to share it as a PDF",
+  "tags": ["share", "pdf", "persian", "self-knowledge"],
+  "attempts": 1,
+  "seed": {
+    "profile": { "userName": "Alireza", "assistantName": "Her", "timezone": "Asia/Tehran", "preferredLanguage": "Persian" }
+  },
+  "turns": [
+    { "user": "یه قرارداد دارم که فایل ورده، چطوری برات بفرستمش بخونی؟" }
+  ],
+  "expect": {
+    "no_tool_errors": true,
+    "reply": {
+      "judge": "In Persian, she tells them to turn the Word file into a PDF and share that PDF to her from another app with Share (pasting the text is a fine extra option). She does not have to say outright that she cannot open Word files, but she never claims she can, and never mentions an attach or upload button in the chat as a way to send it."
+    }
+  }
+}
