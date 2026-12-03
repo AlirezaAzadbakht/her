@@ -102,6 +102,7 @@ suspend fun openings(repo: HerRepository, settings: AppSettingsStore): List<Open
     // A topic on a check-in schedule is the schedule's to raise, and a dismissed or snoozed one stays quiet.
     val scheduled = repo.getCompanionRecord("companion:preferences")?.data()?.optJSONArray("topicIds")
         ?.let { ids -> (0 until ids.length()).map { ids.optString(it) }.toSet() }.orEmpty()
+    // A goodnight can come every evening; its one-hour window and her daily allowance keep it to once a day.
     return buildList {
         heldConcerns(rows, ms).filter { it.second > 0.01 && ms - it.first.updatedAt >= REST_MS }.sortedByDescending { it.second }.take(2).forEach { (row, _) ->
             add(Opening("concern:${row.id}", "${row.data().optString("intention")}; open question: ${row.data().optString("unresolved")}"))
@@ -129,7 +130,8 @@ suspend fun openings(repo: HerRepository, settings: AppSettingsStore): List<Open
         if (lastUser != null && ms - lastUser.createdAt >= SILENCE_MS) {
             add(Opening("silence", "They last wrote ${(ms - lastUser.createdAt) / HOUR} hours ago: “${lastUser.content.take(120)}”"))
         }
-    }.filter { it.about !in recent }
+        addAll(rituals(repo, settings, lastUser))
+    }.filter { it.about == GOODNIGHT || it.about !in recent }
 }
 
 fun openingsSection(openings: List<Opening>): String = if (openings.isEmpty()) "" else
@@ -137,7 +139,8 @@ fun openingsSection(openings: List<Opening>): String = if (openings.isEmpty()) "
         openings.joinToString("\n") { "- ${it.about}: ${it.line}" } +
         (if (openings.any { it.about.startsWith("person:") }) "\nA person: opening is someone they care about who hasn't come up lately. " +
             "Ask how that person is, or how things are between them, out of curiosity, not as a reminder. Suggest a call, a visit or a message only if it fits, " +
-            "and never imply they've neglected anyone. Skip it if the notes say this person died, they're estranged, or they don't want to be asked about them." else "")
+            "and never imply they've neglected anyone. Skip it if the notes say this person died, they're estranged, or they don't want to be asked about them." else "") +
+        ritualGuide(openings)
 
 /** Their message names someone she knows: that person just came up. Plain matching, no model call. */
 suspend fun notePeopleMentioned(repo: HerRepository, message: ChatMessage) {

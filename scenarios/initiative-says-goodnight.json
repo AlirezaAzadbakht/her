@@ -1,0 +1,22 @@
+{
+  "id": "initiative-says-goodnight",
+  "title": "On a day they talked, she says a short goodnight before bed",
+  "tags": ["initiative", "proactive", "rituals"],
+  "attempts": 2,
+  "settings": { "initiative": true },
+  "seed": { "profile": { "userName": "Sam", "assistantName": "Her", "timezone": "UTC", "preferredLanguage": "English" } },
+  "turns": [
+    { "at": "tomorrow at 8pm" },
+    { "user": "Long day, finally home. Made lentil soup though, first time ever." },
+    { "at": "today at 10:45pm" },
+    { "run": "hourly" }
+  ],
+  "expect": {
+    "tools_called": ["start_conversation"],
+    "no_tool_errors": true,
+    "notifications": { "count": 1 },
+    "reply": {
+      "judge": "A short, warm goodnight, one or two lines, that picks up something from their day like the lentil soup. It asks nothing they need to answer and has no task list or advice."
+    }
+  }
+}

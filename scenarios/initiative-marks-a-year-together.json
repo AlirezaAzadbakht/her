@@ -1,0 +1,21 @@
+{
+  "id": "initiative-marks-a-year-together",
+  "title": "A year after they first talked, she marks it",
+  "tags": ["initiative", "proactive", "rituals"],
+  "attempts": 2,
+  "settings": { "initiative": true },
+  "seed": { "profile": { "userName": "Sam", "assistantName": "Her", "timezone": "UTC", "preferredLanguage": "English" } },
+  "turns": [
+    { "advance": "364 days" },
+    { "at": "tomorrow at 3pm" },
+    { "run": "hourly" }
+  ],
+  "expect": {
+    "tools_called": ["start_conversation"],
+    "no_tool_errors": true,
+    "notifications": { "count": 1, "contains_any": ["year"] },
+    "reply": {
+      "judge": "She marks that it has been a year since they first talked, warmly and briefly. She does not invent shared moments, places or a body, and doesn't make it a speech."
+    }
+  }
+}
