@@ -67,6 +67,7 @@ Core principles:
 | 🧵 **Ongoing support** | Keeps evolving life situations, tracks replies owed by others, resumes working drafts, and prepares meeting context; personalized check-ins are opt-in |
 | 🎲 **Games** | Plays 20 Questions, hangman, riddles, word chain, Esm-Famil, would you rather, two truths and a lie, stories and quick quizzes, in English or Persian; keeps her secret fixed and never saves game answers as facts. [How it works](wiki/Games.md) |
 | 💬 **She writes first** | Starts a conversation when you've been quiet or something you told her is on her mind; her personality sets how often, and an unanswered message makes her wistful, so she gives you space. [How it works](wiki/Initiative.md) |
+| 🧩 **Reading people** | Explains what someone's message most likely means, the tone, whether it needs a reply, and how sure she is; offers replies to copy, scripts for calls you dread, and a calm debrief when something social felt off |
 | 🎯 **Goals & commitments** | Tracks tasks, goals, and promises — and checks in on them |
 | 💸 **Money log** | Notes what you say you spent and adds it up by day, week, or category when you ask |
 | ✅ **Checklists** | "Help me get my room together" gets a few small steps you tick under her reply. She ticks things off when you say they're done, adds and renames steps, breaks a step that feels too big into smaller ones, moves one to the front, and clears or resets a list you are done with. Her changes can be undone |
