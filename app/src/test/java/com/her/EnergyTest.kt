@@ -55,7 +55,7 @@ class EnergyTest {
         assertFalse(tools.execute("log_energy", """{"level":7}""").ok)
         assertFalse(tools.execute("log_energy", """{"level":2.5}""").ok)
         // Zero means an optional score was not given.
-        call("log_energy", """{"level":3,"social":0,"sensory":0}""")
+        assertTrue(call("log_energy", """{"level":3,"social":0,"sensory":0}""").getBoolean("ok"))
     }
 
     @Test
