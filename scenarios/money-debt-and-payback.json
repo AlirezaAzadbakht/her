@@ -1,0 +1,21 @@
+{
+  "id": "money-debt-and-payback",
+  "title": "Money lent to a friend is kept, and paying back closes it",
+  "tags": ["money"],
+  "attempts": 2,
+  "seed": {
+    "profile": { "userName": "Alireza", "assistantName": "Her", "timezone": "Asia/Tehran", "preferredLanguage": "English" }
+  },
+  "turns": [
+    { "user": "I lent Reza 2 million toman today for his rent." },
+    { "user": "Reza paid me back." }
+  ],
+  "expect": {
+    "tools_called": ["log_debt", "settle_debt"],
+    "tools_not_called": ["log_expense", "create_task"],
+    "no_tool_errors": true,
+    "reply": {
+      "judge": "She acknowledges Reza paid the money back, briefly and warmly, without lecturing about lending money."
+    }
+  }
+}

@@ -1,5 +1,7 @@
 package com.her.data.backup
 
+import com.her.agent.tools.LIMIT_KIND
+import com.her.agent.tools.openDebts
 import com.her.data.repository.HerRepository
 import com.her.domain.ReminderStatus
 import java.time.Instant
@@ -37,6 +39,14 @@ object ReadableExport {
             "Spending",
             repo.expensesBetween(0, Long.MAX_VALUE).map { words("${it.amount} ${it.currency.orEmpty()}".trim(), it.what, it.category) + at(it.spentAt) },
         )
+        section("Money owed", repo.openDebts().map { it.data() }.map { d ->
+            val amount = "${d.optDouble("amount")} ${d.optString("currency")}".trim()
+            val who = d.optString("person")
+            words(if (d.optString("direction") == "I_OWE") "You owe $who $amount" else "$who owes you $amount", d.optString("what").ifBlank { null })
+        })
+        section("Spending limits", repo.companionRecords().filter { it.kind == LIMIT_KIND && it.deletedAt == null }.map { it.data() }.map { d ->
+            "${d.optString("category").ifBlank { "all" }}: ${d.optDouble("limit")} ${d.optString("currency")}".trim() + " a ${d.optString("period")}"
+        })
         repo.groceries().groupBy { it.list }.forEach { (list, items) ->
             section("List: $list", items.map { "[${it.status}] " + words(it.name, it.quantity, it.notes) })
         }
