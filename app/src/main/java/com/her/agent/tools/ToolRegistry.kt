@@ -236,6 +236,7 @@ open class ToolRegistry(
         registerEmotionalTools()
         registerFocusTools()
         registerMoneyTools()
+        registerMoneyExtras()
         registerContactTools()
         registerGameTools()
         registerEnergyTools()
@@ -406,7 +407,7 @@ internal val USER_RECORD_WRITES = setOf(
     "create_recurring_responsibility", "update_recurring_responsibility",
     "add_grocery", "update_grocery", "remove_grocery", "clear_purchased_groceries", "add_list_items", "remove_list", "show_list",
     "set_reminder", "update_reminder", "cancel_reminder", "complete_reminder", "set_alarm",
-    "create_calendar_event", "update_calendar_event", "log_expense", "start_focus", "stop_focus",
+    "create_calendar_event", "update_calendar_event", "log_expense", "update_expense", "set_spending_limit", "log_debt", "settle_debt", "split_bill", "start_focus", "stop_focus",
     "accept_daily_plan", "manage_occurrence",
 )
 

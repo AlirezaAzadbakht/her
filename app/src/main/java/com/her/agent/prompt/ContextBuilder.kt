@@ -2,6 +2,8 @@ package com.her.agent.prompt
 
 import com.her.agent.tools.HOUR_MS
 import com.her.agent.tools.energyEntries
+import com.her.agent.tools.limitStatus
+import com.her.agent.tools.openDebts
 import com.her.agent.runner.Receipts
 import com.her.companion.initiative
 import com.her.core.formatNaturalDate
@@ -176,6 +178,19 @@ class ContextBuilder(
             }
             repo.energyEntries(nowMs - 3 * 24 * HOUR_MS).take(3).takeIf { it.isNotEmpty() }?.let { rows ->
                 appendLine("Their energy lately (1 empty, 5 full): " + rows.joinToString("; ") { "${stamp(it.createdAt, zone)} ${it.content}" })
+            }
+            repo.openDebts().take(8).takeIf { it.isNotEmpty() }?.let { rows ->
+                appendLine("Money owed (open): " + rows.joinToString("; ") { r ->
+                    val d = r.data()
+                    val amount = "${d.optDouble("amount")} ${d.optString("currency")}".trim()
+                    val who = d.optString("person")
+                    "${r.id}: " + (if (d.optString("direction") == "I_OWE") "they owe $who $amount" else "$who owes them $amount") + d.optString("what").takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty()
+                })
+            }
+            repo.limitStatus(now).filter { it.getDouble("spent") >= 0.8 * it.getDouble("limit") }.takeIf { it.isNotEmpty() }?.let { rows ->
+                appendLine("Spending limits they set, close or over: " + rows.joinToString("; ") {
+                    "${it.optString("category").ifBlank { "all" }} ${it.getDouble("spent")} of ${it.getDouble("limit")} ${it.optString("currency")} this ${it.optString("period")}".replace("  ", " ")
+                })
             }
             settings.read().focus?.let { f ->
                 val until = clock(f.phaseEndsAt, zone)
