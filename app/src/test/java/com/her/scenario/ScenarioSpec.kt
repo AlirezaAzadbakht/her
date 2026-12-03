@@ -42,7 +42,12 @@ data class ScenarioSeed(
     val persona: Map<String, Double> = emptyMap(),
     /** Contacts on the phone; seeding any turns contacts access on. */
     val contacts: List<com.her.data.contacts.PhoneContact> = emptyList(),
+    /** Earlier conversation, written straight into chat history without calling the model. */
+    val chat: List<SeedChatLine> = emptyList(),
 )
+
+/** One past message: [user] true for theirs, false for hers, [daysAgo] days before the start at [time] on the profile clock. */
+data class SeedChatLine(val user: Boolean, val text: String, val daysAgo: Long, val time: java.time.LocalTime)
 
 data class SeedWebSearch(
     val queryContainsAny: List<String>,
@@ -180,7 +185,7 @@ object ScenarioLoader {
         "id", "title", "tags", "attempts", "pending", "settings", "seed", "turns", "expect", "faults",
     )
     private val settingsKeys = setOf("chatToolCallLimit", "calendarEnabled", "webSearchEnabled", "weeklyReviewDay", "initiative")
-    private val seedKeys = setOf("profile", "tools", "system_calendar", "web_search", "persona", "contacts")
+    private val seedKeys = setOf("profile", "tools", "system_calendar", "web_search", "persona", "contacts", "chat")
     private val seedWebSearchKeys = setOf("query", "title", "snippets")
     private val seedWebSearchQueryKeys = setOf("contains_any")
     private val seedCalendarKeys = setOf("title", "when", "notes")
@@ -360,7 +365,21 @@ object ScenarioLoader {
                 )
             }
         }.orEmpty()
-        return ScenarioSeed(profile, tools, systemCalendar, webSearch, persona, contacts)
+        val chat = obj.optJSONArray("chat")?.let { array ->
+            (0 until array.length()).map { i ->
+                val item = array.optJSONObject(i) ?: throw ScenarioParseException(file, "$path.chat[$i] must be an object")
+                rejectUnknown(item, setOf("user", "her", "days_ago", "at"), "$path.chat[$i]", file)
+                val user = item.has("user")
+                if (user == item.has("her")) throw ScenarioParseException(file, "$path.chat[$i] needs exactly one of user or her")
+                SeedChatLine(
+                    user,
+                    item.optString(if (user) "user" else "her"),
+                    item.optLong("days_ago", -1).takeIf { it >= 0 } ?: throw ScenarioParseException(file, "$path.chat[$i].days_ago must be 0 or more"),
+                    runCatching { java.time.LocalTime.parse(item.optString("at")) }.getOrElse { throw ScenarioParseException(file, "$path.chat[$i].at must be HH:mm") },
+                )
+            }
+        }.orEmpty()
+        return ScenarioSeed(profile, tools, systemCalendar, webSearch, persona, contacts, chat)
     }
 
     private fun parseSeedWebSearch(file: File, array: JSONArray?, path: String): List<SeedWebSearch> {
