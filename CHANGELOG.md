@@ -29,6 +29,7 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - Ask Her to keep a script for next time ("how to ask my boss for written instructions") and she saves it so you can ask for it again.
 
 ### Changed
+- Ask Her about a medicine (a missed dose, taking two, whether two medicines mix) and she no longer answers it herself. She says it's a question for your doctor or pharmacist, helps you put it into words, and offers to remind you to ask. For chest pain, trouble breathing or an overdose she tells you to call emergency services right away.
 - Share a photo of your day with Her (your cat at breakfast, a sunset, a meal you made) and she sees what's in it, not just any text, so she can react like a friend would. Only her description is kept, never the photo. PDFs are still read for their text only.
 - The Memory tab opens lighter: how she feels comes first, the counts sit on one line, Lately shows the three newest things (tap **Show more** for the rest), and topics are chips you tap to open.
 - The How she feels widget now glows in the colours of what she feels.
