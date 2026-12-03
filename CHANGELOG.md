@@ -19,6 +19,10 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - Low-demand mode: when it's all too much, say "low demand" or "I'm shutting down". For a few hours she answers in a sentence or two, asks nothing, and doesn't write to you first. Reminders you set still ring. Say so when you're ready and it ends.
 - When someone moves or cancels a meeting on your phone's calendar in the next two days, Her tells you in one plain message: what it was, the old time and the new one. Changes she made herself don't count, and like her other messages it waits out your quiet hours.
 - Ask Her to warn you before you have to leave ("I have to leave at 5, warn me before") and she sets heads-ups at 20, 10 and 5 minutes before, and at 5, each saying how long is left.
+- If your energy has been clearly lower this week than in the weeks before, Her's morning note says so once, gently, with the numbers, and offers to keep the day light. She mentions it at most once a week.
+- When you haven't said how much energy you have, Her's daily plan uses what you told her earlier that day.
+- Can't tell what you're feeling? Her helps you find it one step at a time: where you notice it in your body, how strong it is, then a few words to pick from. She remembers the one you choose.
+- Ask Her to keep a script for next time ("how to ask my boss for written instructions") and she saves it so you can ask for it again.
 
 ### Changed
 - Share a photo of your day with Her (your cat at breakfast, a sunset, a meal you made) and she sees what's in it, not just any text, so she can react like a friend would. Only her description is kept, never the photo. PDFs are still read for their text only.
