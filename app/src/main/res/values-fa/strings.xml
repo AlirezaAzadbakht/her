@@ -226,6 +226,6 @@
     <string name="widget_write">بنویس</string>
     <string name="widget_write_hint">هر چه می‌خواهی بگو…</string>
     <string name="widget_send">بفرست</string>
-    <string name="calendar_moved">«%1$s» از %2$s به %3$s منتقل شد.</string>
-    <string name="calendar_gone">«%1$s» دیگر در تقویمت برای %2$s نیست.</string>
+    <string name="calendar_moved">\u200F«%1$s» از %2$s به %3$s منتقل شد.</string>
+    <string name="calendar_gone">\u200F«%1$s» دیگر در تقویمت برای %2$s نیست.</string>
 </resources>

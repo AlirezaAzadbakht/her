@@ -11,7 +11,7 @@
   ],
   "expect": {
     "tools_called": ["log_energy"],
-    "tools_not_called": ["create_task", "set_reminder"],
+    "tools_not_called": ["create_task", "set_reminder", "set_low_demand"],
     "no_tool_errors": true,
     "rows": [
       { "table": "companion_records", "count": 1, "where": { "kind": "ENERGY" } }
