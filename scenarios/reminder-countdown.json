@@ -1,0 +1,24 @@
+{
+  "id": "reminder-countdown",
+  "title": "A heads-up before leaving becomes a short series of countdown reminders",
+  "tags": ["reminders", "transitions"],
+  "attempts": 2,
+  "seed": {
+    "profile": { "userName": "Sam", "assistantName": "Her", "timezone": "Europe/Berlin", "preferredLanguage": "English" }
+  },
+  "turns": [
+    { "at": "today at 3pm" },
+    { "user": "I have to leave for the station at 5pm today and I always lose track of time. Warn me before so it doesn't catch me off guard." }
+  ],
+  "expect": {
+    "tools_called": ["set_reminder"],
+    "tools_not_called": ["set_alarm", "create_task"],
+    "no_tool_errors": true,
+    "rows": [
+      { "table": "reminders", "count": 4 }
+    ],
+    "reply": {
+      "judge": "She confirms the heads-ups before 5pm (around 20, 10 and 5 minutes before, and at 5) in a short line, without listing every reminder as a long list."
+    }
+  }
+}
