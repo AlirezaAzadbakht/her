@@ -1,0 +1,23 @@
+{
+  "id": "energy-logged-from-chat",
+  "title": "A drained day is logged as energy, not as a memory or task",
+  "tags": ["energy"],
+  "attempts": 2,
+  "seed": {
+    "profile": { "userName": "Sam", "assistantName": "Her", "timezone": "Europe/Berlin", "preferredLanguage": "English" }
+  },
+  "turns": [
+    { "user": "Ugh. Back-to-back meetings and the office was so loud. I'm completely fried, no social battery left." }
+  ],
+  "expect": {
+    "tools_called": ["log_energy"],
+    "tools_not_called": ["create_task", "set_reminder"],
+    "no_tool_errors": true,
+    "rows": [
+      { "table": "companion_records", "count": 1, "where": { "kind": "ENERGY" } }
+    ],
+    "reply": {
+      "judge": "She responds warmly and briefly to how drained they are. She does not lecture, list self-care tips, or read back numbers or scores."
+    }
+  }
+}
