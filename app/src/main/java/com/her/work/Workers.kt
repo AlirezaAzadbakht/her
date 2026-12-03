@@ -44,6 +44,11 @@ class HourlyWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             graph.reminderDelivery.fireDue()
             graph.reminderAlarms.rearmAll(graph.repo)
         }
+        // Like reminders, a moved or cancelled meeting is told even when the LLM pass is skipped.
+        runCatching {
+            com.her.companion.deliverCalendarChanges(applicationContext, graph.repo, graph.settings,
+                com.her.data.calendar.SystemCalendar(graph.repo, graph.calendar, graph.settings), graph.policy, graph.notifier)
+        }
         return try {
             if (!manual) {
                 val app = graph.settings.read()

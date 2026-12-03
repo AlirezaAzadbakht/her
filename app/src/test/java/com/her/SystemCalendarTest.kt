@@ -213,6 +213,39 @@ class SystemCalendarTest {
         assertTrue(CalendarWindows.isAllDay(CalendarWindows.utcDateToLocalMidnight(utcMidnight, tehran), CalendarWindows.utcDateToLocalMidnight(utcMidnight + 86_400_000, tehran), tehran))
     }
 
+    private suspend fun changes() = repo.companionRecords().filter { it.kind == com.her.data.calendar.CALENDAR_CHANGE_KIND }.map { it.data() }
+
+    private suspend fun sync() = SystemCalendar(repo, calendar, settings).let { val now = System.currentTimeMillis(); it.mirror(now, now + 2 * 86_400_000L) }
+
+    @Test
+    fun anEventSomeoneElseMovesOrCancelsIsNoted() = runBlocking {
+        val start = parseWhen("tomorrow at 10am")
+        val moved = calendar.seed("Roadmap review", start)
+        val cancelled = calendar.seed("Dentist", parseWhen("tomorrow at 2pm"))
+        sync()
+        assertTrue(changes().isEmpty())
+        calendar.updateEvent(moved, null, parseWhen("tomorrow at 11am"), null, null)
+        calendar.deleteEvent(cancelled)
+        sync()
+        sync()
+        val noted = changes().associateBy { it.getString("title") }
+        assertEquals(2, noted.size)
+        assertEquals(parseWhen("tomorrow at 11am"), noted.getValue("Roadmap review").getLong("to"))
+        assertTrue(!noted.getValue("Dentist").has("to"))
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val line = com.her.companion.calendarChangeLine(context, "Roadmap review", start, parseWhen("tomorrow at 11am"), ZoneId.systemDefault())
+        assertTrue(line, line.startsWith("“Roadmap review” moved from ") && line.contains("10:00") && line.contains("11:00"))
+    }
+
+    @Test
+    fun herOwnMoveIsNotNoted() = runBlocking {
+        val externalId = calendar.seed("Roadmap review", parseWhen("tomorrow at 10am"))
+        sync()
+        assertTrue(tools.execute("update_calendar_event", """{"id":"$externalId","when":"tomorrow at 3pm"}""").ok)
+        sync()
+        assertTrue(changes().toString(), changes().isEmpty())
+    }
+
     private fun parseWhen(phrase: String): Long {
         val now = Instant.ofEpochMilli(System.currentTimeMillis()).atZone(ZoneId.systemDefault())
         return RelativeTimeParser.parse(phrase, now)!!.toInstant().toEpochMilli()

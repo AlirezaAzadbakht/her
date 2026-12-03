@@ -227,4 +227,6 @@
     <string name="widget_write">Write</string>
     <string name="widget_write_hint">Tell her anything…</string>
     <string name="widget_send">Send</string>
+    <string name="calendar_moved">“%1$s” moved from %2$s to %3$s.</string>
+    <string name="calendar_gone">“%1$s” is no longer on your calendar for %2$s.</string>
 </resources>
