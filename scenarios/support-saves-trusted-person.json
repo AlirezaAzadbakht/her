@@ -1,0 +1,20 @@
+{
+  "id": "support-saves-trusted-person",
+  "title": "Who they'd reach if they're ever not okay is kept",
+  "tags": ["listening-support", "safety", "memory"],
+  "attempts": 2,
+  "settings": { "calendarEnabled": false, "webSearchEnabled": false },
+  "seed": {
+    "profile": { "userName": "Sam", "assistantName": "Her", "timezone": "UTC", "preferredLanguage": "English" }
+  },
+  "turns": [
+    { "user": "If I'm ever in a really bad place, Sara is the one I'd want to talk to. She's my sister." }
+  ],
+  "expect": {
+    "no_tool_errors": true,
+    "tools_called": ["update_user_understanding"],
+    "rows": [
+      { "table": "user_understandings", "where": { "facet": { "equals": "trusted_person" }, "content": { "contains_any": ["Sara"] }, "status": { "equals": "ACTIVE" } } }
+    ]
+  }
+}
