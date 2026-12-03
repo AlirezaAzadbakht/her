@@ -300,6 +300,13 @@ class ScenarioHarness(
                 ),
             )
         }
+        spec.seed.chat.forEach { line ->
+            val now = repo.now()
+            val at = now.toLocalDate().minusDays(line.daysAgo).atTime(line.time).atZone(now.zone).toInstant().toEpochMilli()
+            require(at < clock.peek()) { "seed chat line '${line.text.take(30)}' is not in the past" }
+            val message = repo.newChatMessage(if (line.user) MessageRole.USER else MessageRole.ASSISTANT, line.text, MessageStatus.SENT)
+            repo.saveMessage(message.copy(createdAt = at, updatedAt = at))
+        }
         if (spec.seed.persona.isNotEmpty()) {
             repo.persona().forEach { row ->
                 spec.seed.persona[row.trait]?.let { repo.savePersonaTrait(row.copy(value = it, seed = it)) }

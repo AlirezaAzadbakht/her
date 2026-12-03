@@ -85,6 +85,7 @@ class ContextBuilder(
         // These lead the bundle as its cacheable prefix, so each is shown in a fixed order: which rows make the cut still
         // follows recency, but mentioning someone or touching a goal no longer reorders the section.
         val understandings = repo.activeUserUnderstandings().take(16).sortedBy { it.facet }
+        val reliance = com.her.companion.relianceNote(repo)
         val people = repo.people().capped("People", 12).sortedBy { it.createdAt }
         val projects = repo.projects().capped("Projects", 10).sortedBy { it.createdAt }
         val goals = repo.goals().filter { it.status.name == "ACTIVE" }.capped("Goals", 10).sortedBy { it.createdAt }
@@ -136,6 +137,7 @@ class ContextBuilder(
                     appendLine("- ${it.id} | ${it.facet} | ${it.content} (c=${"%.2f".format(it.confidence)})")
                 }
             }
+            reliance?.let { appendLine("- $it") }
             // Her personality is about her, not them: its own block, not more About them lines.
             appendLine()
             com.her.data.db.personaLines(repo.persona()).forEach { appendLine(it) }
