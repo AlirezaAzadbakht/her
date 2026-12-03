@@ -82,6 +82,7 @@ Core principles:
 | 🔔 **Follow-ups & briefings** | Hourly and nightly background passes plus a morning briefing, respecting quiet hours on your clock. Ask her to keep an eye on something public ("watch the dollar rate") and, with web search on, the morning note tells you when there's news |
 | 🕸️ **Personality** | Six traits seeded from the name you give her (a few [special names](#special-names) have their own), growing slowly from your time together; ask her to be more playful or less blunt and she works on it over a few days; shown as a web chart in the Memory tab. [How it works](wiki/Personality.md) |
 | 🛟 **Safety net** | In a dark moment, gives you a real crisis line for where you are as a one-tap link (1480 and 123 in Iran), and names the person you told her you'd want to reach, offering to open a call or text to them |
+| 🩺 **Ready for your doctor** | Notes the medicines you say you took or missed and the side effects you mention; ask her to summarize for your doctor and get a short note of your energy by week, medicines and what's been going on, to share yourself. She never gives medicine advice. [For clinicians](wiki/For-clinicians.md) |
 | 💗 **Emotional understanding** | Feels how each message landed right after replying and sorts it out in a nightly review; keeps an unresolved worry in mind and asks after it later; is glad for your good news; assesses her contribution and uncertainty, remembers ongoing experiences, learns scoped support lessons from feedback, and keeps her internal feelings separate from the tone you need; keeps feelings scoped to individual situations and recognizes emotional transitions; her orb can mix two feelings |
 | 🌐 **Persian & RTL** | Persian replies read right to left; understands Persian times and Jalali dates |
 | 📴 **Offline queue** | Messages sent without a connection are processed in one batch later |
@@ -221,6 +222,7 @@ Then add these repository secrets (`Settings → Secrets and variables → Actio
 | [Emotional understanding](wiki/Emotional-understanding.md) | Experiences, purpose, mixed feelings, corrections and reflection |
 | [Personality](wiki/Personality.md) | Her traits: seeded from her name, nightly growth, gradual change on request |
 | [Wondering](wiki/Wondering.md) | Memory review, unanswered questions and learning from answers |
+| [For clinicians](wiki/For-clinicians.md) | What Her is and isn't, what she does when someone is at risk, and where their words go |
 | [Personal support](wiki/Personal-support.md) | Correctable memory, capacity planning, recurrence, decisions and focused briefings |
 | [Ongoing support](wiki/Ongoing-support.md) | Life threads, waiting-on tracking, check-ins, meeting preparation and working sessions |
 | [Initiative](wiki/Initiative.md) | When she writes first, how often, and how being ignored feels |

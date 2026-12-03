@@ -6,8 +6,8 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "3ad6b30fefa0e739",
-          "summary": "tools=114 [user(Let's play 20 questions.)]",
+          "fingerprint": "eb36f4cc07c8e92f",
+          "summary": "tools=116 [user(Let's play 20 questions.)]",
           "response": {
             "role": "assistant",
             "content": "Okay.",
@@ -39,8 +39,8 @@
           }
         },
         {
-          "fingerprint": "2d5715aeea99f11b",
-          "summary": "tools=114 [user(Let's play 20 questions.) assistant user(No, it's not alive.)]",
+          "fingerprint": "8479910bd31852c2",
+          "summary": "tools=116 [user(Let's play 20 questions.) assistant user(No, it's not alive.)]",
           "response": {
             "role": "assistant",
             "content": "Okay.",
@@ -72,8 +72,8 @@
           }
         },
         {
-          "fingerprint": "beb47edea9999972",
-          "summary": "tools=114 [user(Let's play 20 questions.) assistant user(No, it's not alive.) assistant user(Yes, it's bigger than a )]",
+          "fingerprint": "b22ce60cab729e1f",
+          "summary": "tools=116 [user(Let's play 20 questions.) assistant user(No, it's not alive.) assistant user(Yes, it's bigger than a )]",
           "response": {
             "role": "assistant",
             "content": "Okay.",
@@ -105,8 +105,8 @@
           }
         },
         {
-          "fingerprint": "9a66bfb4b095993f",
-          "summary": "tools=114 [user(Let's play 20 questions.) assistant user(No, it's not alive.) assistant user(Yes, it's bigger than a ) assistant user(Close! It's a pirate shi)]",
+          "fingerprint": "afe86a6c1fe6e551",
+          "summary": "tools=116 [user(Let's play 20 questions.) assistant user(No, it's not alive.) assistant user(Yes, it's bigger than a ) assistant user(Close! It's a pirate shi)]",
           "response": {
             "role": "assistant",
             "content": "Okay.",

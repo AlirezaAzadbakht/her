@@ -45,6 +45,8 @@ The model proposes tool calls. The app validates schemas, enforces budgets, perm
 - Version tags: `vMAJOR.MINOR.PATCH` (CI sets `VERSION_NAME` / `VERSION_CODE` from the tag)
 - Releases and what each one shipped: [CHANGELOG.md](../CHANGELOG.md), APKs on [GitHub Releases](https://github.com/AlirezaAzadbakht/her/releases)
 
+- [For clinicians](For-clinicians.md): what she is and isn't, crisis behaviour, the visit summary, and where data goes.
+
 - [Personal support](Personal-support.md): correctable memory, capacity planning, recurrence, decisions and focused briefings.
 
 - [Emotional understanding](Emotional-understanding.md): evidence-backed feelings, purpose, recalled support lessons, continuity and quiet reflection.

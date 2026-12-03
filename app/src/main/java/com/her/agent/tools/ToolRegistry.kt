@@ -240,6 +240,7 @@ open class ToolRegistry(
         registerContactTools()
         registerGameTools()
         registerEnergyTools()
+        registerHealthTools()
     }
 
     /** Reverses a record created during a turn, for the undo on a write receipt. False when there is nothing to undo. */
@@ -400,7 +401,7 @@ internal val AUTONOMOUS_BLOCKED_TOOLS = setOf("forget_memory", "delete_calendar_
  * reminder ends up completing, moving or rewriting something nobody asked it to touch.
  */
 internal val USER_RECORD_WRITES = setOf(
-    "log_energy", "set_low_demand",
+    "log_energy", "set_low_demand", "log_medication",
     "update_person", "update_project", "create_goal", "update_goal",
     "create_task", "update_task", "create_commitment", "update_commitment",
     "create_routine", "update_routine", "create_important_date", "update_important_date",

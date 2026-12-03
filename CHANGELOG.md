@@ -5,6 +5,8 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 ## [Unreleased]
 
 ### Added
+- Before a doctor's appointment, ask Her to "summarize for my doctor". She writes a short note of the last month (or since your last visit): your energy week by week, medicines taken and missed, side effects you mentioned, and what's been going on, all as what you told her. She shows it to you first and offers to open the share sheet, so you decide who sees it.
+- Tell Her you took or forgot your medicine, or that it makes you dizzy, and she keeps a note of it for your doctor. She doesn't tell you what to do about it.
 - Money help. Set yourself a limit ("keep food under 5M this month") and Her tells you plainly when you're getting close, without guilt. Tell her "I lent Reza 2M" or "I owe Sara for dinner" and she keeps track until it's paid back, even in parts. Paid for dinner for four? Say so and she logs your share and notes what each friend owes. Got a number wrong? "It was 150, not 200" fixes it.
 - Rent, internet or a subscription that repeats? Her keeps it as a recurring bill and reminds you the day before. A free trial gets a reminder two days before it ends, so you can decide whether to cancel.
 - Ask Her "should I buy this?" and she helps you weigh it: what it's for, what it replaces, what it costs against your limits and savings. She keeps your reasons, and if it can wait, offers to ask you again in two days. Saving toward something ("30M for a laptop by summer") becomes a goal she can keep the tally of, and "how did this month go?" gets the biggest changes from last month in plain words. She never tells you what to invest in or buy.
@@ -32,6 +34,7 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - Ask Her to keep a script for next time ("how to ask my boss for written instructions") and she saves it so you can ask for it again.
 
 ### Changed
+- Ask Her about a medicine (a missed dose, taking two, whether two medicines mix) and she no longer answers it herself. She says it's a question for your doctor or pharmacist, helps you put it into words, and offers to remind you to ask. For chest pain, trouble breathing or an overdose she tells you to call emergency services right away.
 - Share a photo of your day with Her (your cat at breakfast, a sunset, a meal you made) and she sees what's in it, not just any text, so she can react like a friend would. Only her description is kept, never the photo. PDFs are still read for their text only.
 - The Memory tab opens lighter: how she feels comes first, the counts sit on one line, Lately shows the three newest things (tap **Show more** for the rest), and topics are chips you tap to open.
 - The How she feels widget now glows in the colours of what she feels.
