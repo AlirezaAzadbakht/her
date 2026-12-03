@@ -120,6 +120,7 @@ class AgentOrchestrator(
         repo.saveMessage(message)
         if (settings.read().swipedNudges > 0) settings.update { it.copy(swipedNudges = 0) }
         com.her.companion.noteAnswered(repo, message)
+        com.her.companion.notePeopleMentioned(repo, message)
         return message
     }
 
