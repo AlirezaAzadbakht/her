@@ -3,6 +3,7 @@ package com.her.agent.runner
 import com.her.agent.prompt.ContextBuilder
 import com.her.agent.prompt.Identity
 import com.her.agent.tools.ToolRegistry
+import com.her.agent.tools.energyAverages
 import com.her.core.redactSecrets
 import com.her.data.remote.LlmClient
 import com.her.data.remote.LlmException
@@ -284,21 +285,31 @@ class AgentOrchestrator(
         }
         onPassStart()
         val weather = runCatching { weatherNote() }.getOrNull()?.let { "\n\n" + Identity.BRIEFING_WEATHER_PROMPT + "\n" + it }.orEmpty()
+        val energy = energyNote()
         val result = runTurn(
             type = AgentRunType.BRIEFING,
             budget = CallBudget(8),
             latestUserText = null,
-            extraSystem = Identity.BRIEFING_PROMPT + (if (now.dayOfWeek == weekStart()) "\n\n" + Identity.WEEKLY_REVIEW_PROMPT else "") + weather + watchNote(),
+            extraSystem = Identity.BRIEFING_PROMPT + (if (now.dayOfWeek == weekStart()) "\n\n" + Identity.WEEKLY_REVIEW_PROMPT else "") + weather + watchNote() + energy,
             persistAssistant = true,
             allowNotify = true,
         )
         if (!result.failed && !result.assistantText.isNullOrBlank()) {
-            settings.update { it.copy(lastBriefingDate = today) }
+            settings.update { it.copy(lastBriefingDate = today, energyDropNotedAt = if (energy.isEmpty()) it.energyDropNotedAt else nowMillis()) }
         }
         return result
     }
 
     /** The topics on their watch list for the morning note to look up, only while web search is on. */
+    /** A sustained drop in their energy, said once a week at most, in the morning note. */
+    private suspend fun energyNote(): String {
+        val now = nowMillis()
+        if (now - settings.read().energyDropNotedAt < 7 * 24 * 60 * 60 * 1000L) return ""
+        val (recent, before) = repo.energyAverages(now, minEntries = 3)
+        if (!com.her.agent.tools.energyDropped(recent, before)) return ""
+        return "\n\n" + Identity.BRIEFING_ENERGY_PROMPT + "\nThis week's average energy: $recent of 5. The three weeks before: $before."
+    }
+
     private suspend fun watchNote(): String {
         if (!settings.read().webSearchEnabled) return ""
         // ponytail: three topics a morning keeps the briefing inside its 8 calls; rotate through the rest if lists grow.

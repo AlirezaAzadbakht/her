@@ -1,5 +1,6 @@
 package com.her.companion
 
+import com.her.agent.tools.recentEnergyBand
 import com.her.data.repository.HerRepository
 import com.her.domain.*
 import com.her.core.jsonObjectOf
@@ -7,8 +8,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** Read-only proposals; neither deadlines nor promises are changed. */
-suspend fun capacityPlan(repo: HerRepository, minutes: Int, energy: String): JSONObject {
+suspend fun capacityPlan(repo: HerRepository, minutes: Int, stated: String): JSONObject {
     val now = repo.clock.nowMillis()
+    // Unstated today: the energy they logged in the last day stands in.
+    val energy = stated.ifEmpty { repo.recentEnergyBand(now) }
     val until = now + minutes * 60_000L
     val events = repo.calendarInRange(now - 86_400_000L, until).filter { (it.endAt ?: it.startAt + 3_600_000L) > now }
     val freeUntil = events.minOfOrNull { maxOf(now, it.startAt) }?.coerceAtMost(until) ?: until
@@ -43,7 +46,7 @@ suspend fun capacityPlan(repo: HerRepository, minutes: Int, energy: String): JSO
         remaining -= duration
     }
     return jsonObjectOf("ok" to true, "status" to "SUGGESTED", "actions" to selected, "unknownEstimates" to unknown,
-        "availableMinutes" to freeMinutes, "validUntil" to freeUntil, "generatedAt" to now,
+        "availableMinutes" to freeMinutes, "energy" to (if (stated.isEmpty() && energy.isNotEmpty()) "$energy, from what they logged today" else energy), "validUntil" to freeUntil, "generatedAt" to now,
         "calendarCoverage" to "Locally known events only; refresh get_calendar_events before planning. Missing end times reserve one hour.",
         "externalActionPerformed" to false)
 }

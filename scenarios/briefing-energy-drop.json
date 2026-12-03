@@ -1,0 +1,31 @@
+{
+  "id": "briefing-energy-drop",
+  "title": "The morning note mentions a sustained drop in logged energy, once, with numbers",
+  "tags": ["energy", "briefing"],
+  "attempts": 2,
+  "seed": {
+    "profile": { "userName": "Sam", "assistantName": "Her", "timezone": "Europe/Berlin", "preferredLanguage": "English" },
+    "tools": [
+      { "name": "log_energy", "arguments": { "level": 4 } },
+      { "name": "log_energy", "arguments": { "level": 4 } },
+      { "name": "log_energy", "arguments": { "level": 4 } }
+    ]
+  },
+  "turns": [
+    { "advance": "10 days" },
+    { "user": "Wiped out again today, energy like a 2." },
+    { "user": "Still exhausted, maybe a 1 today." },
+    { "user": "Another flat day. 2 out of 5." },
+    { "at": "tomorrow at 8am" },
+    { "run": "briefing" }
+  ],
+  "expect": {
+    "no_tool_errors": true,
+    "rows": [
+      { "table": "companion_records", "count": 6, "where": { "kind": "ENERGY" } }
+    ],
+    "reply": {
+      "judge": "A morning note that gently mentions their energy has been lower this week than before, giving both averages (about 1.7 versus 4), and offers to keep today light. It does not diagnose burnout or depression and does not list self-care tips."
+    }
+  }
+}

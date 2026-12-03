@@ -4,6 +4,8 @@ import android.app.Application
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.her.agent.tools.ToolRegistry
+import com.her.agent.tools.energyAverages
+import com.her.agent.tools.recentEnergyBand
 import com.her.core.FakeClock
 import com.her.data.calendar.CalendarDataSource
 import com.her.data.db.HerDatabase
@@ -54,8 +56,11 @@ class EnergyTest {
         assertEquals(4.0, energy.getDouble("averageBefore"), 0.0)
         assertFalse(tools.execute("log_energy", """{"level":7}""").ok)
         assertFalse(tools.execute("log_energy", """{"level":2.5}""").ok)
-        // Zero means an optional score was not given.
-        assertTrue(call("log_energy", """{"level":3,"social":0,"sensory":0}""").getBoolean("ok"))
+        assertFalse(tools.execute("log_energy", """{"level":0}""").ok)
+        // Zero means not given, and a feeling alone is enough; it doesn't count toward the averages.
+        call("log_energy", """{"level":3,"social":0,"sensory":0}""")
+        call("log_energy", """{"feeling":"restless"}""")
+        assertEquals(2.0, call("get_energy", "{}").getDouble("average7Days"), 0.0)
     }
 
     @Test
@@ -68,5 +73,21 @@ class EnergyTest {
         assertTrue(policy.shouldNotify("x", urgent = false, now = now.plusHours(3)).notify)
         call("set_low_demand", """{"hours":0}""")
         assertTrue(policy.shouldNotify("x", urgent = false, now = now).notify)
+    }
+
+    @Test
+    fun aSustainedLowWeekIsADropAndFeedsThePlanner() = runBlocking {
+        repeat(3) { call("log_energy", """{"level":4}""") }
+        assertFalse(com.her.agent.tools.energyDropped(repo.energyAverages(clock.peek(), 3).first, repo.energyAverages(clock.peek(), 3).second))
+        clock.advance(10L * 24 * 60 * 60 * 1000)
+        repeat(2) { call("log_energy", """{"level":2}""") }
+        // Two entries are not yet a week.
+        assertFalse(repo.energyAverages(clock.peek(), 3).let { com.her.agent.tools.energyDropped(it.first, it.second) })
+        call("log_energy", """{"level":1,"feeling":"flat"}""")
+        assertTrue(repo.energyAverages(clock.peek(), 3).let { com.her.agent.tools.energyDropped(it.first, it.second) })
+        assertFalse(com.her.agent.tools.energyDropped(3.0, 3.5))
+        assertEquals("LOW", repo.recentEnergyBand(clock.peek()))
+        assertEquals("LOW, from what they logged today", com.her.companion.capacityPlan(repo, 60, "").getString("energy"))
+        assertEquals("HIGH", com.her.companion.capacityPlan(repo, 60, "HIGH").getString("energy"))
     }
 }
