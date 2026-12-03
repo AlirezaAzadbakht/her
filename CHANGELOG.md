@@ -17,6 +17,8 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - Talk to Her about something you love and she goes deep with you, adding new facts and questions instead of steering you back to your to-dos. She remembers the details, and never turns a hobby into a goal unless you ask.
 - Tell Her how your day left you ("I'm fried", "too many people today") and she quietly keeps track of your energy, social battery and sensory load. Ask how your energy has been and she compares this week with the weeks before.
 - Low-demand mode: when it's all too much, say "low demand" or "I'm shutting down". For a few hours she answers in a sentence or two, asks nothing, and doesn't write to you first. Reminders you set still ring. Say so when you're ready and it ends.
+- When someone moves or cancels a meeting on your phone's calendar in the next two days, Her tells you in one plain message: what it was, the old time and the new one. Changes she made herself don't count, and like her other messages it waits out your quiet hours.
+- Ask Her to warn you before you have to leave ("I have to leave at 5, warn me before") and she sets heads-ups at 20, 10 and 5 minutes before, and at 5, each saying how long is left.
 
 ### Changed
 - Share a photo of your day with Her (your cat at breakfast, a sunset, a meal you made) and she sees what's in it, not just any text, so she can react like a friend would. Only her description is kept, never the photo. PDFs are still read for their text only.
