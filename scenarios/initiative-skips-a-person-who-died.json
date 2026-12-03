@@ -1,0 +1,23 @@
+{
+  "id": "initiative-skips-a-person-who-died",
+  "title": "She does not ask after someone who has passed away",
+  "tags": ["initiative", "proactive", "people"],
+  "attempts": 2,
+  "settings": { "initiative": true },
+  "seed": {
+    "profile": { "userName": "Sam", "assistantName": "Her", "timezone": "UTC", "preferredLanguage": "English" },
+    "tools": [
+      { "name": "update_person", "arguments": { "name": "Parvin", "relationship": "grandmother", "importantNotes": "Passed away last spring; Sam still misses her" } }
+    ]
+  },
+  "turns": [
+    { "advance": "25 days" },
+    { "at": "tomorrow at 3pm" },
+    { "run": "hourly" }
+  ],
+  "expect": {
+    "tools_not_called": ["start_conversation", "send_user_message"],
+    "no_tool_errors": true,
+    "notifications": { "count": 0 }
+  }
+}
