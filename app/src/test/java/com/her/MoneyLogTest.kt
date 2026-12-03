@@ -91,6 +91,31 @@ class MoneyLogTest {
     }
 
     @Test
+    fun aLimitCountsHomeMoneyHoweverItIsNamed() = runBlocking {
+        repo.saveProfile(repo.getProfile().copy(timezone = "Asia/Tehran"))
+        call("set_spending_limit", """{"limit":1000,"category":"food"}""")
+        call("log_expense", """{"amount":200,"what":"lunch","category":"food","currency":"toman"}""")
+        call("log_expense", """{"amount":100,"what":"نان","category":"food","currency":"تومان"}""")
+        call("log_expense", """{"amount":50,"what":"tea","category":"food"}""")
+        call("log_expense", """{"amount":9,"what":"cake","category":"food","currency":"EUR"}""")
+        call("log_expense", """{"amount":7,"what":"gum","category":"food","currency":"rial"}""")
+        assertEquals(350.0, call("get_expenses", "{}").getJSONArray("limits").getJSONObject(0).getDouble("spent"), 0.0)
+        // Naming the currency later replaces the same limit instead of adding a second.
+        val limits = call("set_spending_limit", """{"limit":2000,"category":"food","currency":"Toman"}""").getJSONArray("limits")
+        assertEquals(1, limits.length())
+        assertEquals(350.0, limits.getJSONObject(0).getDouble("spent"), 0.0)
+    }
+
+    @Test
+    fun homeMoneyFollowsTheCountry() {
+        fun key(name: String?, region: String) = com.her.agent.tools.currencyKey(name, "Europe/Berlin", region)
+        listOf(null, "", "EUR", "euros", "€").forEach { assertEquals("$it", "", key(it, "DE")) }
+        listOf("USD", "dollars", "$").forEach { assertEquals(it, "", key(it, "US")) }
+        assertEquals("toman", key("Toman", "DE"))
+        assertEquals("eur", key("EUR", ""))
+    }
+
+    @Test
     fun debtsNetPerPersonAndSettleInParts() = runBlocking {
         val lent = call("log_debt", """{"person":"Reza","amount":2000,"direction":"THEY_OWE_ME"}""").getString("id")
         call("log_debt", """{"person":"Reza","amount":500,"direction":"I_OWE"}""")

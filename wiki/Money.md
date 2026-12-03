@@ -15,6 +15,8 @@ Her helps people see, remember and think through money. She never picks an inves
 
 Reads: `get_expenses` (totals per currency and category, plus each limit's spent and left) and `get_debts` (net per person and currency). Currencies are never added together.
 
+A limit counts money where they live however it is named: in Iran, "5M", "toman" and "تومان" are the same. Other currencies, and rials, stay apart.
+
 Limits count from the start of the month, or of the week (Saturday). Replacing a limit for the same category and currency drops the old one.
 
 ## In context

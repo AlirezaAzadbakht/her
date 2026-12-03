@@ -87,6 +87,23 @@ private fun live(kind: String) = { r: com.her.data.db.CompanionRecord -> r.kind 
 private fun JSONObject.amountOrNull(key: String): Double? =
     if (!has(key) || isNull(key) || optDouble(key, 0.0) == 0.0) null else getDouble(key).also { if (it < 0) throw ToolValidationException("$key must be positive") }
 
+/**
+ * What a limit compares currencies by: "" for money where they live, however they name it or leave it out, else the
+ * currency's own name. So "5M" counts "200 toman" in Tehran, and never euros. Rials stay apart: ten to a toman.
+ */
+internal fun currencyKey(currency: String?, zoneId: String, region: String = java.util.Locale.getDefault().country): String {
+    val name = currency?.trim()?.lowercase().orEmpty()
+    val home = if (zoneId == "Asia/Tehran" || region == "IR") {
+        setOf("toman", "تومان", "تومن", "irt")
+    } else {
+        runCatching { java.util.Currency.getInstance(java.util.Locale("", region)) }.getOrNull()?.let { c ->
+            setOf(c.currencyCode.lowercase(), c.getSymbol(java.util.Locale("en", region)).lowercase()) +
+                c.getDisplayName(java.util.Locale.ENGLISH).lowercase().split(" ") + c.displayName.lowercase().split(" ")
+        }.orEmpty()
+    }
+    return if (name in home || name.removeSuffix("s") in home) "" else name
+}
+
 /** Each live spending limit with what was spent against it since the start of its week or month. */
 internal suspend fun com.her.data.repository.HerRepository.limitStatus(now: java.time.ZonedDateTime): List<JSONObject> {
     val limits = companionRecords().filter(live(LIMIT_KIND)).map { it.data() }
@@ -98,8 +115,8 @@ internal suspend fun com.her.data.repository.HerRepository.limitStatus(now: java
     return limits.map { l ->
         val period = l.optString("period", "month")
         val category = l.optString("category").ifBlank { null }
-        val currency = l.optString("currency").ifBlank { null }
-        val spent = rows.filter { it.spentAt >= start(period) && it.currency.orEmpty().equals(currency.orEmpty(), true) && (category == null || it.category == category) }
+        val currency = currencyKey(l.optString("currency"), now.zone.id)
+        val spent = rows.filter { it.spentAt >= start(period) && currencyKey(it.currency, now.zone.id) == currency && (category == null || it.category == category) }
             .sumOf { it.amount }
         JSONObject(l.toString()).put("spent", spent).put("left", l.getDouble("limit") - spent)
     }
@@ -145,12 +162,13 @@ internal fun ToolRegistry.registerMoneyExtras() {
         val category = a.optStringOrNull("category")?.trim()?.lowercase()
         val currency = a.optStringOrNull("currency")?.trim()
         val now = nowMillis()
+        val zone = nowZoned().zone.id
         // Checked before the old limit goes, so a bad amount never loses it.
         val limit = a.amountOrNull("limit")
         if (limit == null && !a.optBoolean("remove")) throw ToolValidationException("limit must be positive")
         repo.companionRecords().filter(live(LIMIT_KIND)).filter {
             val d = it.data()
-            d.optString("category").ifBlank { null } == category && d.optString("currency").ifBlank { null }.equals(currency, true)
+            d.optString("category").ifBlank { null } == category && currencyKey(d.optString("currency"), zone) == currencyKey(currency, zone)
         }.forEach { repo.saveCompanionRecord(it.copy(deletedAt = now, updatedAt = now, version = it.version + 1)) }
         if (a.optBoolean("remove")) return@register jsonObjectOf("ok" to true, "removed" to true)
         val data = JSONObject().put("limit", limit).put("period", a.optStringOrNull("period") ?: "month")
