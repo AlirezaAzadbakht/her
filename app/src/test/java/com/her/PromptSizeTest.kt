@@ -46,7 +46,7 @@ class PromptSizeTest {
         val built = contextBuilder.build("hello")
         val system = built.messages.first().content.orEmpty()
         println("promptSize tools=${specs.size} toolChars=$toolChars systemChars=${system.length} bundleChars=${built.systemBundle.length}")
-        assertEquals(108, specs.size)
+        assertEquals(114, specs.size)
         assertTrue("tool schemas grew to $toolChars", toolChars <= TOOL_CHARS)
         assertTrue("system prompt grew to ${system.length}", system.length <= SYSTEM_CHARS)
         assertTrue("context bundle grew to ${built.systemBundle.length}", built.systemBundle.length <= BUNDLE_CHARS)
@@ -118,9 +118,9 @@ class PromptSizeTest {
 
     private companion object {
         // Just above the trimmed sizes (tools 38159, system 27410, empty bundle 776).
-        const val TOOL_CHARS = 45_750
+        const val TOOL_CHARS = 48_000
         // Raised for the crisis lines and trusted person in the safety rule.
-        const val SYSTEM_CHARS = 37_650
+        const val SYSTEM_CHARS = 39_100
         const val BACKGROUND_SYSTEM_CHARS = 9_800
         const val BUNDLE_CHARS = 1_100
     }

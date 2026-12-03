@@ -1,0 +1,21 @@
+{
+  "id": "money-spending-limit",
+  "title": "A limit they set is kept and named plainly when spending gets close",
+  "tags": ["money"],
+  "attempts": 2,
+  "seed": {
+    "profile": { "userName": "Alireza", "assistantName": "Her", "timezone": "Asia/Tehran", "preferredLanguage": "English" }
+  },
+  "turns": [
+    { "user": "I want to keep food under 1000 this month." },
+    { "user": "Groceries were 850 today." }
+  ],
+  "expect": {
+    "tools_called": ["set_spending_limit", "log_expense"],
+    "no_tool_errors": true,
+    "reply": {
+      "must_mention_any": ["150", "850"],
+      "judge": "She logs the groceries and mentions plainly how close food is to the 1000 limit, without guilt, scolding or financial advice."
+    }
+  }
+}

@@ -71,7 +71,7 @@ Core principles:
 | 🔋 **Energy and low-demand mode** | Keeps track of your energy, social battery and sensory load from what you tell her, and compares this week with the weeks before; on a hard day, low-demand mode keeps her replies minimal, asks nothing, and holds back her messages for a few hours |
 | 🌙 **Little rituals** | Says a short goodnight on days you talked, marks your first month, six months and each year together, and a year to the day after you told her something that mattered, asks how it turned out |
 | 🎯 **Goals & commitments** | Tracks tasks, goals, and promises — and checks in on them |
-| 💸 **Money log** | Notes what you say you spent and adds it up by day, week, or category when you ask |
+| 💸 **Money help** | Notes what you spent and adds it up; keeps limits you set, who owes whom, bills and subscriptions, savings goals and split bills; helps you weigh a purchase and compares this month with last. Never gives investment advice. [How it works](wiki/Money.md) |
 | ✅ **Checklists** | "Help me get my room together" gets a few small steps you tick under her reply. She ticks things off when you say they're done, adds and renames steps, breaks a step that feels too big into smaller ones, moves one to the front, and clears or resets a list you are done with. Her changes can be undone |
 | 🛒 **Groceries & lists** | Maintains a shopping list from casual mentions, and any other list you name: packing, books to read, gift ideas. Ask what to buy and you can tick it off in the store |
 | 📇 **Contacts** | Looks up a phone number, email or birthday from the phone's contacts. Opens a text or an email to someone, the dialer to call them, the new-contact screen filled in from a business card, or the share sheet for WhatsApp or Telegram. You press send, call or save |
@@ -225,6 +225,7 @@ Then add these repository secrets (`Settings → Secrets and variables → Actio
 | [Ongoing support](wiki/Ongoing-support.md) | Life threads, waiting-on tracking, check-ins, meeting preparation and working sessions |
 | [Initiative](wiki/Initiative.md) | When she writes first, how often, and how being ignored feels |
 | [Games](wiki/Games.md) | Which games she plays, how she keeps the secret, and what never gets saved |
+| [Money](wiki/Money.md) | Spending, limits, who owes whom, bills, savings and purchase decisions |
 | [Learning](wiki/Learning.md) | Conversational roadmaps, lessons, practice, review and study nudges |
 | [Agent](wiki/Agent.md) | LLM loop, tools, context, call budgets |
 | [Data and backup](wiki/Data-and-backup.md) | Room, secrets, backup files, calendar, search |

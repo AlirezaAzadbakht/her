@@ -55,4 +55,6 @@ The model proposes tool calls. The app validates schemas, enforces budgets, perm
 
 - [Initiative](Initiative.md): when she starts a conversation, how her traits set how often, and how an unanswered message feels.
 
+- [Money](Money.md): spending log, limits, who owes whom, bills, savings and help weighing a purchase.
+
 - [Games](Games.md): text games in chat, the private game note that keeps her honest, and what is never saved.

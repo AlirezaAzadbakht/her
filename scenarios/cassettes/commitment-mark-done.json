@@ -6,8 +6,8 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "20dc37352e98fe26",
-          "summary": "tools=108 [user(Just sent Mina the invoi)]",
+          "fingerprint": "592cfa45e7be8436",
+          "summary": "tools=114 [user(Just sent Mina the invoi)]",
           "response": {
             "role": "assistant",
             "content": null,
@@ -26,8 +26,8 @@
           }
         },
         {
-          "fingerprint": "30b13e9358a77f74",
-          "summary": "tools=108 [user(Just sent Mina the invoi) assistant->update_commitment tool:update_commitment]",
+          "fingerprint": "40a9b95dbade2c26",
+          "summary": "tools=114 [user(Just sent Mina the invoi) assistant->update_commitment tool:update_commitment]",
           "response": {
             "role": "assistant",
             "content": "Marked the invoice to Mina as done.",

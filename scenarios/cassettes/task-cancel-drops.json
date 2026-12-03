@@ -6,8 +6,8 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "1ad5c795a9ddbf96",
-          "summary": "tools=108 [user(The conference got cance)]",
+          "fingerprint": "8f10ecdb7eef8f07",
+          "summary": "tools=114 [user(The conference got cance)]",
           "response": {
             "role": "assistant",
             "content": null,
@@ -26,8 +26,8 @@
           }
         },
         {
-          "fingerprint": "14e8bf032e204454",
-          "summary": "tools=108 [user(The conference got cance) assistant->update_task tool:update_task]",
+          "fingerprint": "ce07a41d60b5ede4",
+          "summary": "tools=114 [user(The conference got cance) assistant->update_task tool:update_task]",
           "response": {
             "role": "assistant",
             "content": "The flight booking is dropped.",
