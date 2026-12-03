@@ -120,7 +120,7 @@ class PromptSizeTest {
         // Just above the trimmed sizes (tools 38159, system 27410, empty bundle 776).
         const val TOOL_CHARS = 48_000
         // Raised for the crisis lines and trusted person in the safety rule.
-        const val SYSTEM_CHARS = 38_900
+        const val SYSTEM_CHARS = 39_100
         const val BACKGROUND_SYSTEM_CHARS = 9_800
         const val BUNDLE_CHARS = 1_100
     }

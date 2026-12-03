@@ -83,6 +83,9 @@ class MoneyLogTest {
         assertEquals(1, limits.length())
         assertEquals(200.0, limits.getJSONObject(0).getDouble("spent"), 0.0)
         assertEquals(300.0, limits.getJSONObject(0).getDouble("left"), 0.0)
+        assertFalse(tools.execute("set_spending_limit", """{"category":"food","limit":-5}""").ok)
+        assertFalse(tools.execute("set_spending_limit", """{"category":"food"}""").ok)
+        assertEquals("a bad limit must not lose the old one", 1, call("get_expenses", "{}").getJSONArray("limits").length())
         call("set_spending_limit", """{"category":"food","remove":true}""")
         assertEquals(0, call("get_expenses", "{}").getJSONArray("limits").length())
     }

@@ -145,12 +145,14 @@ internal fun ToolRegistry.registerMoneyExtras() {
         val category = a.optStringOrNull("category")?.trim()?.lowercase()
         val currency = a.optStringOrNull("currency")?.trim()
         val now = nowMillis()
+        // Checked before the old limit goes, so a bad amount never loses it.
+        val limit = a.amountOrNull("limit")
+        if (limit == null && !a.optBoolean("remove")) throw ToolValidationException("limit must be positive")
         repo.companionRecords().filter(live(LIMIT_KIND)).filter {
             val d = it.data()
             d.optString("category").ifBlank { null } == category && d.optString("currency").ifBlank { null }.equals(currency, true)
         }.forEach { repo.saveCompanionRecord(it.copy(deletedAt = now, updatedAt = now, version = it.version + 1)) }
         if (a.optBoolean("remove")) return@register jsonObjectOf("ok" to true, "removed" to true)
-        val limit = a.amountOrNull("limit") ?: throw ToolValidationException("limit must be positive")
         val data = JSONObject().put("limit", limit).put("period", a.optStringOrNull("period") ?: "month")
         category?.let { data.put("category", it) }
         currency?.let { data.put("currency", it) }
