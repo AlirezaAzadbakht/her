@@ -114,6 +114,12 @@ data class AppSettings(
     val swipedNudges: Int = 0,
     /** The running pomodoro, if any. */
     val focus: FocusSession? = null,
+    /** Opening Her asks for the phone's screen lock, and widgets hide her words. Kept out of backups: it depends on this phone's lock. */
+    val appLock: Boolean = false,
+    /** Low-demand mode runs until this time; 0 when off. Messages she would send first wait until it ends. */
+    val lowDemandUntil: Long = 0L,
+    /** When the morning note last mentioned a drop in their energy; once a week at most. */
+    val energyDropNotedAt: Long = 0L,
 )
 
 const val DEFAULT_EMBEDDING_MODEL = "text-embedding-3-small"
@@ -165,6 +171,9 @@ class AppSettingsStore(context: Context, prefsName: String = "her_app_settings")
             backgroundTokenCap = prefs.getLong(KEY_BG_CAP, 0L),
             swipedNudges = prefs.getInt(KEY_SWIPED, 0),
             focus = FocusSession.fromJson(prefs.getString(KEY_FOCUS, null)),
+            appLock = prefs.getBoolean(KEY_APP_LOCK, false),
+            lowDemandUntil = prefs.getLong(KEY_LOW_DEMAND, 0L),
+            energyDropNotedAt = prefs.getLong(KEY_ENERGY_NOTED, 0L),
         )
     }
 
@@ -206,6 +215,9 @@ class AppSettingsStore(context: Context, prefsName: String = "her_app_settings")
             putLong(KEY_BG_CAP, next.backgroundTokenCap)
             putInt(KEY_SWIPED, next.swipedNudges)
             putString(KEY_FOCUS, next.focus?.toJson())
+            putBoolean(KEY_APP_LOCK, next.appLock)
+            putLong(KEY_LOW_DEMAND, next.lowDemandUntil)
+            putLong(KEY_ENERGY_NOTED, next.energyDropNotedAt)
         }
         _state.value = next
     }
@@ -253,5 +265,8 @@ class AppSettingsStore(context: Context, prefsName: String = "her_app_settings")
         private const val KEY_BG_CAP = "background_token_cap"
         private const val KEY_SWIPED = "swiped_nudges"
         private const val KEY_FOCUS = "focus_session"
+        private const val KEY_APP_LOCK = "app_lock"
+        private const val KEY_LOW_DEMAND = "low_demand_until"
+        private const val KEY_ENERGY_NOTED = "energy_drop_noted_at"
     }
 }

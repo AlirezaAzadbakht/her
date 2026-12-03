@@ -44,6 +44,11 @@ class HourlyWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             graph.reminderDelivery.fireDue()
             graph.reminderAlarms.rearmAll(graph.repo)
         }
+        // Like reminders, a moved or cancelled meeting is told even when the LLM pass is skipped.
+        runCatching {
+            com.her.companion.deliverCalendarChanges(applicationContext, graph.repo, graph.settings,
+                com.her.data.calendar.SystemCalendar(graph.repo, graph.calendar, graph.settings), graph.policy, graph.notifier)
+        }
         return try {
             if (!manual) {
                 val app = graph.settings.read()
@@ -266,22 +271,16 @@ class Scheduler(private val context: Context, private val settings: com.her.data
         )
     }
 
-    fun runHourlyNow() {
-        WorkManager.getInstance(context).enqueueUniqueWork(
-            "hourly-now",
-            ExistingWorkPolicy.REPLACE,
-            OneTimeWorkRequestBuilder<HourlyWorker>()
-                .setInputData(workDataOf(KEY_MANUAL to true))
-                .setConstraints(networkOnly())
-                .build(),
-        )
-    }
+    fun runHourlyNow() = runNow<HourlyWorker>("hourly-now")
+    fun runNightlyNow() = runNow<NightlyWorker>("nightly-now")
+    fun runBriefingNow() = runNow<BriefingWorker>("briefing-now")
 
-    fun runNightlyNow() {
+    /** A developer run: ungated, and it schedules nothing after itself. */
+    private inline fun <reified W : CoroutineWorker> runNow(name: String) {
         WorkManager.getInstance(context).enqueueUniqueWork(
-            "nightly-now",
+            name,
             ExistingWorkPolicy.REPLACE,
-            OneTimeWorkRequestBuilder<NightlyWorker>()
+            OneTimeWorkRequestBuilder<W>()
                 .setInputData(workDataOf(KEY_MANUAL to true))
                 .setConstraints(networkOnly())
                 .build(),

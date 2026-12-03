@@ -236,7 +236,11 @@ open class ToolRegistry(
         registerEmotionalTools()
         registerFocusTools()
         registerMoneyTools()
+        registerMoneyExtras()
         registerContactTools()
+        registerGameTools()
+        registerEnergyTools()
+        registerHealthTools()
     }
 
     /** Reverses a record created during a turn, for the undo on a write receipt. False when there is nothing to undo. */
@@ -390,20 +394,21 @@ open class ToolRegistry(
 /** Offered only when Settings → Web search is on. */
 internal val WEB_TOOLS = setOf("web_search", "fetch_url")
 
-internal val AUTONOMOUS_BLOCKED_TOOLS = setOf("forget_memory", "delete_calendar_event", "update_user_profile", "ask_wondering", COMPOSE_TOOL, SHARE_TOOL, "save_place")
+internal val AUTONOMOUS_BLOCKED_TOOLS = setOf("forget_memory", "delete_calendar_event", "update_user_profile", "ask_wondering", COMPOSE_TOOL, SHARE_TOOL, CALL_TOOL, EMAIL_TOOL, SAVE_CONTACT_TOOL, "save_place", "hangman")
 
 /**
  * The person's own records. Only they change these, in chat: a background run that "tidies" a task or a
  * reminder ends up completing, moving or rewriting something nobody asked it to touch.
  */
 internal val USER_RECORD_WRITES = setOf(
+    "log_energy", "set_low_demand", "log_medication",
     "update_person", "update_project", "create_goal", "update_goal",
     "create_task", "update_task", "create_commitment", "update_commitment",
     "create_routine", "update_routine", "create_important_date", "update_important_date",
     "create_recurring_responsibility", "update_recurring_responsibility",
     "add_grocery", "update_grocery", "remove_grocery", "clear_purchased_groceries", "add_list_items", "remove_list", "show_list",
     "set_reminder", "update_reminder", "cancel_reminder", "complete_reminder", "set_alarm",
-    "create_calendar_event", "update_calendar_event", "log_expense", "start_focus", "stop_focus",
+    "create_calendar_event", "update_calendar_event", "log_expense", "update_expense", "set_spending_limit", "log_debt", "settle_debt", "split_bill", "start_focus", "stop_focus",
     "accept_daily_plan", "manage_occurrence",
 )
 

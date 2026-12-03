@@ -403,6 +403,7 @@ object Checks {
                     "confidence" to it.confidence,
                     "importance" to it.importance,
                     "source" to it.source.name,
+                    "expiresAt" to it.expiresAt,
                 )
             }
             "user_knowledge" -> tableRows(repo, "memories_long") + tableRows(repo, "user_understandings")

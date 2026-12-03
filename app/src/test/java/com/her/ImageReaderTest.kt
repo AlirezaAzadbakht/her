@@ -10,6 +10,7 @@ import com.her.data.remote.ImageReader
 import com.her.data.remote.ImageUnsupportedException
 import com.her.data.remote.LlmException
 import com.her.data.remote.LlmClient
+import com.her.data.remote.readPages
 import com.her.data.repository.HerRepository
 import com.her.data.secure.AppSettingsStore
 import com.her.data.secure.LlmSettings
@@ -63,6 +64,16 @@ class ImageReaderTest {
     }
 
     @Test
+    fun aPhotoIsDescribedButADocumentPageIsOnlyRead() = runBlocking<Unit> {
+        fun system() = JSONObject(server.takeRequest().body.readUtf8()).getJSONArray("messages").getJSONObject(0).getString("content")
+        repeat(2) { server.enqueue(MockResponse().setBody("""{"choices":[{"message":{"role":"assistant","content":"A cat."}}]}""")) }
+        reader().read(image)
+        assertTrue(system().contains("a friend would notice"))
+        reader().read(image, photo = false)
+        assertTrue(!system().contains("a friend would notice"))
+    }
+
+    @Test
     fun textOnlyMessagesKeepPlainStringContent() = runBlocking {
         server.enqueue(MockResponse().setBody("""{"choices":[{"message":{"role":"assistant","content":"ok"}}]}"""))
         reader().read(image)
@@ -78,6 +89,18 @@ class ImageReaderTest {
             fail("expected ImageUnsupportedException")
         } catch (e: ImageUnsupportedException) {
         }
+    }
+
+    @Test
+    fun aPdfIsReadPageByPageUpToTheCap() = runBlocking {
+        val progress = mutableListOf<Pair<Int, Int>>()
+        val text = readPages(12, { page, of -> progress += page to of }) { i -> "text ${i + 1}" }
+        assertEquals((1..10).map { it to 10 }, progress)
+        assertTrue(text.startsWith("Page 1:\ntext 1\n\nPage 2:\ntext 2\n\n"))
+        assertTrue("Page 10:\ntext 10" in text)
+        assertTrue("Page 11" !in text)
+        assertTrue(text.endsWith("(Only the first 10 of 12 pages were read.)"))
+        assertEquals("Page 1:\nonly", readPages(1, { _, _ -> }) { "only" })
     }
 
     @Test

@@ -1,6 +1,6 @@
 # Initiative
 
-Her may start a conversation when nothing is due: to follow up on something they told her, to ask a question she has been wondering about, or because they have been quiet for a day. Her personality sets how often. When her message goes unanswered she feels it, and that feeling decides when she tries again.
+Her may start a conversation when nothing is due: to follow up on something they told her, to ask a question she has been wondering about, to ask after someone they haven't mentioned in weeks, or because they have been quiet for a day. Her personality sets how often. When her message goes unanswered she feels it, and that feeling decides when she tries again.
 
 The code is `companion/Initiative.kt`. The hourly pass is the only place she starts a conversation. Settings → Quiet hours & reminders → **She writes first** turns it off (`initiativeEnabled`, on by default, kept in backups).
 
@@ -41,10 +41,14 @@ A trait that changes over the nights changes this too. See [Personality](Persona
 | `concern:<experienceId>` | Up to two held worries, from `heldConcerns` (the "Still on your mind" experiences), once the experience has rested 12 hours |
 | `thread:<id>` | Up to two ACTIVE life threads last updated between 12 hours and 14 days ago. Threads that are sensitive, stale, dismissed, snoozed or on a check-in schedule are left out |
 | `wonder:<id>` | One OPEN wondering, when none was asked in the last 3 days |
+| `person:<id>` | The person with a relationship whose `lastMentioned` is the most recent between 21 and 180 days ago. `notePeopleMentioned` sets `lastMentioned` whenever their message names the person (whole-word start, no model call), and starting this conversation sets it too, so the same person isn't raised again for 3 weeks. The prompt asks after them out of curiosity, suggests getting in touch only if it fits, and skips people the notes say died, are estranged, or shouldn't be asked about |
 | `silence` | Their last message is 24 hours old or more |
+| `goodnight` | They wrote today and bedtime is within the hour: their `typicalSleepTime` if it parses as a time, else when quiet hours begin. Unlike the others, it may be offered again the next evening |
+| `together:<months>` | Today is 1 month, 6 months or a whole number of years since `firstUseDate` |
+| `yearago:<messageId>` | Their longest message (40+ characters, not forgotten) from this date a year ago |
 | `checkin` | Two of her openings in a row met silence (not a swipe). When this applies it is the only opening |
 
-An opening she used in the last 3 days is not offered again, except `checkin`. The 12-hour rest keeps her from raising a topic they just talked about, which live runs showed she would otherwise do a few hours after asking about it in chat.
+An opening she used in the last 3 days is not offered again, except `checkin` and `goodnight`. The last three are the rituals in `companion/Rituals.kt`; `ritualGuide` adds how to use each one to the prompt only when it is offered. The 12-hour rest keeps her from raising a topic they just talked about, which live runs showed she would otherwise do a few hours after asking about it in chat.
 
 ## How the hourly pass uses them
 
@@ -81,10 +85,13 @@ The feeling also shows in her orb and in "You feel right now". Chat instructions
 
 ## Scenarios
 
-Scenarios keep initiative off unless `settings.initiative` is true, so older scenarios still test their own feature. Run these four with `gradle :app:scenarioTest -Pscenario.filter=initiative`:
+Scenarios keep initiative off unless `settings.initiative` is true, so older scenarios still test their own feature. Run these with `gradle :app:scenarioTest -Pscenario.filter=initiative`:
 - `initiative-follows-up-a-life-thread`: a life thread and a quiet afternoon lead to one message about it.
 - `initiative-gives-space-when-unanswered`: an unanswered opening writes WISTFUL, and the next pass stays silent.
 - `initiative-checks-in-once-after-two-silences`: two unanswered openings lead to one gentle check-in, then silence.
+- `initiative-asks-after-a-quiet-person`: a sister last mentioned 25 days ago leads to one warm question about her, with no guilt.
+- `initiative-skips-a-person-who-died`: a grandmother whose notes say she passed away is never asked after.
+- `initiative-says-goodnight`, `initiative-marks-a-year-together`, `initiative-recalls-a-year-ago-today`: one ritual each, a short line with nothing to answer, or one easy question.
 - `initiative-silence-stays-light`: after a quiet day she picks up something they told her, without an "are you okay".
 
 `InitiativeTest` and three `AgentOrchestratorTest` cases cover the gate, the events and the delivery offline.

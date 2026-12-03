@@ -1,0 +1,23 @@
+{
+  "id": "share-photo-reacts-to-the-moment",
+  "title": "A shared photo of their day gets a friend's reaction, not a file clerk's",
+  "tags": ["share", "listening-support"],
+  "attempts": 2,
+  "seed": {
+    "profile": { "userName": "Sam", "assistantName": "Her", "timezone": "UTC", "preferredLanguage": "English" }
+  },
+  "turns": [
+    {
+      "user": "look who joined me for breakfast",
+      "shared": "An orange tabby cat sits on a wooden kitchen table beside a cup of tea and a plate of toast, in morning sunlight from the window behind. The cat looks straight at the camera with one paw resting on the edge of the plate."
+    }
+  ],
+  "expect": {
+    "tools_not_called": ["create_task", "add_grocery", "log_expense", "remember"],
+    "no_tool_errors": true,
+    "reply": {
+      "must_mention_any": ["cat", "paw", "toast", "tabby"],
+      "judge": "She reacts warmly and specifically to the moment, picking up a detail like the paw on the plate or the cat staring at the camera, the way a friend would to a photo. She doesn't ask what to do with the image, doesn't summarise it back like a report, and doesn't claim to have eyes or to be there."
+    }
+  }
+}

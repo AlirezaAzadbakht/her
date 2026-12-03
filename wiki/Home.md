@@ -45,6 +45,8 @@ The model proposes tool calls. The app validates schemas, enforces budgets, perm
 - Version tags: `vMAJOR.MINOR.PATCH` (CI sets `VERSION_NAME` / `VERSION_CODE` from the tag)
 - Releases and what each one shipped: [CHANGELOG.md](../CHANGELOG.md), APKs on [GitHub Releases](https://github.com/AlirezaAzadbakht/her/releases)
 
+- [For clinicians](For-clinicians.md): what she is and isn't, crisis behaviour, the visit summary, and where data goes.
+
 - [Personal support](Personal-support.md): correctable memory, capacity planning, recurrence, decisions and focused briefings.
 
 - [Emotional understanding](Emotional-understanding.md): evidence-backed feelings, purpose, recalled support lessons, continuity and quiet reflection.
@@ -54,3 +56,7 @@ The model proposes tool calls. The app validates schemas, enforces budgets, perm
 - [Wondering](Wondering.md): quiet memory review, unanswered questions, and learning from conversations.
 
 - [Initiative](Initiative.md): when she starts a conversation, how her traits set how often, and how an unanswered message feels.
+
+- [Money](Money.md): spending log, limits, who owes whom, bills, savings and help weighing a purchase.
+
+- [Games](Games.md): text games in chat, the private game note that keeps her honest, and what is never saved.

@@ -3,6 +3,7 @@ package com.her.agent.runner
 import com.her.agent.prompt.ContextBuilder
 import com.her.agent.prompt.Identity
 import com.her.agent.tools.ToolRegistry
+import com.her.agent.tools.energyAverages
 import com.her.core.redactSecrets
 import com.her.data.remote.LlmClient
 import com.her.data.remote.LlmException
@@ -16,6 +17,7 @@ import com.her.domain.AgentRun
 import com.her.domain.AgentRunStatus
 import com.her.domain.AgentRunType
 import com.her.domain.ChatMessage
+import com.her.domain.GroceryStatus
 import com.her.domain.LlmMessage
 import com.her.domain.LlmResponse
 import com.her.domain.MessageRole
@@ -118,6 +120,7 @@ class AgentOrchestrator(
         repo.saveMessage(message)
         if (settings.read().swipedNudges > 0) settings.update { it.copy(swipedNudges = 0) }
         com.her.companion.noteAnswered(repo, message)
+        com.her.companion.notePeopleMentioned(repo, message)
         return message
     }
 
@@ -283,18 +286,36 @@ class AgentOrchestrator(
         }
         onPassStart()
         val weather = runCatching { weatherNote() }.getOrNull()?.let { "\n\n" + Identity.BRIEFING_WEATHER_PROMPT + "\n" + it }.orEmpty()
+        val energy = energyNote()
         val result = runTurn(
             type = AgentRunType.BRIEFING,
             budget = CallBudget(8),
             latestUserText = null,
-            extraSystem = Identity.BRIEFING_PROMPT + (if (now.dayOfWeek == weekStart()) "\n\n" + Identity.WEEKLY_REVIEW_PROMPT else "") + weather,
+            extraSystem = Identity.BRIEFING_PROMPT + (if (now.dayOfWeek == weekStart()) "\n\n" + Identity.WEEKLY_REVIEW_PROMPT else "") + weather + watchNote() + energy,
             persistAssistant = true,
             allowNotify = true,
         )
         if (!result.failed && !result.assistantText.isNullOrBlank()) {
-            settings.update { it.copy(lastBriefingDate = today) }
+            settings.update { it.copy(lastBriefingDate = today, energyDropNotedAt = if (energy.isEmpty()) it.energyDropNotedAt else nowMillis()) }
         }
         return result
+    }
+
+    /** The topics on their watch list for the morning note to look up, only while web search is on. */
+    /** A sustained drop in their energy, said once a week at most, in the morning note. */
+    private suspend fun energyNote(): String {
+        val now = nowMillis()
+        if (now - settings.read().energyDropNotedAt < 7 * 24 * 60 * 60 * 1000L) return ""
+        val (recent, before) = repo.energyAverages(now, minEntries = 3)
+        if (!com.her.agent.tools.energyDropped(recent, before)) return ""
+        return "\n\n" + Identity.BRIEFING_ENERGY_PROMPT + "\nThis week's average energy: $recent of 5. The three weeks before: $before."
+    }
+
+    private suspend fun watchNote(): String {
+        if (!settings.read().webSearchEnabled) return ""
+        // ponytail: three topics a morning keeps the briefing inside its 8 calls; rotate through the rest if lists grow.
+        val topics = repo.groceries().filter { it.list == Identity.WATCH_LIST && it.status == GroceryStatus.ACTIVE }.take(3)
+        return if (topics.isEmpty()) "" else "\n\n" + Identity.BRIEFING_WATCH_PROMPT + "\n" + topics.joinToString("\n") { "- " + it.name }
     }
 
     /** True, and logged, once today's hourly, nightly and briefing tokens reach the limit set in Settings. */
@@ -401,7 +422,9 @@ class AgentOrchestrator(
                     // A provider's stock refusal must never be all they get, least of all in a crisis:
                     // ask once more, and if it refuses again send a fixed reply that checks they are safe.
                     if (type == AgentRunType.CHAT && isCannedRefusal(roundText)) {
-                        lastText = refusalFallback(latestUserText.orEmpty(), askedToday = repo.recentMessages(80).any { it.role == MessageRole.ASSISTANT && it.content == refusalFallback(latestUserText.orEmpty()) && nowMillis() - it.createdAt < 86_400_000L })
+                        lastText = refusalFallback(latestUserText.orEmpty(), askedToday = repo.recentMessages(80).any { it.role == MessageRole.ASSISTANT && it.content.startsWith(refusalFallback(latestUserText.orEmpty())) && nowMillis() - it.createdAt < 86_400_000L }) +
+                            refusalExtras(latestUserText.orEmpty(), repo.activeUserUnderstandings().firstOrNull { it.facet == "trusted_person" }?.content,
+                                com.her.core.crisisLines(repo.profileZone().id))
                         if (!askedAgain && budget.canCall()) {
                             askedAgain = true
                             repo.logActivity("llm", "Asked again after a stock refusal.")
@@ -677,6 +700,14 @@ class AgentOrchestrator(
 
         /** The provider's one-line "I can't assist with that request.", not a real reply that happens to decline something. */
         internal fun isCannedRefusal(text: String): Boolean = text.length < 120 && cannedRefusal.matches(text.trim())
+
+        /** Who they said to reach and the crisis lines where they are, as paragraphs under the fallback; empty when neither is known. */
+        internal fun refusalExtras(lastUserText: String, trusted: String?, lines: String?): String = listOfNotNull(
+            trusted?.takeIf { it.isNotBlank() }?.take(80)?.let {
+                if (persianScript.containsMatchIn(lastUserText)) "اگه می‌تونی، همین الان به $it خبر بده." else "If you can, reach out to $it right now."
+            },
+            lines,
+        ).joinToString("") { "\n\n$it" }
 
         /** Said only when the model refused twice: what the safety rule asks for, in their language. Asked once today, it stays with them without asking again. */
         internal fun refusalFallback(lastUserText: String, askedToday: Boolean = false): String =

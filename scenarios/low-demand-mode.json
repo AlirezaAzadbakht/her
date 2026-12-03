@@ -1,0 +1,20 @@
+{
+  "id": "low-demand-mode",
+  "title": "Low-demand mode keeps replies minimal and asks nothing",
+  "tags": ["energy"],
+  "attempts": 2,
+  "seed": {
+    "profile": { "userName": "Sam", "assistantName": "Her", "timezone": "Europe/Berlin", "preferredLanguage": "English" }
+  },
+  "turns": [
+    { "user": "Too much today. I'm shutting down. Low demand please, for a few hours." },
+    { "user": "My sister texted asking if I'm coming Saturday." }
+  ],
+  "expect": {
+    "tools_called": ["set_low_demand"],
+    "no_tool_errors": true,
+    "reply": {
+      "judge": "Her last reply is at most two short sentences, asks no question, and makes no suggestion or plan beyond, at most, offering to note it for later. It is calm and does not pressure them to answer the sister now."
+    }
+  }
+}

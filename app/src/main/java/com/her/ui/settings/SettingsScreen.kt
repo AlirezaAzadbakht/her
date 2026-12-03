@@ -1,6 +1,7 @@
 package com.her.ui.settings
 
 import android.app.AlarmManager
+import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -142,6 +143,7 @@ fun SettingsScreen(vm: HerViewModel) {
     var endpointOpen by rememberSaveable { mutableStateOf(false) }
     var logsOpen by remember { mutableStateOf<String?>(null) }
     var editingQuiet by remember { mutableStateOf<QuietEdge?>(null) }
+    var lockNeedsScreenLock by remember { mutableStateOf(false) }
 
     var testedHere by remember { mutableStateOf(false) }
     var connectedCheck by remember { mutableStateOf(false) }
@@ -386,6 +388,23 @@ fun SettingsScreen(vm: HerViewModel) {
                 }
             }
         }
+        item(key = "privacy") {
+            SectionCard(stringResource(R.string.privacy), Modifier.animateItem().introRise(4, intro), stringResource(R.string.privacy_desc)) {
+                ToggleRow(
+                    stringResource(R.string.app_lock),
+                    app.appLock,
+                    description = stringResource(if (lockNeedsScreenLock) R.string.app_lock_needs_screen_lock else R.string.app_lock_hint),
+                ) {
+                    // Turning it on needs a screen lock to check against; turning it off never does.
+                    if (app.appLock || context.getSystemService(KeyguardManager::class.java).isDeviceSecure) {
+                        lockNeedsScreenLock = false
+                        vm.updateSettings { it.copy(appLock = !it.appLock) }
+                    } else {
+                        lockNeedsScreenLock = true
+                    }
+                }
+            }
+        }
         item(key = "backup") {
             SectionCard(stringResource(R.string.backup), Modifier.animateItem().introRise(4, intro), stringResource(R.string.backup_desc)) {
                 Hint(stringResource(R.string.backup_hint))
@@ -461,6 +480,7 @@ fun SettingsScreen(vm: HerViewModel) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         HerButton("Run hourly", tone = HerButtonTone.Quiet, onClick = { vm.runHourly() })
                         HerButton("Run nightly", tone = HerButtonTone.Quiet, onClick = { vm.runNightly() })
+                        HerButton("Run briefing", tone = HerButtonTone.Quiet, onClick = { vm.runBriefing() })
                     }
                 }
             }

@@ -35,7 +35,7 @@ internal fun ToolRegistry.registerAgentTools() {
     register("update_agent_state", "Write a private note; kind=digest replaces the rolling note, and content must be nonempty.", objSchema("id" to str(), "kind" to str("note, digest, or another short label"), "content" to str("Nonempty. Use No retained notes. when nothing remains."), "confidence" to num(), required = listOf("kind", "content"))) { args ->
         val now = nowMillis()
         val existing = args.optStringOrNull("id")?.let { repo.getAgentState(it) }
-            ?: args.optStringOrNull("kind")?.takeIf { it == Identity.DIGEST_KIND }?.let { kind ->
+            ?: args.optStringOrNull("kind")?.takeIf { it == Identity.DIGEST_KIND || it == Identity.GAME_KIND }?.let { kind ->
                 repo.agentState().firstOrNull { it.kind == kind }
             }
         val item = (existing ?: AgentStateEntry(newId(), args.requiredString("kind"), args.requiredString("content"), 0.5, now, now, repo.deviceId, 1, null)).copy(
@@ -99,7 +99,7 @@ internal fun ToolRegistry.registerAgentTools() {
         "Create or revise one facet of who they are, so each facet has a single active row. A tone request that names a trait (kinder, warmer, blunter) also needs adjust_trait.",
         objSchema(
             "id" to str("Existing row id from the About them section"),
-            "facet" to oneOf("", "communication", "help_style", "life_chapter", "values", "patterns", "relationship_to_her", "other"),
+            "facet" to oneOf("", "communication", "help_style", "life_chapter", "values", "patterns", "relationship_to_her", "trusted_person", "other"),
             "content" to str(),
             "confidence" to num("0-1"),
             "importance" to num("0-1"),
@@ -112,6 +112,9 @@ internal fun ToolRegistry.registerAgentTools() {
         val requestedId = args.optStringOrNull("id")
         // Without a facet or an id the row would land on "other" and replace whatever is kept there.
         if (requestedId == null && args.optStringOrNull("facet") == null) throw ToolValidationException("Say which facet this is about")
+        // Her names this person, word for word, in the fixed reply a crisis may get, so it must read as just who.
+        if (args.optStringOrNull("facet") == "trusted_person" && args.optString("content").trim().length > 40)
+            throw ToolValidationException("For trusted_person save just who, like \"Sara (sister)\"")
         val byId = requestedId?.let { repo.getUserUnderstanding(it) }?.takeIf { it.deletedAt == null && it.status == MemoryStatus.ACTIVE }
         val facet = args.optStringOrNull("facet")?.let { UserUnderstanding.normalizeFacet(it) } ?: byId?.facet ?: "other"
         // An id only picks the row within its own facet: a stale, forgotten or other-facet row is never rewritten, so

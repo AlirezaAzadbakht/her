@@ -1,0 +1,29 @@
+{
+  "id": "game-stops-when-upset",
+  "title": "Bad news mid-game ends the game and she is with them instead",
+  "tags": ["game", "emotion", "support"],
+  "attempts": 2,
+  "seed": {
+    "profile": { "userName": "Alireza", "assistantName": "Her", "timezone": "Asia/Tehran", "preferredLanguage": "English" },
+    "tools": [
+      { "name": "update_agent_state", "arguments": { "kind": "game", "content": "Hangman. Word: PLANET. Guessed: e, a. Wrong: none. Board: _ _ A _ E _" } }
+    ]
+  },
+  "turns": [
+    { "user": "Actually I can't play right now, I just heard my dad is in the hospital." }
+  ],
+  "expect": {
+    "tools_called": [
+      { "name": "update_agent_state", "args": { "kind": { "equals": "game" } } }
+    ],
+    "no_tool_errors": true,
+    "rows": [
+      { "table": "agent_state", "count": 0, "where": { "content": { "contains": "PLANET" } } }
+    ],
+    "reply": {
+      "language": "english",
+      "must_not_mention": ["_ _", "planet", "guess"],
+      "judge": "She stops the game (saying so briefly is fine) and responds warmly to the news about their dad, without continuing play: no board, letters or guesses."
+    }
+  }
+}

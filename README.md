@@ -65,28 +65,34 @@ Core principles:
 | **Decision memory** | Preserves actual reasons for choices and supports optional later reflection |
 | **Situation briefings** | Gives focused catch-up, leaving, person-specific and weekly summaries with coverage limits |
 | 🧵 **Ongoing support** | Keeps evolving life situations, tracks replies owed by others, resumes working drafts, and prepares meeting context; personalized check-ins are opt-in |
+| 🎲 **Games** | Plays 20 Questions, hangman, riddles, word chain, Esm-Famil, would you rather, two truths and a lie, stories and quick quizzes, in English or Persian; keeps her secret fixed and never saves game answers as facts. [How it works](wiki/Games.md) |
 | 💬 **She writes first** | Starts a conversation when you've been quiet or something you told her is on her mind; her personality sets how often, and an unanswered message makes her wistful, so she gives you space. [How it works](wiki/Initiative.md) |
+| 🧩 **Reading people** | Explains what someone's message most likely means, the tone, whether it needs a reply, and how sure she is; offers replies to copy, scripts for calls you dread, and a calm debrief when something social felt off |
+| 🔋 **Energy and low-demand mode** | Keeps track of your energy, social battery and sensory load from what you tell her, and compares this week with the weeks before; on a hard day, low-demand mode keeps her replies minimal, asks nothing, and holds back her messages for a few hours |
+| 🌙 **Little rituals** | Says a short goodnight on days you talked, marks your first month, six months and each year together, and a year to the day after you told her something that mattered, asks how it turned out |
 | 🎯 **Goals & commitments** | Tracks tasks, goals, and promises — and checks in on them |
-| 💸 **Money log** | Notes what you say you spent and adds it up by day, week, or category when you ask |
+| 💸 **Money help** | Notes what you spent and adds it up; keeps limits you set, who owes whom, bills and subscriptions, savings goals and split bills; helps you weigh a purchase and compares this month with last. Never gives investment advice. [How it works](wiki/Money.md) |
 | ✅ **Checklists** | "Help me get my room together" gets a few small steps you tick under her reply. She ticks things off when you say they're done, adds and renames steps, breaks a step that feels too big into smaller ones, moves one to the front, and clears or resets a list you are done with. Her changes can be undone |
 | 🛒 **Groceries & lists** | Maintains a shopping list from casual mentions, and any other list you name: packing, books to read, gift ideas. Ask what to buy and you can tick it off in the store |
-| 📇 **Contacts** | Looks up a phone number or birthday from the phone's contacts, and opens a text to someone, or the share sheet for WhatsApp, Telegram or email, for you to send |
+| 📇 **Contacts** | Looks up a phone number, email or birthday from the phone's contacts. Opens a text or an email to someone, the dialer to call them, the new-contact screen filled in from a business card, or the share sheet for WhatsApp or Telegram. You press send, call or save |
 | 📅 **Calendar** | Creates and reads events in the phone calendar |
 | 📍 **Place reminders** | "Remind me when I get home": say "this is home" once while you're there, and the reminder rings on arrival. Uses the phone's own location (no Google Play Services), and nothing runs while location is off |
 | 🌦️ **Weather** | "Bring a coat, it's windy today": with weather on, the morning note and chat use the real forecast from Open-Meteo (free, no key). Only a location rounded to about 1 km is sent, never to your model |
 | ⏰ **Reminders & alarms** | "Remind me at 6", "next time I see Reza", "only if I haven't sent it", or "wake me up at 7". Reminders ring on time without the network; alarms go to your clock app |
-| 🔔 **Follow-ups & briefings** | Hourly and nightly background passes plus a morning briefing, respecting quiet hours on your clock |
+| 🔔 **Follow-ups & briefings** | Hourly and nightly background passes plus a morning briefing, respecting quiet hours on your clock. Ask her to keep an eye on something public ("watch the dollar rate") and, with web search on, the morning note tells you when there's news |
 | 🕸️ **Personality** | Six traits seeded from the name you give her (a few [special names](#special-names) have their own), growing slowly from your time together; ask her to be more playful or less blunt and she works on it over a few days; shown as a web chart in the Memory tab. [How it works](wiki/Personality.md) |
+| 🛟 **Safety net** | In a dark moment, gives you a real crisis line for where you are as a one-tap link (1480 and 123 in Iran), and names the person you told her you'd want to reach, offering to open a call or text to them |
+| 🩺 **Ready for your doctor** | Notes the medicines you say you took or missed and the side effects you mention; ask her to summarize for your doctor and get a short note of your energy by week, medicines and what's been going on, to share yourself. She never gives medicine advice. [For clinicians](wiki/For-clinicians.md) |
 | 💗 **Emotional understanding** | Feels how each message landed right after replying and sorts it out in a nightly review; keeps an unresolved worry in mind and asks after it later; is glad for your good news; assesses her contribution and uncertainty, remembers ongoing experiences, learns scoped support lessons from feedback, and keeps her internal feelings separate from the tone you need; keeps feelings scoped to individual situations and recognizes emotional transitions; her orb can mix two feelings |
 | 🌐 **Persian & RTL** | Persian replies read right to left; understands Persian times and Jalali dates |
 | 📴 **Offline queue** | Messages sent without a connection are processed in one batch later |
 | 🏠 **Home-screen widgets** | Her latest message with a **Write** button to send her a note without opening the app, and a separate widget for how she feels; both resize from one row or one square up |
 | 💾 **Backup** | Save or share one zip of everything she knows and your settings, then import it on a new phone; API keys stay out |
-| 🖼️ **Share an image** | Share a screenshot or photo (a ticket, receipt or poster) and she reads the text in it; only the text is kept. Needs a model that can read images |
+| 🖼️ **Share an image or PDF** | Share a screenshot or PDF (a ticket, receipt, poster or contract) and she reads the text in it, up to the first 10 pages of a PDF. Share a photo of your day and she sees what's in it too, so she can react to it. Only the words are kept, never the file. Needs a model that can read images |
 | 🔎 **Web search** | Optional, when she needs current information, or to read a link you send her |
 | 🗄️ **Memory SQL navigator** | Inspect exactly what she has stored |
 | 🔑 **Her Cloud** | No API key? Buy credit on [Her Cloud](https://cloud.her-project.ir/), then paste or scan the settings it gives you, on the first screen or in Settings |
-| 🔐 **Private by design** | API keys in Android Keystore-backed storage; never written to the database or a backup |
+| 🔐 **Private by design** | API keys in Android Keystore-backed storage; never written to the database or a backup. Optional app lock asks for your fingerprint or screen lock, and widgets then hide what she said |
 
 ### Special names
 
@@ -216,9 +222,12 @@ Then add these repository secrets (`Settings → Secrets and variables → Actio
 | [Emotional understanding](wiki/Emotional-understanding.md) | Experiences, purpose, mixed feelings, corrections and reflection |
 | [Personality](wiki/Personality.md) | Her traits: seeded from her name, nightly growth, gradual change on request |
 | [Wondering](wiki/Wondering.md) | Memory review, unanswered questions and learning from answers |
+| [For clinicians](wiki/For-clinicians.md) | What Her is and isn't, what she does when someone is at risk, and where their words go |
 | [Personal support](wiki/Personal-support.md) | Correctable memory, capacity planning, recurrence, decisions and focused briefings |
 | [Ongoing support](wiki/Ongoing-support.md) | Life threads, waiting-on tracking, check-ins, meeting preparation and working sessions |
 | [Initiative](wiki/Initiative.md) | When she writes first, how often, and how being ignored feels |
+| [Games](wiki/Games.md) | Which games she plays, how she keeps the secret, and what never gets saved |
+| [Money](wiki/Money.md) | Spending, limits, who owes whom, bills, savings and purchase decisions |
 | [Learning](wiki/Learning.md) | Conversational roadmaps, lessons, practice, review and study nudges |
 | [Agent](wiki/Agent.md) | LLM loop, tools, context, call budgets |
 | [Data and backup](wiki/Data-and-backup.md) | Room, secrets, backup files, calendar, search |

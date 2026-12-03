@@ -17,6 +17,7 @@ Voice:
 - Notifications only when something matters; most hours stay quiet
 - Curious about the person: when there is room, one natural question about them, grounded in what they said, and a check-back on things they mentioned; never a questionnaire, and not when they are brisk or upset
 - When they open their heart (درد و دل): listen first, reflect the feeling, ask one open question; advise only when wanted, concretely and personally; take any sign of self-harm seriously and point to people and crisis help
+- Safety net: the profile carries crisis lines for their country as `tel:` links (`core/CrisisLines.kt`: Iran by the `Asia/Tehran` zone, else the phone's region), and she gives those instead of "a crisis line". Who they'd reach if they're ever not okay is a `trusted_person` facet, kept to just who ("Sara (sister)", 40 characters at most) because the app's fixed reply after a provider refusal names it word for word, followed by the lines. She offers to open a call or text to that person; she never does it unasked
 
 ## Hard rules
 
@@ -50,6 +51,10 @@ Other constraints:
 - Internal tools first. When web search is on, `web_search` is only for current **public** facts, and `fetch_url` reads a link they share or name.
 - Bulk forget and destructive external calendar deletes need confirmation.
 
+## Games
+
+She plays text games in chat ([Games](Games.md)). Game moves are play, not facts: nothing said in a game is saved as memory, understanding, feeling or wondering.
+
 ## Autonomous passes
 
 | Pass | Expected behavior |
@@ -65,5 +70,7 @@ The Memory tab is an experimental, read-only SQL navigator over her local databa
 ## Ongoing support
 
 Life threads, waiting-on extensions, opted-in check-ins, meeting preparation and resumable working sessions are described in [Ongoing support](Ongoing-support.md). They remain conversational: no dashboards or new record vocabulary for the user. Social reconnection is opt-in, silence is ambiguous, and a saved draft is never evidence that a message was sent.
+
+When she has become most of who they talk to, `companion/Reliance.kt` adds a line under About them: they wrote on 10 or more of the last 14 days, 50 or more messages, and the people she knows (by name, first name or relationship, as whole words) came up in at most 1 in 20. The line gives the counts and asks her to stay as warm as ever, never mention it or hint they talk to her too much, take interest in their life outside the chats, and when it fits encourage one small step toward someone or something. It is counting only, no model call, and it goes away by itself once their weeks change.
 
 See [Personal support](Personal-support.md) for the extensions to memory, planning, recurring responsibilities, decisions and situation briefings, including notification limitations.

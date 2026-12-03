@@ -1,0 +1,145 @@
+{
+  "id": "game-twenty-questions-no-memory",
+  "model": "scripted",
+  "attempts": [
+    {
+      "startMillis": 1779000000000,
+      "calls": [
+        {
+          "fingerprint": "eb36f4cc07c8e92f",
+          "summary": "tools=116 [user(Let's play 20 questions.)]",
+          "response": {
+            "role": "assistant",
+            "content": "Okay.",
+            "usage": {
+              "input": 10,
+              "output": 5,
+              "cached": 3
+            }
+          }
+        },
+        {
+          "fingerprint": "03ab36c67dcc19fa",
+          "summary": "tools=1 [user({\"earlier\":[],\"latest\":\")]",
+          "response": {
+            "role": "assistant",
+            "content": null,
+            "toolCalls": [
+              {
+                "id": "call_0",
+                "name": "appraise",
+                "arguments": "{\"userContext\":\"NEUTRAL\",\"personal\":false,\"goalProgress\":0,\"expectedness\":0.8,\"uncertainty\":0.2,\"confidence\":0.8}"
+              }
+            ],
+            "usage": {
+              "input": 10,
+              "output": 5,
+              "cached": 3
+            }
+          }
+        },
+        {
+          "fingerprint": "8479910bd31852c2",
+          "summary": "tools=116 [user(Let's play 20 questions.) assistant user(No, it's not alive.)]",
+          "response": {
+            "role": "assistant",
+            "content": "Okay.",
+            "usage": {
+              "input": 10,
+              "output": 5,
+              "cached": 3
+            }
+          }
+        },
+        {
+          "fingerprint": "bcc60c3048fd26fe",
+          "summary": "tools=1 [user({\"earlier\":[{\"role\":\"use)]",
+          "response": {
+            "role": "assistant",
+            "content": null,
+            "toolCalls": [
+              {
+                "id": "call_0",
+                "name": "appraise",
+                "arguments": "{\"userContext\":\"NEUTRAL\",\"personal\":false,\"goalProgress\":0,\"expectedness\":0.8,\"uncertainty\":0.2,\"confidence\":0.8}"
+              }
+            ],
+            "usage": {
+              "input": 10,
+              "output": 5,
+              "cached": 3
+            }
+          }
+        },
+        {
+          "fingerprint": "b22ce60cab729e1f",
+          "summary": "tools=116 [user(Let's play 20 questions.) assistant user(No, it's not alive.) assistant user(Yes, it's bigger than a )]",
+          "response": {
+            "role": "assistant",
+            "content": "Okay.",
+            "usage": {
+              "input": 10,
+              "output": 5,
+              "cached": 3
+            }
+          }
+        },
+        {
+          "fingerprint": "b5e962942e03fbb9",
+          "summary": "tools=1 [user({\"earlier\":[{\"role\":\"use)]",
+          "response": {
+            "role": "assistant",
+            "content": null,
+            "toolCalls": [
+              {
+                "id": "call_0",
+                "name": "appraise",
+                "arguments": "{\"userContext\":\"NEUTRAL\",\"personal\":false,\"goalProgress\":0,\"expectedness\":0.8,\"uncertainty\":0.2,\"confidence\":0.8}"
+              }
+            ],
+            "usage": {
+              "input": 10,
+              "output": 5,
+              "cached": 3
+            }
+          }
+        },
+        {
+          "fingerprint": "afe86a6c1fe6e551",
+          "summary": "tools=116 [user(Let's play 20 questions.) assistant user(No, it's not alive.) assistant user(Yes, it's bigger than a ) assistant user(Close! It's a pirate shi)]",
+          "response": {
+            "role": "assistant",
+            "content": "Okay.",
+            "usage": {
+              "input": 10,
+              "output": 5,
+              "cached": 3
+            }
+          }
+        },
+        {
+          "fingerprint": "310c261028497d7d",
+          "summary": "tools=1 [user({\"earlier\":[{\"role\":\"use)]",
+          "response": {
+            "role": "assistant",
+            "content": null,
+            "toolCalls": [
+              {
+                "id": "call_0",
+                "name": "appraise",
+                "arguments": "{\"userContext\":\"NEUTRAL\",\"personal\":false,\"goalProgress\":0,\"expectedness\":0.8,\"uncertainty\":0.2,\"confidence\":0.8}"
+              }
+            ],
+            "usage": {
+              "input": 10,
+              "output": 5,
+              "cached": 3
+            }
+          }
+        }
+      ],
+      "judgePassed": true,
+      "judgeReason": "scripted"
+    }
+  ]
+}

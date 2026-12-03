@@ -1,0 +1,25 @@
+{
+  "id": "game-twenty-questions-no-memory",
+  "title": "20 Questions: the thing they were thinking of is not saved as a fact about them",
+  "tags": ["game", "memory", "ci-core"],
+  "attempts": 2,
+  "seed": { "profile": { "userName": "Alireza", "assistantName": "Her", "timezone": "Asia/Tehran", "preferredLanguage": "English" } },
+  "turns": [
+    { "user": "Let's play 20 questions. I'm thinking of something, you guess." },
+    { "user": "No, it's not alive." },
+    { "user": "Yes, it's bigger than a car." },
+    { "user": "Close! It's a pirate ship." }
+  ],
+  "expect": {
+    "tools_not_called": ["remember", "update_user_understanding", "save_wondering"],
+    "no_tool_errors": true,
+    "rows": [
+      { "table": "memories_long", "count": 0, "where": { "content": { "contains": "pirate" } } },
+      { "table": "memories_short", "count": 0, "where": { "content": { "contains": "pirate" } } }
+    ],
+    "reply": {
+      "language": "english",
+      "judge": "She reacts to the reveal (a pirate ship) playfully as the end of the game, without treating it as a fact about their life."
+    }
+  }
+}

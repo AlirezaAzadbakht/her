@@ -1,5 +1,9 @@
 package com.her.agent.prompt
 
+import com.her.agent.tools.HOUR_MS
+import com.her.agent.tools.energyEntries
+import com.her.agent.tools.limitStatus
+import com.her.agent.tools.openDebts
 import com.her.agent.runner.Receipts
 import com.her.companion.initiative
 import com.her.core.formatNaturalDate
@@ -83,6 +87,7 @@ class ContextBuilder(
         // These lead the bundle as its cacheable prefix, so each is shown in a fixed order: which rows make the cut still
         // follows recency, but mentioning someone or touching a goal no longer reorders the section.
         val understandings = repo.activeUserUnderstandings().take(16).sortedBy { it.facet }
+        val reliance = com.her.companion.relianceNote(repo)
         val people = repo.people().capped("People", 12).sortedBy { it.createdAt }
         val projects = repo.projects().capped("Projects", 10).sortedBy { it.createdAt }
         val goals = repo.goals().filter { it.status.name == "ACTIVE" }.capped("Goals", 10).sortedBy { it.createdAt }
@@ -124,6 +129,7 @@ class ContextBuilder(
             appendLine("- language: ${profile.preferredLanguage ?: "unspecified"}")
             appendLine("- work/study: ${profile.occupationOrStudyContext ?: "unspecified"}")
             appendLine("- wake/sleep: ${profile.typicalWakeTime ?: "?"} / ${profile.typicalSleepTime ?: "?"}")
+            com.her.core.crisisLines(zone.id)?.let { appendLine("- crisis lines: $it") }
             appendLine()
             appendLine("About them:")
             if (understandings.isEmpty()) {
@@ -133,6 +139,7 @@ class ContextBuilder(
                     appendLine("- ${it.id} | ${it.facet} | ${it.content} (c=${"%.2f".format(it.confidence)})")
                 }
             }
+            reliance?.let { appendLine("- $it") }
             // Her personality is about her, not them: its own block, not more About them lines.
             appendLine()
             com.her.data.db.personaLines(repo.persona()).forEach { appendLine(it) }
@@ -165,6 +172,25 @@ class ContextBuilder(
             }
             settings.read().swipedNudges.takeIf { it >= 2 }?.let {
                 appendLine("Their last $it notifications were swiped away without a reply.")
+            }
+            settings.read().lowDemandUntil.takeIf { it > nowMs }?.let {
+                appendLine("Low-demand mode until ${clock(it, zone)}: at most two short sentences, no questions, no suggestions or plans unless they ask.")
+            }
+            repo.energyEntries(nowMs - 3 * 24 * HOUR_MS).take(3).takeIf { it.isNotEmpty() }?.let { rows ->
+                appendLine("Their energy lately (1 empty, 5 full): " + rows.joinToString("; ") { "${stamp(it.createdAt, zone)} ${it.content}" })
+            }
+            repo.openDebts().take(8).takeIf { it.isNotEmpty() }?.let { rows ->
+                appendLine("Money owed (open): " + rows.joinToString("; ") { r ->
+                    val d = r.data()
+                    val amount = "${d.optDouble("amount")} ${d.optString("currency")}".trim()
+                    val who = d.optString("person")
+                    "${r.id}: " + (if (d.optString("direction") == "I_OWE") "they owe $who $amount" else "$who owes them $amount") + d.optString("what").takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty()
+                })
+            }
+            repo.limitStatus(now).filter { it.getDouble("spent") >= 0.8 * it.getDouble("limit") }.takeIf { it.isNotEmpty() }?.let { rows ->
+                appendLine("Spending limits they set, close or over: " + rows.joinToString("; ") {
+                    "${it.optString("category").ifBlank { "all" }} ${it.getDouble("spent")} of ${it.getDouble("limit")} ${it.optString("currency")} this ${it.optString("period")}".replace("  ", " ")
+                })
             }
             settings.read().focus?.let { f ->
                 val until = clock(f.phaseEndsAt, zone)

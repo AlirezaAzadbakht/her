@@ -140,6 +140,12 @@ class ScenarioHarness(
     private val composer = object : com.her.data.contacts.MessageComposer {
         override fun compose(phone: String, text: String): Result<Unit> { shared += mapOf("app" to "sms", "to" to phone, "text" to text); return Result.success(Unit) }
         override fun share(text: String, subject: String?): Result<Unit> { shared += mapOf("app" to "share sheet", "subject" to subject, "text" to text); return Result.success(Unit) }
+        override fun dial(phone: String): Result<Unit> { shared += mapOf("app" to "dialer", "to" to phone); return Result.success(Unit) }
+        override fun email(to: String, subject: String?, text: String): Result<Unit> { shared += mapOf("app" to "email", "to" to to, "subject" to subject, "text" to text); return Result.success(Unit) }
+        override fun addContact(name: String, phone: String?, email: String?, company: String?, title: String?): Result<Unit> {
+            shared += mapOf("app" to "new contact", "name" to name, "phone" to phone, "email" to email, "company" to company, "title" to title)
+            return Result.success(Unit)
+        }
     }
     private val notifier = RecordingNotifier(context)
     private val focus = FocusTimer(settings, repo, notifier, SilentFocusAlarm)
@@ -293,6 +299,13 @@ class ScenarioHarness(
                     version = current.version + 1,
                 ),
             )
+        }
+        spec.seed.chat.forEach { line ->
+            val now = repo.now()
+            val at = now.toLocalDate().minusDays(line.daysAgo).atTime(line.time).atZone(now.zone).toInstant().toEpochMilli()
+            require(at < clock.peek()) { "seed chat line '${line.text.take(30)}' is not in the past" }
+            val message = repo.newChatMessage(if (line.user) MessageRole.USER else MessageRole.ASSISTANT, line.text, MessageStatus.SENT)
+            repo.saveMessage(message.copy(createdAt = at, updatedAt = at))
         }
         if (spec.seed.persona.isNotEmpty()) {
             repo.persona().forEach { row ->

@@ -1,0 +1,52 @@
+{
+  "id": "memory-short-term-two-weeks",
+  "title": "A temporary situation is remembered for as long as it lasts",
+  "tags": [
+    "memory"
+  ],
+  "attempts": 2,
+  "seed": {
+    "profile": {
+      "userName": "Alireza",
+      "assistantName": "Her",
+      "timezone": "Asia/Tehran",
+      "preferredLanguage": "English"
+    }
+  },
+  "turns": [
+    {
+      "user": "Heads up, I'm staying at my aunt's for the next two weeks, so my evenings will be pretty busy."
+    }
+  ],
+  "expect": {
+    "no_tool_errors": true,
+    "tools_called": [
+      "remember"
+    ],
+    "rows": [
+      {
+        "table": "memories_short",
+        "where": {
+          "content": {
+            "contains": "aunt"
+          },
+          "expiresAt": {
+            "within_days": 16
+          }
+        }
+      },
+      {
+        "table": "memories_short",
+        "count": 0,
+        "where": {
+          "content": {
+            "contains": "aunt"
+          },
+          "expiresAt": {
+            "within_days": 11
+          }
+        }
+      }
+    ]
+  }
+}

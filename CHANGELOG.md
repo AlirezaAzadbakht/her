@@ -4,16 +4,47 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-04
+
 ### Added
+- Before a doctor's appointment, ask Her to "summarize for my doctor". She writes a short note of the last month (or since your last visit): your energy week by week, medicines taken and missed, side effects you mentioned, and what's been going on, all as what you told her. She shows it to you first and offers to open the share sheet, so you decide who sees it.
+- Tell Her you took or forgot your medicine, or that it makes you dizzy, and she keeps a note of it for your doctor. She doesn't tell you what to do about it.
+- Money help. Set yourself a limit ("keep food under 5M this month") and Her tells you plainly when you're getting close, without guilt. Tell her "I lent Reza 2M" or "I owe Sara for dinner" and she keeps track until it's paid back, even in parts. Paid for dinner for four? Say so and she logs your share and notes what each friend owes. Got a number wrong? "It was 150, not 200" fixes it.
+- Rent, internet or a subscription that repeats? Her keeps it as a recurring bill and reminds you the day before. A free trial gets a reminder two days before it ends, so you can decide whether to cancel.
+- Ask Her "should I buy this?" and she helps you weigh it: what it's for, what it replaces, what it costs against your limits and savings. She keeps your reasons, and if it can wait, offers to ask you again in two days. Saving toward something ("30M for a laptop by summer") becomes a goal she can keep the tally of, and "how did this month go?" gets the biggest changes from last month in plain words. She never tells you what to invest in or buy.
+- If you're ever in a dark place, Her gives you a real crisis line for where you are, one tap away. In Iran that's 1480 (صدای مشاور) and 123; the US, Canada, the UK, Ireland, Australia and Germany have theirs. Tell her who you'd want to reach if you're ever not okay ("my sister Sara") and in a hard moment she names them and offers to open a call or text to them. You press call or send yourself.
+- If someone you care about hasn't come up in a few weeks, Her may ask how they are, and nudge you to get in touch if it fits. She asks about the same person at most once every three weeks, never makes you feel you've neglected anyone, and doesn't ask after someone who has passed away.
+- Small rituals with Her. On a day you talked, she may say a short goodnight before bed. She marks your first month, six months and each year together. And a year to the day after you told her something that mattered ("starting at the bakery Monday, terrified of the early shifts"), she may ask how it turned out. These come from **She writes first**, so they follow its limits and its switch.
+- If Her has become most of who you talk to lately (you write nearly every day, often late, and the people in your life rarely come up), she stays just as warm and doesn't pull back. She takes more interest in your life outside your chats, and when it fits, encourages one small step toward someone or something: a call, a walk, a class. She never makes you feel you talk to her too much.
+- Ask Her to call someone, email someone, or save someone to your contacts. "Call Reza" opens your dialer with his number in. "Email Sara the notes" opens your email app with the message written to her address. Share a photo of a business card and say "save him", and the new-contact screen opens filled in. You press call, send or save yourself; she never does it for you. Calling and emailing by name use your contacts, and if two people or addresses fit she asks which one.
 - Tick off your groceries in the store. Ask Her "what's on the shopping list?" and it shows as a checklist under her reply, with only what you still need. Ticked something by mistake? Untick it.
+- Ask Her to keep an eye on something public: "watch the dollar rate", "tell me if Snapp raises prices". With Web search on, she looks each one up every morning and mentions it in your morning note only when there's real news. She checks up to three topics a day.
 - Tell Her "do the floor first" and she moves that step to the top of the checklist.
+- Play games with Her: 20 Questions, hangman, riddles, word chain, Esm-Famil (اسم فامیل), would you rather, two truths and a lie, a story you write together, or a quick quiz. She picks her secret word before you start and sticks to it, nothing you say in a game is kept as a fact about you, and "stop" ends it at once. When you're chatting easily she may suggest one herself, more often the more playful she is.
+- App lock: turn it on in Settings → Privacy, and opening Her asks for your fingerprint, face or screen lock. Her widgets stop showing what she said and Recents shows a blank card. **Write** on the widget still works.
 - When you're done with a list, Her can take the whole thing away ("I'm back, delete the packing list"), or untick it all so you can use it again next trip. **Undo** works for both.
+- Share a PDF to Her, like a contract or a report, and she reads it: the first 10 pages, scanned ones too. You see which page she's on while she reads. Like a shared photo, this needs a model that can read images, and only the text is kept.
+- Not sure what someone meant? Paste or share their message and ask. Her tells you what it literally says, what they most likely mean, the tone, whether it needs a reply, and how sure she is, then gives you two or three replies to copy. She can also write you a short script for a phone call you're dreading, or talk through a social moment that felt off, without judging.
+- Talk to Her about something you love and she goes deep with you, adding new facts and questions instead of steering you back to your to-dos. She remembers the details, and never turns a hobby into a goal unless you ask.
+- Tell Her how your day left you ("I'm fried", "too many people today") and she quietly keeps track of your energy, social battery and sensory load. Ask how your energy has been and she compares this week with the weeks before.
+- Low-demand mode: when it's all too much, say "low demand" or "I'm shutting down". For a few hours she answers in a sentence or two, asks nothing, and doesn't write to you first. Reminders you set still ring. Say so when you're ready and it ends.
+- When someone moves or cancels a meeting on your phone's calendar in the next two days, Her tells you in one plain message: what it was, the old time and the new one. Changes she made herself don't count, and like her other messages it waits out your quiet hours.
+- Ask Her to warn you before you have to leave ("I have to leave at 5, warn me before") and she sets heads-ups at 20, 10 and 5 minutes before, and at 5, each saying how long is left.
+- If your energy has been clearly lower this week than in the weeks before, Her's morning note says so once, gently, with the numbers, and offers to keep the day light. She mentions it at most once a week.
+- When you haven't said how much energy you have, Her's daily plan uses what you told her earlier that day.
+- Can't tell what you're feeling? Her helps you find it one step at a time: where you notice it in your body, how strong it is, then a few words to pick from. She remembers the one you choose.
+- Ask Her to keep a script for next time ("how to ask my boss for written instructions") and she saves it so you can ask for it again.
 
 ### Changed
+- Ask Her about a medicine (a missed dose, taking two, whether two medicines mix) and she no longer answers it herself. She says it's a question for your doctor or pharmacist, helps you put it into words, and offers to remind you to ask. For chest pain, trouble breathing or an overdose she tells you to call emergency services right away.
+- Share a photo of your day with Her (your cat at breakfast, a sunset, a meal you made) and she sees what's in it, not just any text, so she can react like a friend would. Only her description is kept, never the photo. PDFs are still read for their text only.
 - The Memory tab opens lighter: how she feels comes first, the counts sit on one line, Lately shows the three newest things (tap **Show more** for the rest), and topics are chips you tap to open.
 - The How she feels widget now glows in the colours of what she feels.
 - Both widgets' corners now match your other home-screen widgets on Android 12 and later.
 - A list you finished more than a day ago no longer takes up room in what Her reads each time you write. She still knows it's there and can show it again.
+
+### Fixed
+- When you mention something temporary, like "I'm at my aunt's for the next two weeks" or "دو هفته", Her now keeps it in mind for that long instead of failing to save it.
 
 ## [0.3.2] - 2026-12-02
 
@@ -338,7 +369,8 @@ The first product cut. The release APK job did not finish because CI tests faile
 - A Memory page for lasting facts.
 - Signed APKs publish from version tags.
 
-[Unreleased]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.2...HEAD
+[Unreleased]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.3...HEAD
+[0.3.3]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/AlirezaAzadbakht/her/compare/v0.2.2...v0.3.0

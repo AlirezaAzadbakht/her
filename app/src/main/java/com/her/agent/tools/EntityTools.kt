@@ -1,5 +1,6 @@
 package com.her.agent.tools
 
+import com.her.agent.prompt.Identity
 import com.her.core.COMMON_DONE
 import com.her.core.COMMON_DROPPED
 import com.her.core.ToolValidationException
@@ -265,7 +266,9 @@ internal fun ToolRegistry.registerEntityTools() {
                 status = GroceryStatus.ACTIVE,
             )
             val undo = writeListItem(existing, item)
-            jsonObjectOf("ok" to true, "id" to item.id, "created" to (existing == null), "list" to list, "undo" to JSONArray(listOf(undo)))
+            jsonObjectOf("ok" to true, "id" to item.id, "created" to (existing == null), "list" to list, "undo" to JSONArray(listOf(undo))).apply {
+                if (list == Identity.WATCH_LIST && !settings.read().webSearchEnabled) put("note", "Web search is off, so the morning note can't check this until they turn it on in Settings.")
+            }
         }
     }
     register("update_grocery", "Update an item on the grocery list or a named list (PURCHASED ticks it). Set list only to move it to another list.", objSchema("id" to str(), "status" to enumField<GroceryStatus>(), "quantity" to str(), "name" to str("Rename"), "notes" to str(), listField, "position" to num("1 = first"), required = listOf("id"))) { args ->

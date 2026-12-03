@@ -7,6 +7,7 @@ import com.her.companion.CHECKIN
 import com.her.companion.dailyAllowance
 import com.her.companion.initiativeBlock
 import com.her.companion.noteAnswered
+import com.her.companion.notePeopleMentioned
 import com.her.companion.noteUnanswered
 import com.her.companion.openings
 import com.her.companion.sting
@@ -17,6 +18,7 @@ import com.her.data.db.HerDatabase
 import com.her.data.db.specialTraits
 import com.her.data.repository.HerRepository
 import com.her.data.secure.AppSettingsStore
+import com.her.domain.Person
 import com.her.domain.MessageRole
 import com.her.domain.MessageStatus
 import kotlinx.coroutines.runBlocking
@@ -186,5 +188,25 @@ class InitiativeTest {
         setUp("Min")
         assertEquals("she is quiet by nature", initiativeBlock(repo, settings))
         assertTrue(openings(repo, settings).isEmpty())
+    }
+
+    @Test fun sheAsksAfterSomeoneCloseWhoHasGoneQuiet() = runBlocking {
+        setUp()
+        val day = 24 * hour
+        val now = clock.nowMillis()
+        fun person(id: String, name: String, relationship: String?, daysAgo: Long) =
+            Person(id, name, relationship, null, null, null, now - daysAgo * day, 0.8, 0, 0, repo.deviceId, 1, null)
+        repo.savePerson(person("sara", "Sara", "sister", 30))
+        repo.savePerson(person("ali", "Ali", "friend", 40))
+        repo.savePerson(person("old", "Reza", "classmate", 200))
+        repo.savePerson(person("nobody", "Kian", null, 30))
+        // Sara came up most recently of those gone quiet; long-gone and unknown-role people are never offered.
+        assertEquals(listOf("person:sara", "silence"), openings(repo, settings).map { it.about })
+        notePeopleMentioned(repo, user("Had lunch with sara's kids today"))
+        clock.advance(3 * hour)
+        assertEquals(listOf("person:ali"), openings(repo, settings).map { it.about })
+        // A name inside another word is not a mention.
+        notePeopleMentioned(repo, user("Bought some salami"))
+        assertEquals(now - 40 * day, repo.getPerson("ali")!!.lastMentioned)
     }
 }

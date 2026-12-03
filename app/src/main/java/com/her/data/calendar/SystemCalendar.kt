@@ -11,6 +11,11 @@ import kotlinx.coroutines.sync.withLock
 /** One sync at a time across every SystemCalendar instance; two at once each inserted the same event. */
 private val mirrorLock = Mutex()
 
+const val CALENDAR_CHANGE_KIND = "CALENDAR_CHANGE"
+
+/** Only changes to events in the next two days are worth a message. */
+const val CHANGE_WINDOW_MS = 48L * 60 * 60 * 1000
+
 class SystemCalendar(
     private val repo: HerRepository,
     private val device: CalendarDataSource,
@@ -22,9 +27,13 @@ class SystemCalendar(
         if (!live()) return emptyList()
         val remote = device.eventsBetween(from, to).getOrDefault(emptyList())
         val now = repo.clock.nowMillis()
+        val created = mutableSetOf<String>()
+        val changes = mutableListOf<Pair<CalendarEvent, Long?>>()
         val kept = remote.mapNotNull { incoming ->
             val externalId = incoming.externalId ?: return@mapNotNull null
             val existing = repo.getCalendarByExternalId(externalId)
+            if (existing == null) created += externalId
+            else if (existing.deletedAt == null && existing.startAt != incoming.startAt) changes += existing to incoming.startAt
             val row = (existing ?: CalendarEvent(
                 id = newId(),
                 title = incoming.title,
@@ -59,10 +68,34 @@ class SystemCalendar(
         val seen = kept.mapNotNull { it.externalId }.toSet()
         val keptIds = kept.map { it.id }.toSet()
         // Gone from the phone, or a second copy of one that is still there.
-        repo.calendarInRange(from, to)
+        val gone = repo.calendarInRange(from, to)
             .filter { it.source == CalendarSource.SYSTEM && it.externalId != null && (it.externalId !in seen || it.id !in keptIds) }
-            .forEach { repo.deleteCalendarEvent(it.id) }
+        gone.forEach { repo.deleteCalendarEvent(it.id) }
+        val appeared = kept.filter { it.externalId in created }
+        gone.filter { it.externalId !in seen }.forEach { old ->
+            val eventId = CalendarWindows.deviceEventId(old.externalId.orEmpty())
+            val moved = appeared.firstOrNull { CalendarWindows.deviceEventId(it.externalId.orEmpty()) == eventId }
+            // Her own moves already carry the new time.
+            if (moved == null || moved.startAt != old.startAt) changes += old to moved?.startAt
+        }
+        noteChanges(changes, now)
         return kept
+    }
+
+    /**
+     * An upcoming event that left its time on the phone was moved or cancelled by someone other than Her: her own
+     * moves already carry the new time, and her deletes remove the row before the phone is read again.
+     * Each change is kept for the hourly pass to tell them once.
+     */
+    private suspend fun noteChanges(changes: List<Pair<CalendarEvent, Long?>>, now: Long) {
+        for ((old, to) in changes) {
+            if (old.startAt !in now..(now + CHANGE_WINDOW_MS)) continue
+            val id = "$CALENDAR_CHANGE_KIND:${old.externalId}:${old.startAt}"
+            if (repo.getCompanionRecord(id) != null) continue
+            val data = org.json.JSONObject().put("title", old.title).put("from", old.startAt).put("delivered", false)
+            to?.let { data.put("to", it) }
+            repo.saveCompanionRecord(com.her.data.db.CompanionRecord(id, id, CALENDAR_CHANGE_KIND, data.toString(), now, now, repo.deviceId, 1))
+        }
     }
 
     suspend fun create(title: String, startAt: Long, endAt: Long?, notes: String?): String? {

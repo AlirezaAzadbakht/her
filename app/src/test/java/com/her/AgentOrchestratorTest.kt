@@ -177,6 +177,9 @@ class AgentOrchestratorTest {
         assertTrue(AgentOrchestrator.isCannedRefusal("Sorry, I can’t assist with this."))
         assertFalse(AgentOrchestrator.isCannedRefusal("I can't help with that until I know the date. Which day works?"))
         assertFalse(AgentOrchestrator.isCannedRefusal(AgentOrchestrator.refusalFallback("")))
+        assertEquals("", AgentOrchestrator.refusalExtras("", null, null))
+        assertEquals("\n\nIf you can, reach out to Sara (sister) right now.\n\n[988](tel:988)", AgentOrchestrator.refusalExtras("", "Sara (sister)", "[988](tel:988)"))
+        assertTrue(AgentOrchestrator.refusalExtras("حالم بده", "سارا", null).contains("به سارا خبر بده"))
         // From a real backup: asked twice in three minutes after they had said no. Once a day is enough.
         for (text in listOf("", "حالم بده")) {
             val again = AgentOrchestrator.refusalFallback(text, askedToday = true)
@@ -406,6 +409,30 @@ class AgentOrchestratorTest {
         clock.advance(24 * HOUR)
         orchestrator(llm, weekStart = today.plus(1)).runBriefing()
         assertTrue(seen.last().contains("first day of their week"))
+    }
+
+    @Test
+    fun briefingLooksUpTheWatchListOnlyWhileWebSearchIsOn() = runBlocking {
+        val seen = mutableListOf<String>()
+        val llm = object : LlmClient() {
+            override suspend fun complete(settings: LlmSettings, messages: List<LlmMessage>, tools: List<ToolSpec>, client: OkHttpClient, webSearch: WebSearchRequest?): LlmResponse {
+                seen += messages.joinToString("\n") { it.content.orEmpty() }
+                return reply("Morning.")
+            }
+        }
+        listOf("dollar rate", "Snapp prices", "Digikala", "oil price").forEach {
+            val added = tools.execute("add_grocery", JSONObject().put("name", it).put("list", "watch").toString())
+            assertTrue(added.payloadJson, added.ok && "Web search is off" in added.payloadJson)
+        }
+        orchestrator(llm).runBriefing()
+        assertFalse(seen.single().contains("keep an eye on"))
+
+        settings.update { it.copy(webSearchEnabled = true) }
+        clock.advance(24 * HOUR)
+        orchestrator(llm).runBriefing()
+        val prompt = seen.last()
+        assertTrue(prompt.contains("keep an eye on") && prompt.contains("- dollar rate") && prompt.contains("- Digikala"))
+        assertFalse(prompt.contains("- oil price"))
     }
 
     @Test
