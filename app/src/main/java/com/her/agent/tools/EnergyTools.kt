@@ -30,7 +30,8 @@ internal fun ToolRegistry.registerEnergyTools() {
     ) { a ->
         val data = JSONObject()
         for (key in listOf("level", "social", "sensory")) {
-            if (!a.has(key) || a.isNull(key)) continue
+            // Providers fill unused optional numbers with zero; it means not given.
+            if (!a.has(key) || a.isNull(key) || (key != "level" && a.optDouble(key) == 0.0)) continue
             val v = a.getDouble(key)
             if (v !in 1.0..5.0 || v != Math.floor(v)) throw ToolValidationException("$key must be a whole number from 1 to 5")
             data.put(key, v.toInt())
