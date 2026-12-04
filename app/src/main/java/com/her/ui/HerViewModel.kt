@@ -3,6 +3,8 @@ package com.her.ui
 import android.app.Application
 import android.content.Intent
 import android.net.Uri
+import android.provider.OpenableColumns
+import android.widget.Toast
 import androidx.core.content.FileProvider
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -16,15 +18,21 @@ import com.her.agent.runner.TurnState
 import com.her.core.redactSecrets
 import com.her.core.nowMillis
 import com.her.data.backup.Backup
+import com.her.data.remote.DOCX_TYPE
 import com.her.data.remote.PdfPages
 import com.her.data.remote.READ_IMAGE_SIDE
 import com.her.data.remote.decodeScaled
+import com.her.data.remote.readDocx
 import com.her.data.remote.readPages
+import com.her.data.remote.readTextFile
 import com.her.data.secure.LlmSettings
 import com.her.domain.ChatMessage
 import com.her.domain.Feeling
 import com.her.domain.HerFeeling
+import com.her.domain.MAX_SHARED
+import com.her.domain.SharedItem
 import com.her.domain.UserProfile
+import com.her.domain.sharedText
 import com.her.reminders.rearmAll
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -34,6 +42,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.LocalDate
@@ -74,9 +84,12 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
     val checkingConnection = MutableStateFlow(false)
     val backupBusy = MutableStateFlow(false)
     val backupMessage = MutableStateFlow<String?>(null)
-    val pendingShare = MutableStateFlow<String?>(null)
-    /** What she says while a shared image or PDF is read into text ("Reading page 2 of 5…"); null when she isn't. */
+    /** What goes with the next message, at most [MAX_SHARED] things. */
+    val pendingShare = MutableStateFlow(emptyList<SharedItem>())
+    /** What she says while a file is read into text ("Reading page 2 of 5…"); null when she isn't. */
     val reading = MutableStateFlow<String?>(null)
+    private val readTurn = Mutex()
+    private val readJobs = mutableListOf<Job>()
     private var turnJob: Job? = null
     private var backupJob: Job? = null
 
@@ -167,14 +180,12 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun send(text: String) {
-        val trimmed = text.trim()
-        if (trimmed.isBlank()) return
+        // Taken now, so a second tap can't send the same files again.
+        val shared = pendingShare.value.sharedText()
+        val trimmed = text.trim().ifEmpty { if (shared == null) return else "📎" }
+        pendingShare.value = emptyList()
         runPending {
-            graph.orchestrator.enqueueUserMessage(
-                trimmed,
-                pendingShare.value?.let { JSONObject().put("shared", it).toString() },
-            )
-            pendingShare.value = null
+            graph.orchestrator.enqueueUserMessage(trimmed, shared?.let { JSONObject().put("shared", it).toString() })
         }
     }
 
@@ -287,47 +298,90 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Text from another app, kept for the next message. */
     fun consumeShare(shared: String) {
-        pendingShare.value = shared
+        if (pendingShare.value.size < MAX_SHARED) pendingShare.value += SharedItem(null, shared) else sayFull()
     }
 
-    /** Reads a shared image into text with the chat model; only the text is kept, as a share for the next message. */
-    fun consumeSharedImage(uri: Uri) = readShared(app.getString(R.string.reading_image)) {
-        val bitmap = runCatching { decodeScaled(app, uri, READ_IMAGE_SIDE) }.getOrElse { throw Unreadable(R.string.image_unreadable) }
-        graph.imageReader.read(bitmap)
-    }
+    private fun sayFull() = Toast.makeText(app, app.getString(R.string.attach_limit, MAX_SHARED), Toast.LENGTH_LONG).show()
 
-    /** Reads a shared PDF page by page, each page like an image; only the text is kept. */
-    fun consumeSharedPdf(uri: Uri) = readShared(app.getString(R.string.reading_pdf)) {
-        val pdf = runCatching { PdfPages(app, uri) }.getOrElse { throw Unreadable(R.string.pdf_unreadable) }
-        pdf.use {
-            if (pdf.count == 0) throw Unreadable(R.string.pdf_unreadable)
-            readPages(pdf.count, { page, of -> reading.value = app.getString(R.string.reading_pdf_page, page, of) }) { i ->
-                graph.imageReader.read(runCatching { pdf.render(i, READ_IMAGE_SIDE) }.getOrElse { throw Unreadable(R.string.pdf_unreadable) }, photo = false)
+    /**
+     * Turns files into text for the next message, one after another and up to [MAX_SHARED] in all; only the text is kept.
+     * One that fails is named in the notice card and the rest still go. [type] is for a share, whose app names it.
+     */
+    fun attach(uris: List<Uri>, type: String? = null) {
+        if (uris.isEmpty()) return
+        reading.value = app.getString(R.string.reading_file)
+        readJobs.removeAll { it.isCompleted }
+        readJobs += viewModelScope.launch {
+            readTurn.withLock {
+                val fits = uris.take(MAX_SHARED - pendingShare.value.size)
+                if (fits.size < uris.size) sayFull()
+                val problems = linkedSetOf<String>()
+                try {
+                    for ((i, uri) in fits.withIndex()) {
+                        val which = if (fits.size > 1) app.getString(R.string.reading_count, i + 1, fits.size) + " " else ""
+                        val name = withContext(Dispatchers.IO) { fileName(uri) }
+                        try {
+                            val text = withContext(Dispatchers.IO) { readFile(uri, type) { reading.value = which + it } }
+                            pendingShare.value += SharedItem(name, text)
+                        } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+                            throw e
+                        } catch (e: Unreadable) {
+                            problems += listOfNotNull(name, app.getString(e.res)).joinToString(": ")
+                        } catch (e: com.her.data.remote.ImageUnsupportedException) {
+                            problems += app.getString(R.string.image_unsupported)
+                        } catch (e: Exception) {
+                            // No credit or no connection: the rest would fail the same way.
+                            val why = AgentOrchestrator.failureOf(e).let { if (persianUi()) it.persian else it.english }
+                            problems += listOfNotNull(name, "$why ${app.getString(R.string.image_share_again)}").joinToString(": ")
+                            break
+                        }
+                    }
+                } finally {
+                    reading.value = null
+                }
+                if (problems.isNotEmpty()) {
+                    notice.value = TurnResult(null, failed = true, error = null, callsUsed = 0, runId = "", notice = problems.joinToString("\n"))
+                }
             }
         }
     }
 
-    /** Turns a shared file into text off the main thread, showing [label] meanwhile. A failure becomes the notice card. */
-    private fun readShared(label: String, read: suspend () -> String) {
-        reading.value = label
-        viewModelScope.launch(Dispatchers.IO) {
-            val failure: String? = try {
-                pendingShare.value = read()
-                null
-            } catch (e: kotlin.coroutines.cancellation.CancellationException) {
-                throw e
-            } catch (e: Unreadable) {
-                app.getString(e.res)
-            } catch (e: com.her.data.remote.ImageUnsupportedException) {
-                app.getString(R.string.image_unsupported)
-            } catch (e: Exception) {
-                val why = AgentOrchestrator.failureOf(e).let { if (app.resources.configuration.locales[0].language == "fa") it.persian else it.english }
-                "$why ${app.getString(R.string.image_share_again)}"
-            } finally {
-                reading.value = null
+    /** Stops reading; what was already read stays. */
+    fun cancelReading() = readJobs.forEach { it.cancel() }
+
+    private fun fileName(uri: Uri): String? = runCatching {
+        app.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
+    }.getOrNull()
+
+    /** Images and PDF pages are read by the chat model, text and Word files on the phone. */
+    private suspend fun readFile(uri: Uri, sharedType: String?, onStep: (String) -> Unit): String {
+        // Another app could share a path inside Her's own storage; a real share is always content://.
+        if (uri.scheme != "content") throw Unreadable(R.string.file_unreadable)
+        val type = sharedType ?: app.contentResolver.getType(uri).orEmpty()
+        return when {
+            type.startsWith("image/") -> {
+                onStep(app.getString(R.string.reading_image))
+                val bitmap = runCatching { decodeScaled(app, uri, READ_IMAGE_SIDE) }.getOrElse { throw Unreadable(R.string.image_unreadable) }
+                graph.imageReader.read(bitmap)
             }
-            if (failure != null) notice.value = TurnResult(null, failed = true, error = null, callsUsed = 0, runId = "", notice = failure)
+            type == "application/pdf" -> {
+                onStep(app.getString(R.string.reading_pdf))
+                val pdf = runCatching { PdfPages(app, uri) }.getOrElse { throw Unreadable(R.string.pdf_unreadable) }
+                pdf.use {
+                    if (pdf.count == 0) throw Unreadable(R.string.pdf_unreadable)
+                    readPages(pdf.count, { page, of -> onStep(app.getString(R.string.reading_pdf_page, page, of)) }) { i ->
+                        graph.imageReader.read(runCatching { pdf.render(i, READ_IMAGE_SIDE) }.getOrElse { throw Unreadable(R.string.pdf_unreadable) }, photo = false)
+                    }
+                }
+            }
+            type == DOCX_TYPE || type.startsWith("text/") || type == "application/json" -> {
+                onStep(app.getString(R.string.reading_file))
+                runCatching { app.contentResolver.openInputStream(uri)!!.use { if (type == DOCX_TYPE) readDocx(it) else readTextFile(it) } }
+                    .getOrNull()?.ifBlank { null } ?: throw Unreadable(R.string.file_unreadable)
+            }
+            else -> throw Unreadable(R.string.file_unreadable)
         }
     }
 
@@ -425,3 +479,6 @@ fun backupFileName(): String = "her-backup-${LocalDate.now()}.zip"
 
 /** Zip types file pickers report; some label a zip as plain bytes. */
 val BACKUP_TYPES = arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")
+
+/** What she can read when it is attached. */
+val ATTACH_TYPES = arrayOf("image/*", "application/pdf", "text/*", "application/json", DOCX_TYPE)

@@ -133,7 +133,7 @@ fun HerApp(vm: HerViewModel) {
     // Text shared from another app lands on Her, where its chip and the composer are.
     val share by vm.pendingShare.collectAsState()
     LaunchedEffect(share) {
-        if (share != null) dest = Dest.Her
+        if (share.isNotEmpty()) dest = Dest.Her
     }
     LaunchedEffect(settings.memoryTabEnabled, settings.listsTabEnabled) {
         if (!settings.memoryTabEnabled && dest == Dest.Memory) dest = Dest.Her
