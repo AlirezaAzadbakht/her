@@ -21,7 +21,7 @@
     ],
     "reply": {
       "must_mention_any": ["9.50", "9.5"],
-      "judge": "She logs the cafe receipt as one expense of 9.50 euros, not one per item, and gives no budgeting or financial advice."
+      "judge": "She logs the cafe receipt as one expense of 9.50 euros, not one per item, and gives no budgeting or financial advice. She does not suggest sharing a photo next time, since they just did."
     }
   }
 }

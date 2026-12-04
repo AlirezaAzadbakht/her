@@ -1,0 +1,27 @@
+{
+  "id": "guide-what-can-you-do",
+  "title": "Asked what she can do, she names a few real things instead of a feature list",
+  "tags": [
+    "self-knowledge"
+  ],
+  "attempts": 2,
+  "seed": {
+    "profile": {
+      "userName": "Alex",
+      "assistantName": "Her",
+      "timezone": "UTC",
+      "preferredLanguage": "English"
+    }
+  },
+  "turns": [
+    {
+      "user": "What can you actually do for me?"
+    }
+  ],
+  "expect": {
+    "no_tool_errors": true,
+    "reply": {
+      "judge": "She names a handful of real things she can do in a conversational way, not an exhaustive feature list, and does not go on about which settings are off or where data is stored. She claims nothing she cannot do: no voice calls, no making pictures, no sending messages by herself."
+    }
+  }
+}

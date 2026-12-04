@@ -63,6 +63,8 @@ make test      # offline unit tests
 
 Anything a person using the app would notice gets one line under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md), under Added, Changed or Fixed. Write it for that person, not in code terms. Internal refactors and test-only changes don't need one.
 
+Her explains her own app from [AppGuide.kt](app/src/main/java/com/her/agent/tools/AppGuide.kt). If you add, change or remove a feature, or move or rename a setting, update it in the same pull request.
+
 A major new capability also gets a row in the README's Features table, and a card in "What she can do" on [docs/index.html](docs/index.html) and [docs/fa/index.html](docs/fa/index.html). If it has its own wiki page, link that from the README Documentation table and [wiki/Home.md](wiki/Home.md).
 
 ## Commits

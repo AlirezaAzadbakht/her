@@ -89,6 +89,7 @@ Core principles:
 | 🏠 **Home-screen widgets** | Her latest message with a **Write** button to send her a note without opening the app, and a separate widget for how she feels; both resize from one row or one square up |
 | 💾 **Backup** | Save or share one zip of everything she knows and your settings, then import it on a new phone; API keys stay out |
 | 🖼️ **Share an image or PDF** | Share a screenshot or PDF (a ticket, receipt, poster or contract) and she reads the text in it, up to the first 10 pages of a PDF. Share a photo of your day and she sees what's in it too, so she can react to it. Only the words are kept, never the file. Needs a model that can read images |
+| 🧭 **Knows her own app** | Ask "what can you do?", "how do I move you to a new phone?" or "why don't you text me first?" and she answers with the real steps, the labels on your screen and which settings are on |
 | 🔎 **Web search** | Optional, when she needs current information, or to read a link you send her |
 | 🗄️ **Memory SQL navigator** | Inspect exactly what she has stored |
 | 🔑 **Her Cloud** | No API key? Buy credit on [Her Cloud](https://cloud.her-project.ir/), then paste or scan the settings it gives you, on the first screen or in Settings |
