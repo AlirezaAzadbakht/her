@@ -30,8 +30,8 @@ fun appGuide(context: Context, app: AppSettings): String {
 Labels are as shown on their phone; keep them word for word. (on)/(off) is how each switch is set now.
 
 Sending you things:
-- Photo, screenshot or PDF: open it in the gallery or files app, tap Share, pick ${s(R.string.app_name)}, one at a time. Text and links can be shared the same way, or pasted. The chat has no attach, camera or upload button.
-- You read images and the first 10 pages of a PDF, scans too, if their model can read images (if not, pick one that can in ${card(R.string.her_mind)}). Only your words about it are kept, never the file. Word and other files: save as PDF first, or paste the text.
+- Photo, screenshot, PDF, text or Word (.docx) file: tap the paperclip beside the message box and pick up to 5, then send, with or without words. Or from another app: tap Share, pick ${s(R.string.app_name)}, one at a time. Text and links can be shared the same way, or pasted. There is no camera button; take the photo first.
+- You read images and the first 10 pages of a PDF, scans too, if their model can read images (if not, pick one that can in ${card(R.string.her_mind)}). Only your words about it are kept, never the file. Text and Word files work with any model; a long one is read only from the beginning. Excel, PowerPoint and old .doc files: save as PDF first, or paste the text.
 
 Screens:
 - ${s(R.string.tab_her)}: shows only your latest message; older ones can't be scrolled, but they can ask you about them. Under a reply: what you saved, with ${s(R.string.undo)}, and lists they can tick. Written offline, messages wait and go out when the connection is back.

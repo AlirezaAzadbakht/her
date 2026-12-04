@@ -1,5 +1,7 @@
 package com.her.ui.her
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterExitState
@@ -46,6 +48,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -83,6 +86,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -107,6 +111,7 @@ import com.her.agent.runner.TurnState
 import androidx.compose.ui.platform.LocalUriHandler
 import com.her.domain.DEFAULT_LIST
 import com.her.domain.GroceryStatus
+import com.her.ui.ATTACH_TYPES
 import com.her.ui.HerViewModel
 import com.her.ui.components.HerButton
 import com.her.ui.components.HerButtonTone
@@ -329,12 +334,11 @@ fun HerScreen(vm: HerViewModel, onOpenSettings: () -> Unit) {
                 ReceiptLine(items, onUndo = { picked -> if (id != null) vm.undoReceipts(id, picked) })
             }
 
-            val sharedText = share
             val readingText = reading
             val status: HerStatus? = when {
                 !online && pendingCount > 0 -> HerStatus.Offline(pendingCount)
                 readingText != null -> HerStatus.Reading(readingText)
-                !sharedText.isNullOrBlank() -> HerStatus.Shared(sharedText.take(120).replace('\n', ' '))
+                share.isNotEmpty() -> HerStatus.Shared(share.joinToString { it.name ?: it.text.take(120).replace('\n', ' ') })
                 else -> null
             }
             AnimatedContent(
@@ -349,7 +353,7 @@ fun HerScreen(vm: HerViewModel, onOpenSettings: () -> Unit) {
             ) { current ->
                 if (current != null) {
                     Box(Modifier.fillMaxWidth().padding(bottom = 8.dp), contentAlignment = Alignment.Center) {
-                        StatusChip(current, onDismissShare = { vm.pendingShare.value = null })
+                        StatusChip(current, onDismissShare = { vm.pendingShare.value = emptyList() }, onCancelReading = vm::cancelReading)
                     }
                 }
             }
@@ -417,9 +421,13 @@ fun HerScreen(vm: HerViewModel, onOpenSettings: () -> Unit) {
             ghost.animateTo(1f, tween(420, easing = HerMotion.EmphasizedDecelerate))
         }
 
+        // Sending waits for the files, or they would miss their message.
+        val canSend = reading == null && (draft.text.isNotBlank() || share.isNotEmpty())
+        val attach = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { vm.attach(it) }
+
         fun sendDraft() {
             val text = draft.text
-            if (text.isNotBlank()) {
+            if (canSend) {
                 vm.send(text)
                 ghostText = text
                 ghostKey += 1
@@ -452,9 +460,15 @@ fun HerScreen(vm: HerViewModel, onOpenSettings: () -> Unit) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 54.dp)
-                        .padding(start = 20.dp, end = 7.dp),
+                        .padding(start = 4.dp, end = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    Box(
+                        Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button) { attach.launch(ATTACH_TYPES) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(painterResource(R.drawable.ic_attach), stringResource(R.string.attach), Modifier.size(22.dp), tint = scheme.onSurfaceVariant)
+                    }
                     Box(Modifier.weight(1f).padding(end = 10.dp)) {
                         CompositionLocalProvider(LocalLayoutDirection provides draftDir) {
                             BasicTextField(
@@ -493,7 +507,7 @@ fun HerScreen(vm: HerViewModel, onOpenSettings: () -> Unit) {
                         }
                     }
                     SendButton(
-                        visible = draft.text.isNotBlank() || busy,
+                        visible = canSend || busy,
                         stop = busy,
                         onClick = { if (busy) vm.cancelTurn() else sendDraft() },
                     )
@@ -512,7 +526,7 @@ fun HerScreen(vm: HerViewModel, onOpenSettings: () -> Unit) {
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .align(ghostAlign)
-                        .padding(start = 20.dp, end = 60.dp)
+                        .padding(start = 52.dp, end = 60.dp)
                         .graphicsLayer {
                             val p = ghost.value
                             translationY = -24.dp.toPx() * p
@@ -643,7 +657,7 @@ private fun ReplyStage(
 }
 
 @Composable
-private fun StatusChip(status: HerStatus, onDismissShare: () -> Unit) {
+private fun StatusChip(status: HerStatus, onDismissShare: () -> Unit, onCancelReading: () -> Unit) {
     val colors = Her.colors
     val scheme = MaterialTheme.colorScheme
     Row(
@@ -652,10 +666,10 @@ private fun StatusChip(status: HerStatus, onDismissShare: () -> Unit) {
             .background(colors.glassFill)
             .border(1.dp, colors.glassStroke, CircleShape)
             .then(
-                if (status is HerStatus.Shared) {
-                    Modifier.clickable(onClickLabel = stringResource(R.string.share_remove), onClick = onDismissShare)
-                } else {
-                    Modifier
+                when (status) {
+                    is HerStatus.Shared -> Modifier.clickable(onClickLabel = stringResource(R.string.share_remove), onClick = onDismissShare)
+                    is HerStatus.Reading -> Modifier.clickable(onClickLabel = stringResource(R.string.stop), onClick = onCancelReading)
+                    is HerStatus.Offline -> Modifier
                 },
             )
             .padding(horizontal = 14.dp, vertical = 6.dp),
@@ -681,6 +695,7 @@ private fun StatusChip(status: HerStatus, onDismissShare: () -> Unit) {
             is HerStatus.Reading -> {
                 ThinkingOrb(OrbState.Weaving, size = OrbSize.Px20, displaySize = 16.dp)
                 Text(status.text, color = scheme.onSurfaceVariant, fontSize = 13.sp)
+                Text("✕", color = scheme.onSurfaceVariant, fontSize = 13.sp)
             }
         }
     }
