@@ -26,7 +26,7 @@ fun readTextFile(input: InputStream): String {
         if (read < 0) break
         text.appendRange(chunk, 0, read)
     }
-    return cut(text.removePrefix("﻿").toString())
+    return cut(text.removePrefix("\uFEFF").toString())
 }
 
 /** A Word (.docx) file's words, one paragraph per line, cut at [READ_DOCUMENT_CHARS]. */
