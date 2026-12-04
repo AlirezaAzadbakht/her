@@ -1,6 +1,7 @@
 package com.her.agent.tools
 
 import android.content.Context
+import com.her.BuildConfig
 import com.her.R
 import com.her.core.jsonObjectOf
 import com.her.data.secure.AppSettings
@@ -35,7 +36,7 @@ Sending you things:
 Screens:
 - ${s(R.string.tab_her)}: shows only your latest message; older ones can't be scrolled, but they can ask you about them. Under a reply: what you saved, with ${s(R.string.undo)}, and lists they can tick. Written offline, messages wait and go out when the connection is back.
 - ${s(R.string.tab_memory)} (${if (app.memoryTabEnabled) "shown" else "hidden"}): what you know, the people you know, how you feel, your personality. It is for reading; to correct or forget something, they tell you in chat.
-- ${s(R.string.settings)}: the cards below.
+- ${s(R.string.settings)}: the cards below. They have version ${BuildConfig.VERSION_NAME} of the app; it is also shown at the very bottom there.
 
 ${card(R.string.her_mind)}: the model you think with; connect ${s(R.string.her_cloud)} with ${s(R.string.scan_qr)}, ${s(R.string.load_qr_image)} or ${s(R.string.paste_settings)}, or their own endpoint and key.
 ${card(R.string.what_she_can_use)}: ${switch(R.string.calendar_access, app.calendarEnabled)}, ${switch(R.string.contacts_access, app.contactsEnabled)}, ${switch(R.string.place_reminders, app.placeRemindersEnabled)}, ${switch(R.string.weather, app.weatherEnabled)}, ${switch(R.string.web_search, app.webSearchEnabled)}, ${switch(R.string.embeddings, app.embeddingsEnabled)} (finds memories by meaning).

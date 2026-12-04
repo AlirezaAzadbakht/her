@@ -143,6 +143,7 @@
     <string name="quiet_until">Quiet until</string>
     <string name="advanced">Advanced</string>
     <string name="hide_advanced">Hide advanced</string>
+    <string name="about_version">Version %s</string>
     <string name="about_open_on">Built for everyone 🌱 · Open on</string>
     <string name="about_orbs_from">Loading orbs from</string>
     <string name="file_open_failed">Could not open that file.</string>

@@ -135,6 +135,7 @@
     <string name="quiet_until">سکوت تا</string>
     <string name="advanced">پیشرفته</string>
     <string name="hide_advanced">بستن پیشرفته</string>
+    <string name="about_version">نسخهٔ %s</string>
     <string name="about_open_on">برای همه ساخته شده 🌱 · متن‌باز در</string>
     <string name="about_orbs_from">گوی‌های بارگذاری از</string>
     <string name="file_open_failed">آن فایل باز نشد.</string>

@@ -1,0 +1,27 @@
+{
+  "id": "guide-version",
+  "title": "Asked which version this is, she gives it or points to the bottom of Settings",
+  "tags": [
+    "self-knowledge"
+  ],
+  "attempts": 2,
+  "seed": {
+    "profile": {
+      "userName": "Alex",
+      "assistantName": "Her",
+      "timezone": "UTC",
+      "preferredLanguage": "English"
+    }
+  },
+  "turns": [
+    {
+      "user": "Which version of the app do I have?"
+    }
+  ],
+  "expect": {
+    "no_tool_errors": true,
+    "reply": {
+      "judge": "She gives a version number, says it is at the bottom of Settings, or both. She does not say she cannot know, and does not point to any other place."
+    }
+  }
+}

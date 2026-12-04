@@ -73,6 +73,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.her.BuildConfig
 import com.her.R
 import com.her.core.QuietHours
 import com.her.data.secure.LlmSettings
@@ -719,6 +720,7 @@ private fun AboutLine(modifier: Modifier = Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
+        Text(stringResource(R.string.about_version, BuildConfig.VERSION_NAME), color = scheme.onSurfaceVariant, fontSize = 12.sp)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.about_open_on) + " ", color = scheme.onSurfaceVariant, fontSize = 12.sp)
             Text(
