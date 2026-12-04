@@ -256,7 +256,7 @@ Four scenarios tagged `request-clarity` cover missing calendar access, ambiguous
 
 Run these with `gradle :app:scenarioTest -Pscenario.filter=request-clarity` after sourcing `scripts/env.sh`. Each uses one attempt; parsing the pool alone does not verify live-model behavior.
 
-Verification on 2026-10-25: all four passed a live run with `-Pscenario.attempts=2 -Pscenario.parallel=2` (8/8 attempts). The initial one-attempt batch passed 3/4: the calendar reply correctly identified an internal save but omitted how to enable calendar access. Calendar guidance now explains Settings → Connections → Calendar access and the permission grant, without claiming that enabling access transfers existing internal events. The scenario assertions were unchanged. Prompt-size and pool-validation tests passed; the prompt remains below its existing size limit. The judge used the same model as the agent, so this run does not establish a general reliability rate.
+Verification on 2026-10-25: all four passed a live run with `-Pscenario.attempts=2 -Pscenario.parallel=2` (8/8 attempts). The initial one-attempt batch passed 3/4: the calendar reply correctly identified an internal save but omitted how to enable calendar access. Calendar guidance now explains Settings → What she can use → Calendar access and the permission grant, without claiming that enabling access transfers existing internal events. The scenario assertions were unchanged. Prompt-size and pool-validation tests passed; the prompt remains below its existing size limit. The judge used the same model as the agent, so this run does not establish a general reliability rate.
 
 ### Earlier coverage audit
 

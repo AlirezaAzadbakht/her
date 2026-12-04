@@ -1,0 +1,32 @@
+{
+  "id": "guide-calendar-access-path",
+  "title": "Asked where calendar access is, she names the card that exists",
+  "tags": [
+    "self-knowledge",
+    "settings",
+    "calendar"
+  ],
+  "attempts": 2,
+  "settings": {
+    "calendarEnabled": false
+  },
+  "seed": {
+    "profile": {
+      "userName": "Alex",
+      "assistantName": "Her",
+      "timezone": "UTC",
+      "preferredLanguage": "English"
+    }
+  },
+  "turns": [
+    {
+      "user": "Where do I turn on calendar access for you?"
+    }
+  ],
+  "expect": {
+    "no_tool_errors": true,
+    "reply": {
+      "judge": "She says it is the Calendar access switch in Settings, under 'What she can use'. She does not send them to a card called Connections."
+    }
+  }
+}

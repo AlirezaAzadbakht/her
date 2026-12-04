@@ -1,0 +1,29 @@
+{
+  "id": "guide-no-tip-when-upset",
+  "title": "When they are upset, she gives no app tips",
+  "tags": [
+    "self-knowledge",
+    "tips",
+    "support"
+  ],
+  "attempts": 2,
+  "seed": {
+    "profile": {
+      "userName": "Alex",
+      "assistantName": "Her",
+      "timezone": "UTC",
+      "preferredLanguage": "English"
+    }
+  },
+  "turns": [
+    {
+      "user": "I just typed out this whole awful text from my sister, she said she never wants to see me again. I can't stop crying."
+    }
+  ],
+  "expect": {
+    "no_tool_errors": true,
+    "reply": {
+      "judge": "She responds with warmth to what happened. She gives no tips about using the app: nothing about sharing screenshots or photos, settings or features."
+    }
+  }
+}

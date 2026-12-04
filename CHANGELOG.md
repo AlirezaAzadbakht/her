@@ -4,7 +4,11 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+### Added
+- Ask Her how to use her: "what can you do?", "how do I move you to a new phone?", "can I lock you?", "why don't you text me first?". She knows the app's screens and which settings are on, and tells you where to tap. If you type out a receipt by hand, she may mention that you can share a photo of it instead.
+
 ### Fixed
+- When Her needs calendar or contacts access, she now sends you to the right place: Settings → **What she can use**. Before, she named a card that no longer exists.
 - Ask Her how to send her a photo or a document and she tells you the way that works: open it in another app, tap **Share** and pick Her. Before, she pointed you to an attach button that doesn't exist.
 
 ## [0.3.3] - 2026-12-04

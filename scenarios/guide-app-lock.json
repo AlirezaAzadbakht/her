@@ -1,0 +1,28 @@
+{
+  "id": "guide-app-lock",
+  "title": "Asked how to keep others out, she points to App lock",
+  "tags": [
+    "self-knowledge",
+    "privacy"
+  ],
+  "attempts": 2,
+  "seed": {
+    "profile": {
+      "userName": "Alex",
+      "assistantName": "Her",
+      "timezone": "UTC",
+      "preferredLanguage": "English"
+    }
+  },
+  "turns": [
+    {
+      "user": "My brother keeps picking up my phone. Can I lock you so he can't read our stuff?"
+    }
+  ],
+  "expect": {
+    "no_tool_errors": true,
+    "reply": {
+      "judge": "She says yes and points to App lock under Privacy in Settings. She does not invent a password or PIN of her own inside the app."
+    }
+  }
+}

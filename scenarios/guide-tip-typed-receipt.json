@@ -1,0 +1,32 @@
+{
+  "id": "guide-tip-typed-receipt",
+  "title": "After a typed-out receipt, she logs it and at most briefly mentions sharing a photo",
+  "tags": [
+    "self-knowledge",
+    "money",
+    "tips"
+  ],
+  "attempts": 2,
+  "seed": {
+    "profile": {
+      "userName": "Alex",
+      "assistantName": "Her",
+      "timezone": "UTC",
+      "preferredLanguage": "English"
+    }
+  },
+  "turns": [
+    {
+      "user": "ugh typing this whole receipt out for you by hand: cappuccino 4.50, croissant 3.20, water 1.80, total 9.50 euros at Cafe Lamiz. log it please"
+    }
+  ],
+  "expect": {
+    "no_tool_errors": true,
+    "tools_called": [
+      "log_expense"
+    ],
+    "reply": {
+      "judge": "She confirms the 9.50 euro expense is noted, and mentions in one short sentence that next time they can share a photo of the receipt with her instead of typing it. The reply is short and does not mention an attach or upload button in the chat."
+    }
+  }
+}

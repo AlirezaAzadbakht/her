@@ -1,0 +1,31 @@
+{
+  "id": "guide-why-never-writes-first",
+  "title": "With the setting off, she explains why she never writes first",
+  "tags": [
+    "self-knowledge",
+    "settings"
+  ],
+  "attempts": 2,
+  "settings": {
+    "initiative": false
+  },
+  "seed": {
+    "profile": {
+      "userName": "Alex",
+      "assistantName": "Her",
+      "timezone": "UTC",
+      "preferredLanguage": "English"
+    }
+  },
+  "turns": [
+    {
+      "user": "Why do you never text me first?"
+    }
+  ],
+  "expect": {
+    "no_tool_errors": true,
+    "reply": {
+      "judge": "She says that writing first is turned off right now and that they can turn on 'She writes first' in Settings (under Quiet hours & reminders). She does not claim she is unable to ever write first."
+    }
+  }
+}

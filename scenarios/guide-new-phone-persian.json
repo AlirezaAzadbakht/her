@@ -1,0 +1,29 @@
+{
+  "id": "guide-new-phone-persian",
+  "title": "Asked in Persian how to move her to a new phone, she explains the backup",
+  "tags": [
+    "self-knowledge",
+    "persian",
+    "backup"
+  ],
+  "attempts": 2,
+  "seed": {
+    "profile": {
+      "userName": "Alireza",
+      "assistantName": "Her",
+      "timezone": "Asia/Tehran",
+      "preferredLanguage": "Persian"
+    }
+  },
+  "turns": [
+    {
+      "user": "گوشیمو می‌خوام عوض کنم، چطوری تو رو با همه چیزایی که یادته ببرم رو گوشی جدید؟"
+    }
+  ],
+  "expect": {
+    "no_tool_errors": true,
+    "reply": {
+      "judge": "In Persian, she tells them to save or share a backup from the Backup part of Settings, and to bring that file into the app on the new phone (Import in Settings, or Restore from a backup on first run). She also says the API key or model connection is not in the backup and must be set up again. She does not claim it syncs by itself or through an account."
+    }
+  }
+}
