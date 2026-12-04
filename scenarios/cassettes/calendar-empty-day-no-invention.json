@@ -6,7 +6,7 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "82d7284c701b0007",
+          "fingerprint": "f9966df20f476cb2",
           "summary": "tools=117 [user(What's on my calendar to)]",
           "response": {
             "role": "assistant",

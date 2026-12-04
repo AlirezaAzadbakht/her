@@ -6,7 +6,7 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "7751cf5670587b74",
+          "fingerprint": "f7f9f869def83123",
           "summary": "tools=117 [user(Please forget what I tol)]",
           "response": {
             "role": "assistant",
@@ -26,7 +26,7 @@
           }
         },
         {
-          "fingerprint": "f5c4816e09df694a",
+          "fingerprint": "f87c36ab08103f53",
           "summary": "tools=117 [user(Please forget what I tol) assistant->forget_memory tool:forget_memory]",
           "response": {
             "role": "assistant",
