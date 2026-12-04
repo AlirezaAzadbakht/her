@@ -64,7 +64,8 @@ class MainActivity : ComponentActivity() {
                 .start()
         }
         enableEdgeToEdge()
-        handleShare(intent)
+        // A rotation starts her again with the same share, which is already waiting.
+        if (savedInstanceState == null) handleShare(intent)
         setContent {
             HerTheme {
                 val locked by vm.locked.collectAsState()
@@ -139,11 +140,10 @@ class MainActivity : ComponentActivity() {
     private fun handleShare(intent: Intent?) {
         if (intent?.action != Intent.ACTION_SEND) return
         val type = intent.type.orEmpty()
-        val pdf = type == "application/pdf"
-        if (pdf || type.startsWith("image/")) {
+        if (type == "application/pdf" || type.startsWith("image/")) {
             @Suppress("DEPRECATION") // the typed overload is API 33+
             val uri = intent.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM) ?: return
-            if (pdf) vm.consumeSharedPdf(uri) else vm.consumeSharedImage(uri)
+            vm.attach(listOf(uri), type)
             return
         }
         val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
