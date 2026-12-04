@@ -127,6 +127,7 @@ fun AppSettings.toBackupJson(): JSONObject = JSONObject()
     .put("embeddingModel", embeddingModel)
     .put("chatToolCallLimit", chatToolCallLimit)
     .put("memoryTabEnabled", memoryTabEnabled)
+    .put("listsTabEnabled", listsTabEnabled)
     .put("showReceipts", showReceipts)
     .put("backgroundModel", backgroundModel)
     .put("backgroundTokenCap", backgroundTokenCap)
@@ -143,6 +144,7 @@ fun AppSettings.withBackup(json: JSONObject): AppSettings = copy(
     embeddingModel = json.optString("embeddingModel", embeddingModel),
     chatToolCallLimit = json.optInt("chatToolCallLimit", chatToolCallLimit),
     memoryTabEnabled = json.optBoolean("memoryTabEnabled", memoryTabEnabled),
+    listsTabEnabled = json.optBoolean("listsTabEnabled", listsTabEnabled),
     showReceipts = json.optBoolean("showReceipts", showReceipts),
     backgroundModel = json.optString("backgroundModel", backgroundModel),
     backgroundTokenCap = json.optLong("backgroundTokenCap", backgroundTokenCap),

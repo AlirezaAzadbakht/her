@@ -5,6 +5,7 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 ## [Unreleased]
 
 ### Added
+- A **Lists** tab. See your tasks, groceries and every list Her keeps, like a to-do app: add items, start new lists, tick things off, edit, reorder, rename or delete. Set a due date on anything, and see the day each thing was done. Her knows what you change there, and you can give list items a due date in chat too ("socks by Friday"). Don't want the tab? Turn it off in Settings → Advanced → Experimental.
 - Ask Her how to use her: "what can you do?", "how do I move you to a new phone?", "can I lock you?", "why don't you text me first?". She knows the app's screens and which settings are on, and tells you where to tap. If you type out a receipt by hand, she may mention that you can share a photo of it instead.
 
 ### Fixed

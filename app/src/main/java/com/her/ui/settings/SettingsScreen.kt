@@ -464,6 +464,9 @@ fun SettingsScreen(vm: HerViewModel) {
             }
             item(key = "experimental") {
                 SectionCard(stringResource(R.string.experimental), Modifier.animateItem()) {
+                    ToggleRow(stringResource(R.string.lists_tab), app.listsTabEnabled) {
+                        vm.updateSettings { it.copy(listsTabEnabled = !it.listsTabEnabled) }
+                    }
                     ToggleRow(stringResource(R.string.memory_navigator), app.memoryTabEnabled) {
                         vm.updateSettings { it.copy(memoryTabEnabled = !it.memoryTabEnabled) }
                     }

@@ -59,6 +59,7 @@ import com.her.domain.GroceryItem
 import com.her.domain.GroceryStatus
 import com.her.domain.ImportantDate
 import com.her.domain.LongTermMemory
+import com.her.domain.MAX_ITEM_LENGTH
 import com.her.domain.MemoryRelationship
 import com.her.domain.MemoryStatus
 import com.her.domain.MessageRole
@@ -362,7 +363,24 @@ class HerRepository(
     suspend fun tasks() = db.taskDao().allActive().map { it.toDomain() }
     suspend fun getTask(id: String) = db.taskDao().get(id)?.toDomain()
     suspend fun saveTask(task: TaskItem) {
-        db.taskDao().upsert(task.toEntity())
+        db.taskDao().upsert(task.copy(doneAt = if (task.status == TaskStatus.DONE) task.doneAt ?: nowMillis() else null).toEntity())
+    }
+
+    fun observeTasks(): Flow<List<TaskItem>> = db.taskDao().observeAll().map { rows -> rows.map { it.toDomain() } }
+
+    /** A task they typed on the Lists tab. */
+    suspend fun addTask(title: String) {
+        val text = title.trim().take(MAX_ITEM_LENGTH).ifBlank { return }
+        val now = nowMillis()
+        saveTask(TaskItem(newId(), text, null, TaskStatus.OPEN, null, null, null, now, now, deviceId, 1, null))
+    }
+
+    /** A change made by hand on the Lists tab. A dropped task is deleted. */
+    suspend fun editTask(id: String, change: (TaskItem) -> TaskItem): Unit = db.withTransaction {
+        val task = getTask(id)?.takeIf { it.deletedAt == null } ?: error("Task $id is gone")
+        val now = nowMillis()
+        val next = change(task)
+        saveTask(next.copy(deletedAt = if (next.status == TaskStatus.DROPPED) now else null, updatedAt = now, version = task.version + 1))
     }
 
     suspend fun commitments() = db.commitmentDao().allActive().map { it.toDomain() }
@@ -387,18 +405,78 @@ class HerRepository(
     suspend fun groceries() = db.groceryDao().allActive().map { it.toDomain() }
     suspend fun getGrocery(id: String) = db.groceryDao().get(id)?.toDomain()
     suspend fun saveGrocery(item: GroceryItem) {
-        db.groceryDao().upsert(item.toEntity())
+        db.groceryDao().upsert(item.copy(doneAt = if (item.status == GroceryStatus.PURCHASED) item.doneAt ?: nowMillis() else null).toEntity())
     }
 
     fun observeList(list: String): Flow<List<GroceryItem>> =
         db.groceryDao().observeList(list).map { rows -> rows.map { it.toDomain() } }
 
     /** A checkbox tap: no message and no model call; her next turn reads the new state from context. */
-    suspend fun setListItemDone(id: String, done: Boolean): Unit = db.withTransaction {
+    suspend fun setListItemDone(id: String, done: Boolean) =
+        editListItem(id) { it.copy(status = if (done) GroceryStatus.PURCHASED else GroceryStatus.ACTIVE) }
+
+    fun observeLists(): Flow<List<GroceryItem>> = db.groceryDao().observeAll().map { rows -> rows.map { it.toDomain() } }
+
+    /** Any change made by hand. A dropped item is deleted; one moved to another list goes to its end. */
+    suspend fun editListItem(id: String, change: (GroceryItem) -> GroceryItem): Unit = db.withTransaction {
         val item = getGrocery(id)?.takeIf { it.deletedAt == null } ?: error("List item $id is gone")
-        val now = nowMillis()
-        saveGrocery(item.copy(status = if (done) GroceryStatus.PURCHASED else GroceryStatus.ACTIVE, userEditedAt = now, updatedAt = now, version = item.version + 1))
+        saveByHand(item, change(item))
     }
+
+    private suspend fun saveByHand(before: GroceryItem, after: GroceryItem) {
+        val now = nowMillis()
+        saveGrocery(
+            after.copy(
+                position = if (after.list == before.list) after.position else nextListPosition(after.list),
+                deletedAt = if (after.status == GroceryStatus.DROPPED) now else null,
+                userEditedAt = now,
+                updatedAt = now,
+                version = before.version + 1,
+            ),
+        )
+    }
+
+    /** An item they typed. One of that name already there, ticked or not, comes back instead of a second copy. */
+    suspend fun addListItem(list: String, name: String): Unit = db.withTransaction {
+        val text = name.trim().take(MAX_ITEM_LENGTH)
+        if (text.isEmpty()) return@withTransaction
+        val existing = groceries().firstOrNull { it.list == list && it.name.equals(text, true) }
+        val now = nowMillis()
+        when {
+            existing == null -> saveGrocery(
+                GroceryItem(newId(), text, null, null, GroceryStatus.ACTIVE, null, 0.0, null, null, now, now, deviceId, 1, null, list, nextListPosition(list), now),
+            )
+            // Its old due date belonged to last time.
+            existing.status != GroceryStatus.ACTIVE -> saveByHand(existing, existing.copy(status = GroceryStatus.ACTIVE, dueAt = null))
+        }
+    }
+
+    /** Moves an open item [by] places among the open ones. Positions are ordering, not content, so versions stay. */
+    suspend fun moveListItem(id: String, by: Int): Unit = db.withTransaction {
+        val item = getGrocery(id)?.takeIf { it.deletedAt == null } ?: error("List item $id is gone")
+        val all = listInOrder(item.list).toMutableList()
+        val open = all.filter { it.status == GroceryStatus.ACTIVE }
+        val from = open.indexOfFirst { it.id == id }
+        val other = open.getOrNull(from + by)?.takeIf { from >= 0 } ?: return@withTransaction
+        java.util.Collections.swap(all, all.indexOfFirst { it.id == id }, all.indexOfFirst { it.id == other.id })
+        all.forEachIndexed { index, row -> if (row.position != index) saveGrocery(row.copy(position = index)) }
+    }
+
+    /** Applies [change] to every item on [list], by hand. */
+    suspend fun editList(list: String, change: (GroceryItem) -> GroceryItem): Unit = db.withTransaction {
+        listInOrder(list).forEach { item -> change(item).let { if (it != item) saveByHand(item, it) } }
+    }
+
+    /** False when another list already has that name. */
+    suspend fun renameList(from: String, to: String): Boolean = db.withTransaction {
+        if (groceries().any { it.list == to }) return@withTransaction false
+        editList(from) { it.copy(list = to) }
+        true
+    }
+
+    private suspend fun listInOrder(list: String) = groceries().filter { it.list == list }.sortedWith(compareBy({ it.position }, { it.createdAt }))
+
+    suspend fun nextListPosition(list: String): Int = (groceries().filter { it.list == list }.maxOfOrNull { it.position } ?: -1) + 1
 
     suspend fun expensesBetween(from: Long, to: Long) = db.expenseDao().between(from, to)
     suspend fun getExpense(id: String) = db.expenseDao().get(id)
@@ -726,11 +804,11 @@ fun Goal.toJson() = JSONObject()
     .put("progressSummary", progressSummary).put("createdAt", createdAt).put("updatedAt", updatedAt)
     .put("deviceId", deviceId).put("version", version).put("deletedAt", deletedAt).toString()
 
-fun TaskEntity.toDomain() = TaskItem(id, title, description, status, dueAt, relatedProjectId, relatedGoalId, createdAt, updatedAt, deviceId, version, deletedAt)
-fun TaskItem.toEntity() = TaskEntity(id, title, description, status, dueAt, relatedProjectId, relatedGoalId, createdAt, updatedAt, deviceId, version, deletedAt)
+fun TaskEntity.toDomain() = TaskItem(id, title, description, status, dueAt, relatedProjectId, relatedGoalId, createdAt, updatedAt, deviceId, version, deletedAt, doneAt)
+fun TaskItem.toEntity() = TaskEntity(id, title, description, status, dueAt, relatedProjectId, relatedGoalId, createdAt, updatedAt, deviceId, version, deletedAt, doneAt)
 fun TaskItem.toJson() = JSONObject()
     .put("id", id).put("title", title).put("description", description).put("status", status.name)
-    .put("dueAt", dueAt).put("relatedProjectId", relatedProjectId).put("relatedGoalId", relatedGoalId)
+    .put("dueAt", dueAt).put("doneAt", doneAt).put("relatedProjectId", relatedProjectId).put("relatedGoalId", relatedGoalId)
     .put("createdAt", createdAt).put("updatedAt", updatedAt).put("deviceId", deviceId)
     .put("version", version).put("deletedAt", deletedAt).toString()
 
@@ -758,14 +836,14 @@ fun Routine.toJson() = JSONObject()
     .put("updatedAt", updatedAt).put("deviceId", deviceId).put("version", version).put("deletedAt", deletedAt)
     .toString()
 
-fun GroceryEntity.toDomain() = GroceryItem(id, name, quantity, category, status, reason, recurrenceScore, notes, store, createdAt, updatedAt, deviceId, version, deletedAt, list, position, userEditedAt)
-fun GroceryItem.toEntity() = GroceryEntity(id, name, quantity, category, status, reason, recurrenceScore, notes, store, createdAt, updatedAt, deviceId, version, deletedAt, list, position, userEditedAt)
+fun GroceryEntity.toDomain() = GroceryItem(id, name, quantity, category, status, reason, recurrenceScore, notes, store, createdAt, updatedAt, deviceId, version, deletedAt, list, position, userEditedAt, dueAt, doneAt)
+fun GroceryItem.toEntity() = GroceryEntity(id, name, quantity, category, status, reason, recurrenceScore, notes, store, createdAt, updatedAt, deviceId, version, deletedAt, list, position, userEditedAt, dueAt, doneAt)
 fun GroceryItem.toJson() = JSONObject()
     .put("id", id).put("name", name).put("quantity", quantity).put("category", category)
     .put("status", status.name).put("reason", reason).put("recurrenceScore", recurrenceScore)
     .put("notes", notes).put("store", store).put("createdAt", createdAt).put("updatedAt", updatedAt)
     .put("deviceId", deviceId).put("version", version).put("deletedAt", deletedAt).put("list", list)
-    .put("position", position).toString()
+    .put("position", position).put("dueAt", dueAt).put("doneAt", doneAt).toString()
 
 fun ImportantDateEntity.toDomain() = ImportantDate(id, title, dateIso, recurrence, relatedPersonId, notes, importance, createdAt, updatedAt, deviceId, version, deletedAt)
 fun ImportantDate.toEntity() = ImportantDateEntity(id, title, dateIso, recurrence, relatedPersonId, notes, importance, createdAt, updatedAt, deviceId, version, deletedAt)
