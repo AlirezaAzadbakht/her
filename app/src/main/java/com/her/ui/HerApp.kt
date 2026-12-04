@@ -28,6 +28,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -44,6 +45,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -85,6 +87,7 @@ import com.her.ui.components.LocalSharedTransitionScope
 import com.her.ui.components.LocalStageVisibilityScope
 import com.her.ui.components.sharedPresence
 import com.her.ui.her.HerScreen
+import com.her.ui.lists.ListsScreen
 import com.her.ui.memory.SqlNavigatorScreen
 import com.her.ui.onboarding.NameOnboarding
 import com.her.ui.onboarding.RequestFirstRunPermissions
@@ -101,6 +104,7 @@ import kotlinx.coroutines.launch
 
 enum class Dest(@StringRes val label: Int) {
     Her(R.string.tab_her),
+    Lists(R.string.tab_lists),
     Memory(R.string.tab_memory),
     Settings(R.string.settings),
 }
@@ -131,8 +135,9 @@ fun HerApp(vm: HerViewModel) {
     LaunchedEffect(share) {
         if (share.isNotEmpty()) dest = Dest.Her
     }
-    LaunchedEffect(settings.memoryTabEnabled) {
+    LaunchedEffect(settings.memoryTabEnabled, settings.listsTabEnabled) {
         if (!settings.memoryTabEnabled && dest == Dest.Memory) dest = Dest.Her
+        if (!settings.listsTabEnabled && dest == Dest.Lists) dest = Dest.Her
     }
 
     val feelingBlend by vm.feelingBlend.collectAsState()
@@ -232,6 +237,7 @@ private fun MainStage(vm: HerViewModel, dest: Dest, onDest: (Dest) -> Unit) {
     }
     val tabs = buildList {
         add(Dest.Her)
+        if (settings.listsTabEnabled) add(Dest.Lists)
         if (settings.memoryTabEnabled) add(Dest.Memory)
         add(Dest.Settings)
     }
@@ -254,6 +260,9 @@ private fun MainStage(vm: HerViewModel, dest: Dest, onDest: (Dest) -> Unit) {
                 when (current) {
                     Dest.Her -> HerScreen(vm, onOpenSettings = { onDest(Dest.Settings) })
                     // Notes, topics and people can be in either language: lay each out by its own script, like the chat.
+                    Dest.Lists -> CompositionLocalProvider(LocalTextStyle provides LocalTextStyle.current.copy(textDirection = TextDirection.Content)) {
+                        ListsScreen(vm)
+                    }
                     Dest.Memory -> CompositionLocalProvider(LocalTextStyle provides LocalTextStyle.current.copy(textDirection = TextDirection.Content)) {
                         SqlNavigatorScreen(vm)
                     }
@@ -309,12 +318,14 @@ private fun FloatingNav(dest: Dest, tabs: List<Dest>, onSelect: (Dest) -> Unit) 
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 24.dp, vertical = 12.dp),
+            .padding(horizontal = 12.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
         GlassPill(shape = CircleShape) {
             Box(
                 Modifier
+                    // Only moves when the labels can't fit, as with very large text.
+                    .horizontalScroll(rememberScrollState())
                     .padding(4.dp)
                     .drawBehind {
                         val width = indicatorWidth.value
@@ -352,12 +363,14 @@ private fun FloatingNav(dest: Dest, tabs: List<Dest>, onSelect: (Dest) -> Unit) 
                                         onSelect(item)
                                     }
                                 }
-                                .padding(horizontal = 20.dp, vertical = 10.dp)
+                                // Four tabs still fit a narrow phone.
+                                .padding(horizontal = if (tabs.size > 3) 10.dp else 20.dp, vertical = 10.dp)
                                 .graphicsLayer {
                                     scaleX = scale
                                     scaleY = scale
                                 },
                             color = color,
+                            maxLines = 1,
                             fontFamily = HerFontFamily,
                             fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
                             fontSize = 14.sp,

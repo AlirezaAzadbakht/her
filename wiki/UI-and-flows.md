@@ -2,11 +2,17 @@
 
 `HerApp` moves between four stages with a fade-through: **Loading**, **Names**, **Setup**, and **Main**. On API 31+ the leaving stage also softly blurs. Her presence orb is a shared element (`Modifier.sharedPresence()`), so it glides from one stage's slot to the next instead of cutting.
 
-In Main, a floating glass nav picks the destination (not Navigation Compose routes): `Her`, optionally `Memory`, and `Settings`.
+In Main, a floating glass nav picks the destination (not Navigation Compose routes): `Her`, optionally `Lists` and `Memory`, and `Settings`.
 - A glow indicator slides between the labels.
 - Each tab change gives a light haptic tick.
 - Tabs slide in from the side they sit on.
 - The nav tucks away while the keyboard is up.
+
+The Lists tab (`ui/lists/ListsScreen.kt`) is a to-do app over the `tasks` and `groceries` tables: tasks, groceries and each named list.
+- A change is saved at once and sends no message; her next turn reads it from context. `userEditedAt` keeps a reply already being written from overwriting a list item.
+- A list exists while it has items, so a new one asks for its first item.
+- Dates read in Jalali when the app is in Persian. The date picker's month grid is Gregorian.
+- It defaults on (`listsTabEnabled`), and can be hidden under Settings → Advanced → Experimental.
 
 The Memory tab shows what she knows (counts, topics, people), what she has recently learnt, how she feels, and, under Advanced, a read-only SQL navigator. It is experimental, defaults on (`memoryTabEnabled`), and can be hidden under Settings → Advanced → Experimental.
 

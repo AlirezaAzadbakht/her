@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,6 +24,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -46,6 +48,7 @@ fun HerTextField(
     modifier: Modifier = Modifier,
     error: Boolean = false,
     shakeTrigger: Int = 0,
+    onDone: (() -> Unit)? = null,
     onChange: (String) -> Unit,
 ) {
     val colors = Her.colors
@@ -76,7 +79,8 @@ fun HerTextField(
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = scheme.onBackground),
             cursorBrush = SolidColor(scheme.primary),
             visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
-            keyboardOptions = KeyboardOptions(keyboardType = keyboard),
+            keyboardOptions = KeyboardOptions(keyboardType = keyboard, imeAction = if (onDone != null) ImeAction.Done else ImeAction.Unspecified),
+            keyboardActions = KeyboardActions(onDone = onDone?.let { done -> { done() } }),
             singleLine = true,
             interactionSource = interaction,
             modifier = Modifier.fillMaxWidth(),

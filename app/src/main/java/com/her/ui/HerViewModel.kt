@@ -36,6 +36,7 @@ import com.her.domain.sharedText
 import com.her.reminders.rearmAll
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -205,6 +206,26 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
     private var failedTick: Pair<String, Boolean>? = null
 
     fun listItems(list: String) = graph.repo.observeList(list)
+
+    /** Everything on the Lists tab; null until it is read. */
+    val listItems: StateFlow<List<com.her.domain.GroceryItem>?> = graph.repo.observeLists()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val tasks: StateFlow<List<com.her.domain.TaskItem>?> = graph.repo.observeTasks()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** A change made on the Lists tab: no message, no reply. It finishes even if they leave the tab. False when it did not save. */
+    suspend fun editLists(block: suspend com.her.data.repository.HerRepository.() -> Unit): Boolean =
+        viewModelScope.async(Dispatchers.IO) {
+            try {
+                graph.repo.block()
+                true
+            } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                graph.repo.logActivity("lists", "Save failed: ${redactSecrets(e.message.orEmpty())}")
+                false
+            }
+        }.await()
 
     /** A checkbox tap is saved on its own: no message, no reply. On failure the box shows what was saved before. */
     fun setListItemDone(id: String, done: Boolean) {

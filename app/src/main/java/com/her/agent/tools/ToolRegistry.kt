@@ -335,6 +335,7 @@ open class ToolRegistry(
                             notes = if (before.has("notes")) before.getString("notes") else null,
                             quantity = if (before.has("quantity")) before.getString("quantity") else null,
                             list = before.getString("list"),
+                            dueAt = if (before.has("dueAt")) before.getLong("dueAt") else null,
                             deletedAt = if (before.has("deletedAt")) before.getLong("deletedAt") else null,
                             updatedAt = now,
                             version = item.version + 1,

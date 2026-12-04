@@ -14,6 +14,7 @@ import com.her.data.repository.HerRepository
 import com.her.data.retrieval.HybridRanker
 import com.her.data.secure.AppSettingsStore
 import com.her.domain.GroceryStatus
+import com.her.domain.TaskStatus
 import java.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -315,6 +316,93 @@ class ChecklistTest {
     }
 
     @Test
+    fun theDayItWasDoneIsKeptUntilItIsReopened() = runBlocking {
+        room()
+        val desk = id("room", "Clear the desk")
+        repo.setListItemDone(desk, true)
+        val doneAt = repo.getGrocery(desk)?.doneAt
+        assertTrue(doneAt != null)
+        clock.advance(DAY)
+        repo.editListItem(desk) { it.copy(notes = "top drawer too") }
+        assertEquals("an edit is not a new tick", doneAt, repo.getGrocery(desk)?.doneAt)
+        repo.setListItemDone(desk, false)
+        assertNull(repo.getGrocery(desk)?.doneAt)
+
+        repo.addTask("  Call the bank ")
+        val task = repo.tasks().single()
+        assertEquals("Call the bank", task.title)
+        call("update_task", """{"id":"${task.id}","status":"DONE"}""")
+        assertTrue(repo.getTask(task.id)?.doneAt != null)
+        repo.editTask(task.id) { it.copy(status = TaskStatus.OPEN) }
+        assertNull(repo.getTask(task.id)?.doneAt)
+        repo.editTask(task.id) { it.copy(status = TaskStatus.DROPPED) }
+        assertTrue(repo.tasks().isEmpty())
+    }
+
+    @Test
+    fun listsAreChangedByHand() = runBlocking {
+        room()
+        repo.addListItem("room", "Open the window")
+        repo.addListItem("room", " ")
+        repo.addListItem("room", "clear the DESK")
+        assertEquals(listOf("Put clothes in the basket", "Clear the desk", "Take out the trash", "Open the window"), names("room"))
+
+        // A ticked item is skipped over: places count among the open ones, which is what they see.
+        repo.setListItemDone(id("room", "Take out the trash"), true)
+        repo.moveListItem(id("room", "Open the window"), -1)
+        assertEquals(listOf("Put clothes in the basket", "Open the window", "Take out the trash", "Clear the desk"), names("room"))
+        repo.moveListItem(id("room", "Put clothes in the basket"), -1)
+        assertEquals("Put clothes in the basket", names("room").first())
+
+        repo.addListItem("room", "Take out the trash")
+        assertEquals("typing a ticked one brings it back", GroceryStatus.ACTIVE, items("room").single { it.name == "Take out the trash" }.status)
+
+        repo.addListItem("trip", "Passport")
+        repo.editListItem(id("room", "Open the window")) { it.copy(list = "trip") }
+        assertEquals(listOf("Passport", "Open the window"), names("trip"))
+        assertFalse("another list has that name", repo.renameList("trip", "room"))
+        assertTrue(repo.renameList("trip", "holiday"))
+        assertEquals(listOf("Passport", "Open the window"), names("holiday"))
+        repo.editList("holiday") { it.copy(status = GroceryStatus.DROPPED) }
+        assertTrue(items("holiday").isEmpty())
+        assertEquals(3, items("room").size)
+    }
+
+    @Test
+    fun aDueDateFromChatShowsInContextAndCanBeUndone() = runBlocking {
+        room()
+        val desk = id("room", "Clear the desk")
+        val set = call("update_grocery", """{"id":"$desk","dueAt":"tomorrow"}""")
+        assertTrue(bundle(), bundle().contains(Regex("Clear the desk due .*due tomorrow")))
+        call("update_grocery", """{"id":"${id("room", "Take out the trash")}","dueAt":""}""")
+        assertNull(repo.getGrocery(id("room", "Take out the trash"))?.dueAt)
+        assertTrue(tools.undoList(set.getJSONArray("undo").toString()))
+        assertNull(repo.getGrocery(desk)?.dueAt)
+    }
+
+    @Test
+    fun migrationFromFifteenDatesWhatIsAlreadyDone() = runBlocking {
+        room()
+        repo.setListItemDone(id("room", "Clear the desk"), true)
+        db.close()
+        android.database.sqlite.SQLiteDatabase.openDatabase(context.getDatabasePath(dbName).path, null, android.database.sqlite.SQLiteDatabase.OPEN_READWRITE).use {
+            it.execSQL("""CREATE TABLE `old` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `quantity` TEXT, `category` TEXT,
+                `status` TEXT NOT NULL, `reason` TEXT, `recurrenceScore` REAL NOT NULL, `notes` TEXT, `store` TEXT,
+                `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `deviceId` TEXT NOT NULL, `version` INTEGER NOT NULL,
+                `deletedAt` INTEGER, `list` TEXT NOT NULL DEFAULT 'groceries', `position` INTEGER NOT NULL DEFAULT 0, `userEditedAt` INTEGER, PRIMARY KEY(`id`))""")
+            it.execSQL("INSERT INTO old SELECT id,name,quantity,category,status,reason,recurrenceScore,notes,store,createdAt,updatedAt,deviceId,version,deletedAt,list,position,userEditedAt FROM groceries")
+            it.execSQL("DROP TABLE groceries")
+            it.execSQL("ALTER TABLE old RENAME TO groceries")
+            it.version = 15
+        }
+        db = Room.databaseBuilder(context, HerDatabase::class.java, dbName).addMigrations(HerDatabase.MIGRATION_15_16).allowMainThreadQueries().build()
+        repo = HerRepository(db, settings, clock)
+        val rows = items("room")
+        assertEquals(3, rows.size)
+        assertEquals(listOf(null, rows[1].updatedAt, null), rows.map { it.doneAt })
+    }
+
+    @Test
     fun migrationFromFourteenKeepsItemsAndOrdersByAge() = runBlocking {
         db.close()
         context.deleteDatabase(dbName)
@@ -329,9 +417,11 @@ class ChecklistTest {
             it.execSQL("INSERT INTO groceries VALUES ('p1','passport',NULL,NULL,'PURCHASED',NULL,0.0,NULL,NULL,1,1,'dev',1,NULL,'packing')")
             it.version = 14
         }
-        db = Room.databaseBuilder(context, HerDatabase::class.java, dbName).addMigrations(HerDatabase.MIGRATION_14_15).allowMainThreadQueries().build()
+        db = Room.databaseBuilder(context, HerDatabase::class.java, dbName).addMigrations(HerDatabase.MIGRATION_14_15, HerDatabase.MIGRATION_15_16).allowMainThreadQueries().build()
         repo = HerRepository(db, settings, clock)
         assertEquals(listOf("passport", "socks"), repo.observeList("packing").first().map { it.name })
         assertNull(repo.getGrocery("p1")?.userEditedAt)
     }
 }
+
+private const val DAY = 24 * 60 * 60 * 1000L

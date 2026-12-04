@@ -118,7 +118,7 @@ private fun ChecklistRow(item: GroceryItem, style: TextStyle, onToggle: (Grocery
 
 /** A rounded box in her glow that fills and draws its check as [done] goes 0 → 1. */
 @Composable
-private fun CheckBox(done: Float) {
+internal fun CheckBox(done: Float) {
     val colors = Her.colors
     val ink = MaterialTheme.colorScheme.background
     val outline = MaterialTheme.colorScheme.onSurfaceVariant

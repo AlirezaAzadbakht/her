@@ -269,13 +269,13 @@ class ContextBuilder(
             appendSection("Finished lists (show_list to see one, remove_list or clear_purchased_groceries untick=true to reuse)", finished.map { (name, items) -> "$name (${items.size} done)" })
             (lists - finished.keys).entries.sortedBy { it.key != com.her.domain.DEFAULT_LIST }.forEach { (name, items) ->
                 if (name == com.her.domain.DEFAULT_LIST) {
-                    appendSection("Groceries", items.take(20).map { "${it.id} | ${listOfNotNull(it.name, it.quantity, it.reason).joinToString(" ")} [${it.status}]" }, (items.size - 20).coerceAtLeast(0))
+                    appendSection("Groceries", items.take(20).map { "${it.id} | ${listOfNotNull(it.name, it.quantity, it.reason).joinToString(" ")} [${it.status}]${due(it.dueAt, now, zone)}" }, (items.size - 20).coerceAtLeast(0))
                 } else {
                     val ordered = items.sortedWith(compareBy({ it.position }, { it.createdAt }))
                     // When it doesn't all fit, open steps win the room: they are what she acts on.
                     val shown = ordered.sortedBy { it.status.name == "PURCHASED" }.take(SECTION_LINES).toSet()
                     appendSection("List \"$name\" (checklist; grocery tools and add_list_items with list=\"$name\")", ordered.filter { it in shown }.map {
-                        "${it.id} | ${if (it.status.name == "PURCHASED") "[x]" else "[ ]"} ${listOfNotNull(it.name, it.quantity, it.reason).joinToString(" ")}${it.notes?.let { n -> " (note: $n)" }.orEmpty()}"
+                        "${it.id} | ${if (it.status.name == "PURCHASED") "[x]" else "[ ]"} ${listOfNotNull(it.name, it.quantity, it.reason).joinToString(" ")}${it.notes?.let { n -> " (note: $n)" }.orEmpty()}${if (it.status.name == "PURCHASED") "" else due(it.dueAt, now, zone)}"
                     }, items.size - shown.size)
                 }
             }
@@ -322,7 +322,8 @@ class ContextBuilder(
         val events = week(now, zone)
         val nextDay = events.filter { it.startAt in nowMs..(nowMs + DAY_MS) }
         val deadlines = repo.tasks().filter { it.status.name == "OPEN" }.map { it.id to it.dueAt } +
-            repo.commitments().filter { it.status.name == "OPEN" }.map { it.id to it.dueAt }
+            repo.commitments().filter { it.status.name == "OPEN" }.map { it.id to it.dueAt } +
+            repo.groceries().filter { it.status.name == "ACTIVE" }.map { it.id to it.dueAt }
         return buildSet {
             deadlines.forEach { (id, dueAt) ->
                 dueAt?.let { BackgroundRunPolicy.deadlineState(it, now) }?.let { add("due:$id:$dueAt:$it") }
