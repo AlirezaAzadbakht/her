@@ -58,6 +58,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -252,12 +253,14 @@ private fun MainStage(vm: HerViewModel, dest: Dest, onDest: (Dest) -> Unit) {
                 .fillMaxWidth(),
         ) {
             val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+            // Keeps each tab's saved state (a half-typed message, a list draft) while another tab is shown.
+            val tabState = rememberSaveableStateHolder()
             AnimatedContent(
                 targetState = dest,
                 transitionSpec = { tabTransition(rtl) },
                 label = "dest",
             ) { current ->
-                when (current) {
+                tabState.SaveableStateProvider(current.name) { when (current) {
                     Dest.Her -> HerScreen(vm, onOpenSettings = { onDest(Dest.Settings) })
                     // Notes, topics and people can be in either language: lay each out by its own script, like the chat.
                     Dest.Lists -> CompositionLocalProvider(LocalTextStyle provides LocalTextStyle.current.copy(textDirection = TextDirection.Content)) {
@@ -267,7 +270,7 @@ private fun MainStage(vm: HerViewModel, dest: Dest, onDest: (Dest) -> Unit) {
                         SqlNavigatorScreen(vm)
                     }
                     Dest.Settings -> SettingsScreen(vm)
-                }
+                } }
             }
         }
         AnimatedVisibility(
