@@ -362,7 +362,8 @@ class ContextBuilder(
             // Only theirs: a stamp on her own lines would teach her to write one.
             val sent = Instant.ofEpochMilli(msg.createdAt).atZone(zone)
             val stamp = if (msg.role == MessageRole.USER && sent.toLocalDate() != today) "[sent ${sent.format(sentFormat)}] " else ""
-            val content = stamp + withReceipts(msg, if (age < FULL_RECENT) Int.MAX_VALUE else CLIPPED_CHARS)
+            val saved = if (msg.role == MessageRole.USER) savedBefore(recent, recent.lastIndex - age) else ""
+            val content = saved + stamp + body(msg, if (age < FULL_RECENT) Int.MAX_VALUE else CLIPPED_CHARS)
             if (age > 0 && chars + content.length > HISTORY_CHARS) break
             chars += content.length
             kept.addFirst(LlmMessage(role = msg.role.name.lowercase(), content = content))
@@ -370,19 +371,20 @@ class ContextBuilder(
         return kept
     }
 
-    private fun withReceipts(msg: com.her.domain.ChatMessage, clip: Int = Int.MAX_VALUE): String {
-        val full = msg.promptText()
-        val text = if (full.length > clip) full.take(clip) + "…" else full
-        if (msg.role != MessageRole.ASSISTANT) return text
-        val receipts = Receipts.fromMetadata(msg.metadataJson).filter { !it.undone }
-        if (receipts.isEmpty()) return text
-        return buildString {
-            append(text)
-            receipts.forEach { receipt ->
-                append("\n[saved ${receipt.entityType} ${receipt.entityId.take(8)} \"${receipt.label}\"]")
-            }
-        }
+    private fun body(msg: com.her.domain.ChatMessage, clip: Int = Int.MAX_VALUE): String {
+        val full = msg.promptText().let { if (msg.role == MessageRole.ASSISTANT) Receipts.stripLeaked(it) else it }
+        return if (full.length > clip) full.take(clip) + "…" else full
     }
+
+    /**
+     * What she saved in her replies since their previous message, noted at the start of this one. On her own lines
+     * these notes taught her to write them herself, claiming saves she never made.
+     * ponytail: saves in her newest reply, with no message from them after it yet, are left out.
+     */
+    private fun savedBefore(recent: List<com.her.domain.ChatMessage>, index: Int): String =
+        recent.subList(0, index).takeLastWhile { it.role != MessageRole.USER }
+            .flatMap { Receipts.fromMetadata(it.metadataJson).filter { receipt -> !receipt.undone } }
+            .joinToString("") { "[after her last reply: saved ${it.entityType} ${it.entityId.take(8)} \"${it.label}\"]\n" }
 
     /** Today and the next 7 days from every source. Mirroring keeps the live sources' rows fresh in Room. */
     private suspend fun week(now: ZonedDateTime, zone: ZoneId): List<CalendarEvent> {

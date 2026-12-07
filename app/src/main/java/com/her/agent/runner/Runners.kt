@@ -414,7 +414,7 @@ class AgentOrchestrator(
                     "in=${response.usage.inputTokens} cached=${response.usage.cachedInputTokens} out=${response.usage.outputTokens} ms=${response.usage.latencyMs}",
                 )
                 val msg = response.message
-                val roundText = msg.content?.trim().orEmpty().ifBlank { visibleText(round.toString()) }
+                val roundText = Receipts.stripLeaked(msg.content.orEmpty()).ifBlank { visibleText(round.toString()) }
                 val calls = msg.toolCalls.orEmpty()
                 repo.logDebug("llm", "responseChars=${response.rawJson.length} contentChars=${roundText.length} toolCalls=${calls.size}")
                 if (calls.isEmpty()) {
