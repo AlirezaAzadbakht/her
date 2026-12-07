@@ -13,6 +13,7 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 ### Fixed
 - When Her needs calendar or contacts access, she now sends you to the right place: Settings → **What she can use**. Before, she named a card that no longer exists.
 - Ask Her how to send her a photo or a document and she tells you the way that works.
+- A message you've started typing stays in the box when you switch to another tab and back. So does a half-typed list item.
 
 ## [0.3.3] - 2026-12-04
 
