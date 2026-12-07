@@ -74,10 +74,21 @@ class OrchestratorReceiptsTest {
         val receipts = Receipts.fromMetadata(saved.metadataJson)
         assertEquals("private notes are not announced", listOf("added rice to groceries"), receipts.map { it.label })
         assertTrue(receipts.single().undoable)
+        // The note rides on their next message: on her own line she would learn to write it herself.
+        orchestrator(ScriptedLlm()).enqueueUserMessage("Thanks!")
         val bundleMessages = contextBuilder.build().messages
-        val assistant = bundleMessages.last { it.role == "assistant" }
-        assertTrue(assistant.content!!.contains("[saved groceries"))
-        assertTrue(assistant.content.contains("added rice to groceries"))
+        assertTrue(bundleMessages.none { it.role == "assistant" && "saved" in it.content.orEmpty() })
+        val user = bundleMessages.last { it.role == "user" }.content!!
+        assertTrue(user, user.startsWith("[after her last reply: saved groceries"))
+        assertTrue(user.contains("added rice to groceries"))
+    }
+
+    @Test
+    fun aSaveNoteSheWritesHerselfIsDropped() {
+        assertEquals(
+            "خوبه، خرید برای چند نفره؟",
+            Receipts.stripLeaked("خوبه، خرید برای چند نفره؟\n[saved lists خرید ماه \"updated the خرید ماهانه مواد غذایی list\"]"),
+        )
     }
 
     @Test
