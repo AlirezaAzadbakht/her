@@ -39,10 +39,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.her.R
+import com.her.ui.components.ownScriptStyle
 import com.her.domain.GroceryItem
 import com.her.domain.GroceryStatus
 import com.her.ui.theme.Her
@@ -104,9 +104,8 @@ private fun ChecklistRow(item: GroceryItem, style: TextStyle, onToggle: (Grocery
         CheckBox(done)
         Text(
             item.name,
-            style = style.copy(
+            style = ownScriptStyle(style).copy(
                 fontSize = 16.sp,
-                textDirection = TextDirection.Content,
                 textDecoration = if (checked) TextDecoration.LineThrough else null,
             ),
             // Done items stay readable: dimmed, never faded out.
