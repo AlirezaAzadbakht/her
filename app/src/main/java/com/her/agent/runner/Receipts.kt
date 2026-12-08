@@ -25,6 +25,14 @@ object Receipts {
     /** Tools whose list, when named, shows as a checklist under the reply. */
     val SHOWN_LIST_TOOLS = LIST_TOOLS + "show_list" + "get_groceries"
 
+    private val leaked = Regex("""\s*\[(?:(?:after her last reply: )?saved|sent) [^\]\n]*\]""")
+
+    /**
+     * A note she wrote herself, copied from the ones the app adds to history (a save, the date their message was
+     * sent): it is not hers to write, so it never reaches them.
+     */
+    fun stripLeaked(text: String): String = text.replace(leaked, "").trim()
+
     private fun listLabel(name: String) = "updated the ${name.take(40)} list"
 
     /** Null for reads and for private bookkeeping (agent state, queue, understanding, emotional records) that is not meant to be announced. */

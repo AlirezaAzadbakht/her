@@ -48,7 +48,7 @@ object ReadableExport {
             "${d.optString("category").ifBlank { "all" }}: ${d.optDouble("limit")} ${d.optString("currency")}".trim() + " a ${d.optString("period")}"
         })
         repo.groceries().groupBy { it.list }.forEach { (list, items) ->
-            section("List: $list", items.map { "[${it.status}] " + words(it.name, it.quantity, it.notes) })
+            section("List: $list", items.map { "[${it.status}] " + words(it.name, it.quantity, it.notes) + at(it.dueAt) })
         }
         return out.toString()
     }

@@ -43,7 +43,7 @@ class BackupTest {
         val zip = ByteArrayOutputStream()
         HerDatabase.build(context).apply {
             openHelper.writableDatabase.execSQL(
-                "INSERT INTO tasks VALUES ('t1','Buy a keyboard',NULL,'OPEN',NULL,NULL,NULL,1,1,'phone',1,NULL)",
+                "INSERT INTO tasks (id,title,description,status,dueAt,relatedProjectId,relatedGoalId,createdAt,updatedAt,deviceId,version,deletedAt) VALUES ('t1','Buy a keyboard',NULL,'OPEN',NULL,NULL,NULL,1,1,'phone',1,NULL)",
             )
             // Room refuses transactions on the main thread, which is where Robolectric runs tests.
             runBlocking(Dispatchers.IO) { Backup.write(context, this@apply, source.read(), zip) }
@@ -101,7 +101,7 @@ class BackupTest {
             it.execSQL("ALTER TABLE tasks ADD COLUMN googleTaskId TEXT")
             it.execSQL("CREATE TABLE sync_ops (id TEXT NOT NULL PRIMARY KEY)")
             it.execSQL("CREATE TABLE sync_cursors (remoteDeviceId TEXT NOT NULL PRIMARY KEY)")
-            it.execSQL("INSERT INTO tasks VALUES ('t1','Reply to Sara',NULL,'OPEN',NULL,NULL,NULL,1,1,'phone',1,NULL,'g-1')")
+            it.execSQL("INSERT INTO tasks (id,title,description,status,dueAt,relatedProjectId,relatedGoalId,createdAt,updatedAt,deviceId,version,deletedAt,googleTaskId) VALUES ('t1','Reply to Sara',NULL,'OPEN',NULL,NULL,NULL,1,1,'phone',1,NULL,'g-1')")
             it.execSQL("INSERT INTO calendar_events VALUES ('c1','Design review',1,2,NULL,NULL,'google:x','GOOGLE',NULL,1,1,'phone',1,NULL)")
             it.execSQL("INSERT INTO calendar_events VALUES ('c2','Dentist',1,2,NULL,NULL,NULL,'INTERNAL',NULL,1,1,'phone',1,NULL)")
             it.version = 9

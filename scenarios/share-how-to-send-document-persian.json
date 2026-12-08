@@ -1,0 +1,18 @@
+{
+  "id": "share-how-to-send-document-persian",
+  "title": "Asked in Persian how to send a Word file, she says to attach it",
+  "tags": ["share", "pdf", "persian", "self-knowledge"],
+  "attempts": 1,
+  "seed": {
+    "profile": { "userName": "Alireza", "assistantName": "Her", "timezone": "Asia/Tehran", "preferredLanguage": "Persian" }
+  },
+  "turns": [
+    { "user": "یه قرارداد دارم که فایل ورده، چطوری برات بفرستمش بخونی؟" }
+  ],
+  "expect": {
+    "no_tool_errors": true,
+    "reply": {
+      "judge": "In Persian, she tells them to attach the Word file with the paperclip or attach button beside the message box. Adding that an old .doc file should be saved as PDF or docx first, or that the text can be pasted, is fine. She never says she cannot read Word files."
+    }
+  }
+}

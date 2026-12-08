@@ -7,6 +7,7 @@ Text-only Android assistant. Start with [wiki/Home.md](wiki/Home.md) for the pro
 Keep these in step with the code, in the same commit as the change:
 
 - **Every user-visible feature, change, or fix** gets a line under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md), under Added, Changed, or Fixed. Write it for the person using the app, not in code terms. Internal refactors and test-only changes don't need an entry.
+- **Every feature added, changed or removed, and every setting that moves or is renamed,** updates Her's own guide in [AppGuide.kt](app/src/main/java/com/her/agent/tools/AppGuide.kt) (the `get_app_guide` tool), so she can explain the app correctly. If people would ask her about it, add or update a `scenarios/guide-*.json` too.
 - **A major feature** (a new capability someone would notice and talk about) is also listed as a capability:
   - a row in the `## Features` table in [README.md](README.md)
   - a card in the "What she can do" section of [docs/index.html](docs/index.html) and [docs/fa/index.html](docs/fa/index.html), the website

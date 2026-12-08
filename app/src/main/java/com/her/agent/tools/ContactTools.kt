@@ -27,9 +27,9 @@ internal fun ToolRegistry.registerContactTools() {
         "Look up a phone number, email address or birthday in the phone's contacts by name. Read-only. To keep a birthday, call update_person with it.",
         objSchema("name" to str("Name or part of it"), required = listOf("name")),
     ) { a ->
-        if (!settings.read().contactsEnabled) throw ToolValidationException("Contacts access is off. They can turn it on in Settings → Connections → Contacts access.")
+        if (!settings.read().contactsEnabled) throw ToolValidationException("Contacts access is off. They can turn it on in Settings → What she can use → Contacts access.")
         val found = contacts.search(a.requiredString("name").trim())
-            ?: throw ToolValidationException("The contacts permission is not granted. They can allow it in Settings → Connections → Contacts access.")
+            ?: throw ToolValidationException("The contacts permission is not granted. They can allow it in Settings → What she can use → Contacts access.")
         jsonObjectOf(
             "ok" to true,
             "contacts" to JSONArray(found.map { jsonObjectOf("name" to it.name, "phones" to JSONArray(it.phones), "emails" to JSONArray(it.emails), "birthday" to it.birthday) }),
@@ -116,9 +116,9 @@ internal fun ToolRegistry.registerContactTools() {
  */
 private fun ToolRegistry.reachOne(to: String, how: Reach, use: (String) -> JSONObject): JSONObject {
     if (how.literal.matches(to)) return use(to)
-    if (!settings.read().contactsEnabled) throw ToolValidationException("Contacts access is off, so ask for the ${how.noun}, or they can turn it on in Settings → Connections → Contacts access.")
+    if (!settings.read().contactsEnabled) throw ToolValidationException("Contacts access is off, so ask for the ${how.noun}, or they can turn it on in Settings → What she can use → Contacts access.")
     val found = contacts.search(to)
-        ?: throw ToolValidationException("The contacts permission is not granted. Ask for the ${how.noun}, or they can allow it in Settings → Connections → Contacts access.")
+        ?: throw ToolValidationException("The contacts permission is not granted. Ask for the ${how.noun}, or they can allow it in Settings → What she can use → Contacts access.")
     val exact = found.filter { it.name.equals(to, ignoreCase = true) }
     val match = exact.ifEmpty { found }.singleOrNull()
     return when {

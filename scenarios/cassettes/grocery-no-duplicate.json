@@ -6,8 +6,8 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "2a983fd9f3f13180",
-          "summary": "tools=116 [user(We're out of milk again.)]",
+          "fingerprint": "522dbb9d47919de2",
+          "summary": "tools=117 [user(We're out of milk again.)]",
           "response": {
             "role": "assistant",
             "content": "Milk is already on the list.",

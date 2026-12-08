@@ -74,6 +74,7 @@ Core principles:
 | 💸 **Money help** | Notes what you spent and adds it up; keeps limits you set, who owes whom, bills and subscriptions, savings goals and split bills; helps you weigh a purchase and compares this month with last. Never gives investment advice. [How it works](wiki/Money.md) |
 | ✅ **Checklists** | "Help me get my room together" gets a few small steps you tick under her reply. She ticks things off when you say they're done, adds and renames steps, breaks a step that feels too big into smaller ones, moves one to the front, and clears or resets a list you are done with. Her changes can be undone |
 | 🛒 **Groceries & lists** | Maintains a shopping list from casual mentions, and any other list you name: packing, books to read, gift ideas. Ask what to buy and you can tick it off in the store |
+| 📝 **Lists tab** | Your tasks, groceries and every list in one place, like a to-do app: add, tick, edit, set due dates and see when things were done. Can be hidden in Settings |
 | 📇 **Contacts** | Looks up a phone number, email or birthday from the phone's contacts. Opens a text or an email to someone, the dialer to call them, the new-contact screen filled in from a business card, or the share sheet for WhatsApp or Telegram. You press send, call or save |
 | 📅 **Calendar** | Creates and reads events in the phone calendar |
 | 📍 **Place reminders** | "Remind me when I get home": say "this is home" once while you're there, and the reminder rings on arrival. Uses the phone's own location (no Google Play Services), and nothing runs while location is off |
@@ -88,7 +89,8 @@ Core principles:
 | 📴 **Offline queue** | Messages sent without a connection are processed in one batch later |
 | 🏠 **Home-screen widgets** | Her latest message with a **Write** button to send her a note without opening the app, and a separate widget for how she feels; both resize from one row or one square up |
 | 💾 **Backup** | Save or share one zip of everything she knows and your settings, then import it on a new phone; API keys stay out |
-| 🖼️ **Share an image or PDF** | Share a screenshot or PDF (a ticket, receipt, poster or contract) and she reads the text in it, up to the first 10 pages of a PDF. Share a photo of your day and she sees what's in it too, so she can react to it. Only the words are kept, never the file. Needs a model that can read images |
+| 🖼️ **Attach photos and files** | Tap the paperclip and pick up to 5 photos, PDFs, text or Word files, or share one from another app. She reads the text in them (a ticket, receipt, poster or contract), up to the first 10 pages of a PDF. Share a photo of your day and she sees what's in it too, so she can react to it. Only the words are kept, never the file. Images and PDFs need a model that can read images |
+| 🧭 **Knows her own app** | Ask "what can you do?", "how do I move you to a new phone?" or "why don't you text me first?" and she answers with the real steps, the labels on your screen and which settings are on |
 | 🔎 **Web search** | Optional, when she needs current information, or to read a link you send her |
 | 🗄️ **Memory SQL navigator** | Inspect exactly what she has stored |
 | 🔑 **Her Cloud** | No API key? Buy credit on [Her Cloud](https://cloud.her-project.ir/), then paste or scan the settings it gives you, on the first screen or in Settings |

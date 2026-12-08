@@ -57,6 +57,7 @@ open class ToolRegistry(
     internal val sql: com.her.data.db.SqlBrowser? = null,
     internal val location: com.her.reminders.CurrentLocation = com.her.reminders.CurrentLocation.NONE,
     internal val weather: com.her.data.remote.WeatherClient = com.her.data.remote.WeatherClient(),
+    internal val appGuide: () -> String = { "" },
 ) {
     private val handlers = linkedMapOf<String, Pair<ToolSpec, ToolHandler>>()
     internal val systemCalendar = SystemCalendar(repo, calendar, settings)
@@ -241,6 +242,7 @@ open class ToolRegistry(
         registerGameTools()
         registerEnergyTools()
         registerHealthTools()
+        registerAppGuideTools()
     }
 
     /** Reverses a record created during a turn, for the undo on a write receipt. False when there is nothing to undo. */
@@ -333,6 +335,7 @@ open class ToolRegistry(
                             notes = if (before.has("notes")) before.getString("notes") else null,
                             quantity = if (before.has("quantity")) before.getString("quantity") else null,
                             list = before.getString("list"),
+                            dueAt = if (before.has("dueAt")) before.getLong("dueAt") else null,
                             deletedAt = if (before.has("deletedAt")) before.getLong("deletedAt") else null,
                             updatedAt = now,
                             version = item.version + 1,
@@ -394,7 +397,7 @@ open class ToolRegistry(
 /** Offered only when Settings → Web search is on. */
 internal val WEB_TOOLS = setOf("web_search", "fetch_url")
 
-internal val AUTONOMOUS_BLOCKED_TOOLS = setOf("forget_memory", "delete_calendar_event", "update_user_profile", "ask_wondering", COMPOSE_TOOL, SHARE_TOOL, CALL_TOOL, EMAIL_TOOL, SAVE_CONTACT_TOOL, "save_place", "hangman")
+internal val AUTONOMOUS_BLOCKED_TOOLS = setOf("forget_memory", "delete_calendar_event", "update_user_profile", "ask_wondering", COMPOSE_TOOL, SHARE_TOOL, CALL_TOOL, EMAIL_TOOL, SAVE_CONTACT_TOOL, "save_place", "hangman", APP_GUIDE_TOOL)
 
 /**
  * The person's own records. Only they change these, in chat: a background run that "tidies" a task or a

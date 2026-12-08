@@ -120,6 +120,7 @@ data class AppSettings(
     val lowDemandUntil: Long = 0L,
     /** When the morning note last mentioned a drop in their energy; once a week at most. */
     val energyDropNotedAt: Long = 0L,
+    val listsTabEnabled: Boolean = true,
 )
 
 const val DEFAULT_EMBEDDING_MODEL = "text-embedding-3-small"
@@ -174,6 +175,7 @@ class AppSettingsStore(context: Context, prefsName: String = "her_app_settings")
             appLock = prefs.getBoolean(KEY_APP_LOCK, false),
             lowDemandUntil = prefs.getLong(KEY_LOW_DEMAND, 0L),
             energyDropNotedAt = prefs.getLong(KEY_ENERGY_NOTED, 0L),
+            listsTabEnabled = prefs.getBoolean(KEY_LISTS_TAB, true),
         )
     }
 
@@ -198,6 +200,7 @@ class AppSettingsStore(context: Context, prefsName: String = "her_app_settings")
             putString(KEY_NOTIF, next.lastNotificationKey)
             putLong(KEY_NOTIF_AT, next.lastNotificationAt)
             putBoolean(KEY_MEMORY_TAB, next.memoryTabEnabled)
+            putBoolean(KEY_LISTS_TAB, next.listsTabEnabled)
             putBoolean(KEY_PERM_ASKED, next.runtimePermissionsAsked)
             putBoolean(KEY_HOURLY_QUIET, next.hourlyDuringQuietHours)
             putBoolean(KEY_RECEIPTS, next.showReceipts)
@@ -253,6 +256,7 @@ class AppSettingsStore(context: Context, prefsName: String = "her_app_settings")
         private const val KEY_NOTIF = "last_notif_key"
         private const val KEY_NOTIF_AT = "last_notif_at"
         private const val KEY_MEMORY_TAB = "memory_tab_enabled"
+        private const val KEY_LISTS_TAB = "lists_tab_enabled"
         private const val KEY_PERM_ASKED = "runtime_permissions_asked"
         private const val KEY_HOURLY_QUIET = "hourly_during_quiet_hours"
         private const val KEY_RECEIPTS = "show_receipts"

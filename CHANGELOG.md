@@ -4,6 +4,20 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-12-08
+
+### Added
+- A **Lists** tab. See your tasks, groceries and every list Her keeps, like a to-do app: add items, start new lists, tick things off, edit, reorder, rename or delete. Set a due date on anything, and see the day each thing was done. Her knows what you change there, and you can give list items a due date in chat too ("socks by Friday"). Don't want the tab? Turn it off in Settings → Advanced → Experimental.
+- Attach files right in the chat. Tap the paperclip beside the message box and pick up to 5 things: photos, PDFs, text files and, new, Word (.docx) files. Send them with a message or on their own. Text and Word files work with any model. Things you share from other apps now add up too, instead of replacing each other.
+- Ask Her how to use her: "what can you do?", "how do I move you to a new phone?", "can I lock you?", "why don't you text me first?". She knows the app's screens and which settings are on, and tells you where to tap. If you type out a receipt by hand, she may mention that you can share a photo of it instead.
+- See which version of Her you have at the bottom of **Settings**, or just ask her.
+
+### Fixed
+- When Her needs calendar or contacts access, she now sends you to the right place: Settings → **What she can use**. Before, she named a card that no longer exists.
+- Ask Her how to send her a photo or a document and she tells you the way that works.
+- A message you've started typing stays in the box when you switch to another tab and back. So does a half-typed list item.
+- Her no longer writes notes like `[saved lists … "updated the … list"]` or `[sent Tue Dec 8, 8:00 AM]` into her replies and morning brief.
+
 ## [0.3.3] - 2026-12-04
 
 ### Added
@@ -369,7 +383,8 @@ The first product cut. The release APK job did not finish because CI tests faile
 - A Memory page for lasting facts.
 - Signed APKs publish from version tags.
 
-[Unreleased]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.3...HEAD
+[Unreleased]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.4...HEAD
+[0.3.4]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.0...v0.3.1

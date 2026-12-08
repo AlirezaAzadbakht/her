@@ -2,11 +2,17 @@
 
 `HerApp` moves between four stages with a fade-through: **Loading**, **Names**, **Setup**, and **Main**. On API 31+ the leaving stage also softly blurs. Her presence orb is a shared element (`Modifier.sharedPresence()`), so it glides from one stage's slot to the next instead of cutting.
 
-In Main, a floating glass nav picks the destination (not Navigation Compose routes): `Her`, optionally `Memory`, and `Settings`.
+In Main, a floating glass nav picks the destination (not Navigation Compose routes): `Her`, optionally `Lists` and `Memory`, and `Settings`.
 - A glow indicator slides between the labels.
 - Each tab change gives a light haptic tick.
 - Tabs slide in from the side they sit on.
 - The nav tucks away while the keyboard is up.
+
+The Lists tab (`ui/lists/ListsScreen.kt`) is a to-do app over the `tasks` and `groceries` tables: tasks, groceries and each named list.
+- A change is saved at once and sends no message; her next turn reads it from context. `userEditedAt` keeps a reply already being written from overwriting a list item.
+- A list exists while it has items, so a new one asks for its first item.
+- Dates read in Jalali when the app is in Persian. The date picker's month grid is Gregorian.
+- It defaults on (`listsTabEnabled`), and can be hidden under Settings → Advanced → Experimental.
 
 The Memory tab shows what she knows (counts, topics, people), what she has recently learnt, how she feels, and, under Advanced, a read-only SQL navigator. It is experimental, defaults on (`memoryTabEnabled`), and can be hidden under Settings → Advanced → Experimental.
 
@@ -94,7 +100,8 @@ Optional later, in Settings: Calendar access and Contacts access (each requests 
   - A failed save leaves the box as it was and shows the notice card; **Try again** saves it again.
   - Her changes to a list undo from the receipt line.
 - The composer is a glass pill that warms when focused.
-  - The send button springs in once there is text.
+  - The paperclip opens the system file picker (`OpenMultipleDocuments`, `ATTACH_TYPES`); see the share flow below.
+  - The send button springs in once there is text or an attachment, and waits while files are being read.
   - On send, the text floats up and fades, and a confirm haptic plays.
   - The composer always enqueues; send is never blocked by an in-flight turn.
 - **Offline:** messages are stored as `PENDING`, and a status chip reads `offline · N waiting` beside a `weaving` orb. When the network returns, `processOutbox()` sends the whole batch as **one** turn.
@@ -109,7 +116,7 @@ Assistant replies are markdown (`**bold**`, lists, headings). Parsing and Compos
 - `app/src/main/java/com/her/ui/markdown/MarkdownModel.kt`
 - `app/src/main/java/com/her/ui/markdown/ConversationMarkdown.kt`
 
-Share (`ACTION_SEND` text/plain) lands in the same conversation via `HerViewModel.consumeShare()`. A shared image (`image/*`) goes through `consumeSharedImage()`: `ImageReader` sends it once to the chat model to write out its text and describe what it shows, since a photo is often a moment to react to rather than a document, and that text becomes the share. PDF pages pass `photo = false` and are read for text only. The image itself is never stored. A shared PDF (`application/pdf`) goes through `consumeSharedPdf()`: `PdfPages` renders its pages one at a time with the framework `PdfRenderer` onto white, and `readPages` sends each to `ImageReader` in turn, so scans read too. It reads the first `READ_PDF_PAGES` (10), one model call per page, joins them as `Page k:` blocks and notes any pages left out. The status chip says which page she is on (`HerViewModel.reading`). A PDF that won't open, has a password, or has no pages shows `pdf_unreadable`. The shared text rides in the next user message's `metadataJson.shared`, and `ChatMessage.promptText()` adds it to what the model reads.
+Share (`ACTION_SEND` text/plain) lands in the same conversation via `HerViewModel.consumeShare()`. Files, from the composer's paperclip or the share sheet, go through `HerViewModel.attach()`, one at a time, and collect in `pendingShare` up to `MAX_SHARED` (5). Text and `.docx` files are read on the phone (`DocumentText.kt`, cut at 30,000 characters). For an image, `ImageReader` sends it once to the chat model to write out its text and describe what it shows, since a photo is often a moment to react to rather than a document, and that text becomes the share. PDF pages pass `photo = false` and are read for text only. The image itself is never stored. For a PDF, `PdfPages` renders its pages one at a time with the framework `PdfRenderer` onto white, and `readPages` sends each to `ImageReader` in turn, so scans read too. It reads the first `READ_PDF_PAGES` (10), one model call per page, joins them as `Page k:` blocks and notes any pages left out. The status chip says which page she is on (`HerViewModel.reading`). A PDF that won't open, has a password, or has no pages shows `pdf_unreadable`. Tapping the chip while she reads stops it; afterwards it removes everything attached. The text (`sharedText()`, with a heading per item when there are several) rides in the next user message's `metadataJson.shared`, and `ChatMessage.promptText()` adds it to what the model reads.
 
 ## Memory
 

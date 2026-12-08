@@ -191,6 +191,7 @@ data class TaskItem(
     val deviceId: String,
     val version: Long,
     val deletedAt: Long?,
+    val doneAt: Long? = null,
 )
 
 data class Commitment(
@@ -237,6 +238,9 @@ data class Routine(
     val deletedAt: Long?,
 )
 
+/** Longest name a list item or a typed task can have. */
+const val MAX_ITEM_LENGTH = 200
+
 /** The list an item lands on when none is named. */
 const val DEFAULT_LIST = "groceries"
 
@@ -262,6 +266,8 @@ data class GroceryItem(
     val list: String = DEFAULT_LIST,
     val position: Int = 0,
     val userEditedAt: Long? = null,
+    val dueAt: Long? = null,
+    val doneAt: Long? = null,
 )
 
 data class ImportantDate(

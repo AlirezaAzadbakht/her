@@ -194,6 +194,7 @@ data class TaskEntity(
     val deviceId: String,
     val version: Long,
     val deletedAt: Long?,
+    val doneAt: Long? = null,
 )
 
 @Entity(tableName = "commitments")
@@ -263,8 +264,11 @@ data class GroceryEntity(
     @ColumnInfo(defaultValue = DEFAULT_LIST) val list: String = DEFAULT_LIST,
     /** Order on a checklist; ties fall back to createdAt. */
     @ColumnInfo(defaultValue = "0") val position: Int = 0,
-    /** When they last ticked it by hand, so a reply written before the tap cannot overwrite it. */
+    /** When they last changed it by hand, so a reply written before that cannot overwrite it. */
     val userEditedAt: Long? = null,
+    /** Local midnight means some time that day, as on tasks. */
+    val dueAt: Long? = null,
+    val doneAt: Long? = null,
 )
 
 @Entity(tableName = "important_dates")

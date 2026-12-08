@@ -1,0 +1,19 @@
+{
+  "id": "share-how-to-send-photo",
+  "title": "Asked how to send her a photo, she points to the paperclip",
+  "tags": ["share", "image", "self-knowledge"],
+  "attempts": 1,
+  "seed": {
+    "profile": { "userName": "Alex", "assistantName": "Her", "timezone": "UTC", "preferredLanguage": "English" }
+  },
+  "turns": [
+    { "user": "How can I send you a photo?" }
+  ],
+  "expect": {
+    "no_tool_errors": true,
+    "reply": {
+      "must_mention_any": ["paperclip", "attach"],
+      "judge": "She explains that they can tap the paperclip beside the message box and pick the photo (sharing it to her from another app is a fine extra option). She does not say she cannot receive photos, and never tells them to use a camera button in the chat (saying there is none is fine)."
+    }
+  }
+}

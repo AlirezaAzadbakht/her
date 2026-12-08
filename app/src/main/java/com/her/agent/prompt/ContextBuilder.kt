@@ -144,7 +144,7 @@ class ContextBuilder(
             appendLine()
             com.her.data.db.personaLines(repo.persona()).forEach { appendLine(it) }
             appendLine("Web search: ${if (settings.read().webSearchEnabled) "on" else "off"}")
-            appendLine("Phone contacts: ${if (settings.read().contactsEnabled) "on" else "off. Asked for a number or birthday you lack, say contacts access is off and they can turn it on in Settings → Connections → Contacts access"}")
+            appendLine("Phone contacts: ${if (settings.read().contactsEnabled) "on" else "off. Asked for a number or birthday you lack, say contacts access is off and they can turn it on in Settings → What she can use → Contacts access"}")
             appendSection("People", people.map { "${it.id} | ${it.name} (${it.relationship ?: "?"}) bday=${it.birthday ?: "-"} ${it.importantNotes ?: ""}${it.preferences?.let { p -> " likes: $p" }.orEmpty()}" }, hidden["People"] ?: 0)
             appendSection("Projects", projects.map { "${it.id} | ${it.name}: ${it.summary ?: it.description ?: it.status}" }, hidden["Projects"] ?: 0)
             appendSection("Goals", goals.map { "${it.id} | ${it.title} [${it.status}] by ${it.targetDate ?: "unspecified"} — ${it.progressSummary ?: ""}" }, hidden["Goals"] ?: 0)
@@ -269,13 +269,13 @@ class ContextBuilder(
             appendSection("Finished lists (show_list to see one, remove_list or clear_purchased_groceries untick=true to reuse)", finished.map { (name, items) -> "$name (${items.size} done)" })
             (lists - finished.keys).entries.sortedBy { it.key != com.her.domain.DEFAULT_LIST }.forEach { (name, items) ->
                 if (name == com.her.domain.DEFAULT_LIST) {
-                    appendSection("Groceries", items.take(20).map { "${it.id} | ${listOfNotNull(it.name, it.quantity, it.reason).joinToString(" ")} [${it.status}]" }, (items.size - 20).coerceAtLeast(0))
+                    appendSection("Groceries", items.take(20).map { "${it.id} | ${listOfNotNull(it.name, it.quantity, it.reason).joinToString(" ")} [${it.status}]${due(it.dueAt, now, zone)}" }, (items.size - 20).coerceAtLeast(0))
                 } else {
                     val ordered = items.sortedWith(compareBy({ it.position }, { it.createdAt }))
                     // When it doesn't all fit, open steps win the room: they are what she acts on.
                     val shown = ordered.sortedBy { it.status.name == "PURCHASED" }.take(SECTION_LINES).toSet()
                     appendSection("List \"$name\" (checklist; grocery tools and add_list_items with list=\"$name\")", ordered.filter { it in shown }.map {
-                        "${it.id} | ${if (it.status.name == "PURCHASED") "[x]" else "[ ]"} ${listOfNotNull(it.name, it.quantity, it.reason).joinToString(" ")}${it.notes?.let { n -> " (note: $n)" }.orEmpty()}"
+                        "${it.id} | ${if (it.status.name == "PURCHASED") "[x]" else "[ ]"} ${listOfNotNull(it.name, it.quantity, it.reason).joinToString(" ")}${it.notes?.let { n -> " (note: $n)" }.orEmpty()}${if (it.status.name == "PURCHASED") "" else due(it.dueAt, now, zone)}"
                     }, items.size - shown.size)
                 }
             }
@@ -322,7 +322,8 @@ class ContextBuilder(
         val events = week(now, zone)
         val nextDay = events.filter { it.startAt in nowMs..(nowMs + DAY_MS) }
         val deadlines = repo.tasks().filter { it.status.name == "OPEN" }.map { it.id to it.dueAt } +
-            repo.commitments().filter { it.status.name == "OPEN" }.map { it.id to it.dueAt }
+            repo.commitments().filter { it.status.name == "OPEN" }.map { it.id to it.dueAt } +
+            repo.groceries().filter { it.status.name == "ACTIVE" }.map { it.id to it.dueAt }
         return buildSet {
             deadlines.forEach { (id, dueAt) ->
                 dueAt?.let { BackgroundRunPolicy.deadlineState(it, now) }?.let { add("due:$id:$dueAt:$it") }
@@ -361,7 +362,8 @@ class ContextBuilder(
             // Only theirs: a stamp on her own lines would teach her to write one.
             val sent = Instant.ofEpochMilli(msg.createdAt).atZone(zone)
             val stamp = if (msg.role == MessageRole.USER && sent.toLocalDate() != today) "[sent ${sent.format(sentFormat)}] " else ""
-            val content = stamp + withReceipts(msg, if (age < FULL_RECENT) Int.MAX_VALUE else CLIPPED_CHARS)
+            val saved = if (msg.role == MessageRole.USER) savedBefore(recent, recent.lastIndex - age) else ""
+            val content = saved + stamp + body(msg, if (age < FULL_RECENT) Int.MAX_VALUE else CLIPPED_CHARS)
             if (age > 0 && chars + content.length > HISTORY_CHARS) break
             chars += content.length
             kept.addFirst(LlmMessage(role = msg.role.name.lowercase(), content = content))
@@ -369,19 +371,20 @@ class ContextBuilder(
         return kept
     }
 
-    private fun withReceipts(msg: com.her.domain.ChatMessage, clip: Int = Int.MAX_VALUE): String {
-        val full = msg.promptText()
-        val text = if (full.length > clip) full.take(clip) + "…" else full
-        if (msg.role != MessageRole.ASSISTANT) return text
-        val receipts = Receipts.fromMetadata(msg.metadataJson).filter { !it.undone }
-        if (receipts.isEmpty()) return text
-        return buildString {
-            append(text)
-            receipts.forEach { receipt ->
-                append("\n[saved ${receipt.entityType} ${receipt.entityId.take(8)} \"${receipt.label}\"]")
-            }
-        }
+    private fun body(msg: com.her.domain.ChatMessage, clip: Int = Int.MAX_VALUE): String {
+        val full = msg.promptText().let { if (msg.role == MessageRole.ASSISTANT) Receipts.stripLeaked(it) else it }
+        return if (full.length > clip) full.take(clip) + "…" else full
     }
+
+    /**
+     * What she saved in her replies since their previous message, noted at the start of this one. On her own lines
+     * these notes taught her to write them herself, claiming saves she never made.
+     * ponytail: saves in her newest reply, with no message from them after it yet, are left out.
+     */
+    private fun savedBefore(recent: List<com.her.domain.ChatMessage>, index: Int): String =
+        recent.subList(0, index).takeLastWhile { it.role != MessageRole.USER }
+            .flatMap { Receipts.fromMetadata(it.metadataJson).filter { receipt -> !receipt.undone } }
+            .joinToString("") { "[after her last reply: saved ${it.entityType} ${it.entityId.take(8)} \"${it.label}\"]\n" }
 
     /** Today and the next 7 days from every source. Mirroring keeps the live sources' rows fresh in Room. */
     private suspend fun week(now: ZonedDateTime, zone: ZoneId): List<CalendarEvent> {

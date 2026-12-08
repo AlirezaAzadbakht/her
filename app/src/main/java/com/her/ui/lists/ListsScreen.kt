@@ -1,0 +1,518 @@
+package com.her.ui.lists
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.her.R
+import com.her.agent.prompt.Identity
+import com.her.core.JalaliDate
+import com.her.core.nowMillis
+import com.her.data.repository.HerRepository
+import com.her.domain.DEFAULT_LIST
+import com.her.domain.GroceryItem
+import com.her.domain.GroceryStatus
+import com.her.domain.MAX_ITEM_LENGTH
+import com.her.domain.TaskItem
+import com.her.domain.TaskStatus
+import com.her.domain.listName
+import com.her.ui.HerViewModel
+import com.her.ui.components.HerTextField
+import com.her.ui.her.CheckBox
+import com.her.ui.theme.Her
+import com.her.ui.theme.rememberHerHaptics
+import com.her.work.BackgroundRunPolicy
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlinx.coroutines.launch
+
+/** Her tasks sit beside the named lists; no list can have a blank name. */
+private const val TASKS = ""
+
+/** A row on the tab: an item on a named list, or a task when [list] is [TASKS]. */
+private data class Todo(
+    val id: String,
+    val list: String,
+    val name: String,
+    val quantity: String?,
+    val note: String?,
+    val done: Boolean,
+    val dueAt: Long?,
+    val doneAt: Long?,
+)
+
+private fun GroceryItem.todo() = Todo(id, list, name, quantity, notes, status == GroceryStatus.PURCHASED, dueAt, doneAt)
+private fun TaskItem.todo() = Todo(id, TASKS, title, null, description, status == TaskStatus.DONE, dueAt, doneAt)
+
+private suspend fun HerRepository.add(list: String, name: String) = if (list == TASKS) addTask(name) else addListItem(list, name)
+
+private suspend fun HerRepository.save(todo: Todo) = if (todo.list == TASKS) {
+    editTask(todo.id) { it.copy(title = todo.name, description = todo.note, dueAt = todo.dueAt) }
+} else {
+    editListItem(todo.id) { it.copy(name = todo.name, quantity = todo.quantity, notes = todo.note, dueAt = todo.dueAt, list = todo.list) }
+}
+
+private suspend fun HerRepository.tick(todo: Todo, done: Boolean) =
+    if (todo.list == TASKS) editTask(todo.id) { it.copy(status = if (done) TaskStatus.DONE else TaskStatus.OPEN) }
+    else setListItemDone(todo.id, done)
+
+private suspend fun HerRepository.delete(todo: Todo) =
+    if (todo.list == TASKS) editTask(todo.id) { it.copy(status = TaskStatus.DROPPED) }
+    else editListItem(todo.id) { it.copy(status = GroceryStatus.DROPPED) }
+
+/** Every list she keeps, as a to-do app: what changes here is what she reads on her next turn. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ListsScreen(vm: HerViewModel) {
+    val scope = rememberCoroutineScope()
+    val scheme = MaterialTheme.colorScheme
+    val items by vm.listItems.collectAsState()
+    val tasks by vm.tasks.collectAsState()
+    val profile by vm.profile.collectAsState()
+    val zone = remember(profile?.timezone) { runCatching { ZoneId.of(profile?.timezone) }.getOrDefault(ZoneId.systemDefault()) }
+    var selected by rememberSaveable { mutableStateOf(TASKS) }
+    var draft by rememberSaveable { mutableStateOf("") }
+    var editingId by rememberSaveable { mutableStateOf<String?>(null) }
+    var creating by rememberSaveable { mutableStateOf(false) }
+    var error by remember { mutableStateOf<Int?>(null) }
+
+    /** [onFail] puts back what they typed. */
+    fun edit(onFail: () -> Unit = {}, block: suspend HerRepository.() -> Unit) {
+        scope.launch {
+            val saved = vm.editLists(block)
+            error = if (saved) null else R.string.lists_save_failed
+            if (!saved) onFail()
+        }
+    }
+
+    val loadedItems = items ?: return
+    val loadedTasks = tasks ?: return
+    val lists = listOf(TASKS, DEFAULT_LIST) + (loadedItems.map { it.list }.distinct() - DEFAULT_LIST).sorted()
+    // A list lives as long as its items do.
+    val list = selected.takeIf { it in lists } ?: TASKS
+    val todos = if (list == TASKS) loadedTasks.map { it.todo() } else loadedItems.filter { it.list == list }.map { it.todo() }
+    val (done, open) = todos.partition { it.done }
+
+    fun addDraft() {
+        val text = draft.trim()
+        if (text.isEmpty()) return
+        draft = ""
+        edit(onFail = { if (draft.isEmpty()) draft = text }) { add(list, text) }
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 22.dp, vertical = 16.dp),
+    ) {
+        item(key = "lists") {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(bottom = 20.dp),
+            ) {
+                lists.forEach { name -> Chip(label(name), name == list) { selected = name } }
+                Chip(stringResource(R.string.new_list), null) { creating = true }
+            }
+        }
+        item(key = "add") {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                HerTextField(
+                    stringResource(if (list == TASKS) R.string.add_task else R.string.add_item),
+                    draft,
+                    keyboard = KeyboardType.Text,
+                    modifier = Modifier.weight(1f),
+                    // A lambda, not ::addDraft: references to it compare equal, so the field would keep adding to the list chosen before.
+                    onDone = { addDraft() },
+                ) { draft = it }
+                TextButton(onClick = { addDraft() }, enabled = draft.isNotBlank()) { Text(stringResource(R.string.add)) }
+                if (list != TASKS) ListMenu(list, lists, todos, onRenamed = { selected = it }, edit = { edit(block = it) })
+            }
+        }
+        error?.let {
+            item(key = "error") {
+                Text(
+                    stringResource(it), color = scheme.error, fontSize = 13.sp,
+                    modifier = Modifier.padding(bottom = 12.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+        }
+        if (todos.isEmpty()) {
+            item(key = "empty") { Text(stringResource(R.string.list_empty), color = scheme.onSurfaceVariant, fontSize = 14.sp) }
+        }
+        items(open, key = { it.id }) { todo ->
+            TodoRow(todo, zone, Modifier.animateItem(), onToggle = { edit { tick(todo, it) } }) { editingId = todo.id }
+        }
+        if (done.isNotEmpty()) {
+            item(key = "done") {
+                Text(
+                    stringResource(R.string.done_count, done.size),
+                    color = scheme.onSurfaceVariant,
+                    fontSize = 13.sp,
+                    modifier = Modifier.padding(start = 6.dp, top = 20.dp, bottom = 4.dp).semantics { heading() },
+                )
+            }
+            items(done.sortedByDescending { it.doneAt }, key = { it.id }) { todo ->
+                TodoRow(todo, zone, Modifier.animateItem(), onToggle = { edit { tick(todo, it) } }) { editingId = todo.id }
+            }
+        }
+    }
+
+    todos.firstOrNull { it.id == editingId }?.let { todo ->
+        EditSheet(
+            todo, lists - TASKS, zone, open.indexOfFirst { it.id == todo.id }, open.size,
+            onMove = { by -> edit { moveListItem(todo.id, by) } },
+            onDelete = { editingId = null; edit { delete(todo) } },
+            onSave = { editingId = null; edit { save(it) } },
+            onDismiss = { editingId = null },
+        )
+    }
+    if (creating) {
+        NewListDialog(onDismiss = { creating = false }) { name, first ->
+            creating = false
+            edit {
+                add(name, first)
+                selected = name
+            }
+        }
+    }
+}
+
+@Composable
+private fun label(list: String): String = when (list) {
+    TASKS -> stringResource(R.string.list_tasks)
+    DEFAULT_LIST -> stringResource(R.string.list_groceries)
+    Identity.WATCH_LIST -> stringResource(R.string.list_watch)
+    else -> list.replaceFirstChar { it.uppercase() }
+}
+
+/** [selected] is null for a chip that does something rather than picking a list. */
+@Composable
+private fun Chip(text: String, selected: Boolean?, onClick: () -> Unit) {
+    val colors = Her.colors
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        Modifier
+            .heightIn(min = 48.dp)
+            .clip(CircleShape)
+            .then(if (selected == null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier.selectable(selected, role = Role.Tab, onClick = onClick))
+            .background(if (selected == true) colors.glowCoral.copy(alpha = 0.22f) else colors.glassFill)
+            .border(1.dp, colors.glassStroke, CircleShape)
+            .padding(horizontal = 16.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, color = if (selected == false) scheme.onBackground else scheme.primary, fontSize = 14.sp, maxLines = 1)
+    }
+}
+
+@Composable
+private fun TodoRow(todo: Todo, zone: ZoneId, modifier: Modifier, onToggle: (Boolean) -> Unit, onEdit: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val haptics = rememberHerHaptics()
+    val fill by animateFloatAsState(if (todo.done) 1f else 0f, label = "check")
+    val shape = RoundedCornerShape(14.dp)
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier
+                .size(48.dp)
+                .clip(shape)
+                .toggleable(todo.done, role = Role.Checkbox) {
+                    haptics.toggle(it)
+                    onToggle(it)
+                }
+                .semantics { contentDescription = todo.name },
+            contentAlignment = Alignment.Center,
+        ) { CheckBox(fill) }
+        Column(
+            Modifier
+                .weight(1f)
+                .heightIn(min = 48.dp)
+                .clip(shape)
+                .clickable(onClickLabel = stringResource(R.string.edit_item), onClick = onEdit)
+                .padding(horizontal = 8.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(
+                todo.name,
+                color = if (todo.done) scheme.onSurfaceVariant else scheme.onBackground,
+                fontSize = 16.sp,
+                textDecoration = if (todo.done) TextDecoration.LineThrough else null,
+            )
+            listOfNotNull(todo.quantity, todo.note).filter { it.isNotBlank() }.forEach {
+                Text(it, color = scheme.onSurfaceVariant, fontSize = 13.sp)
+            }
+            val date = if (todo.done) todo.doneAt else todo.dueAt
+            if (date != null) {
+                val overdue = !todo.done && BackgroundRunPolicy.deadlineState(date, Instant.ofEpochMilli(nowMillis()).atZone(zone)) == "overdue"
+                val text = if (todo.done) R.string.done_on else if (overdue) R.string.overdue_on else R.string.due_on
+                // The minute it was ticked is noise; a due time is not.
+                Text(
+                    stringResource(text, dateLabel(date, zone, withTime = !todo.done)),
+                    color = if (overdue) scheme.error else scheme.onSurfaceVariant,
+                    fontSize = 13.sp,
+                )
+            }
+        }
+    }
+}
+
+/** "Today", "Tomorrow", or the day in the calendar of the app's language. */
+@Composable
+private fun dateLabel(millis: Long, zone: ZoneId, withTime: Boolean = true): String {
+    val at = Instant.ofEpochMilli(millis).atZone(zone)
+    val date = at.toLocalDate()
+    val today = LocalDate.now(zone)
+    val locale = LocalConfiguration.current.locales[0]
+    val day = when {
+        date == today -> stringResource(R.string.today)
+        date == today.plusDays(1) -> stringResource(R.string.tomorrow)
+        else -> longDate(date, locale, withYear = date.year != today.year)
+    }
+    return if (withTime && !BackgroundRunPolicy.isDateOnly(at)) "$day ${at.format(DateTimeFormatter.ofPattern("HH:mm"))}" else day
+}
+
+private fun longDate(date: LocalDate, locale: Locale, withYear: Boolean): String =
+    if (locale.language == "fa") JalaliDate.persianLong(date, withYear).map { if (it in '0'..'9') '۰' + (it - '0') else it }.joinToString("")
+    else date.format(DateTimeFormatter.ofPattern(if (withYear) "EEE, MMM d, yyyy" else "EEE, MMM d", locale))
+
+@Composable
+private fun ListMenu(
+    list: String,
+    lists: List<String>,
+    todos: List<Todo>,
+    onRenamed: (String) -> Unit,
+    edit: (suspend HerRepository.() -> Unit) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    var renaming by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
+    if (todos.isEmpty()) return
+    Box {
+        val description = stringResource(R.string.list_options)
+        TextButton(onClick = { open = true }, Modifier.semantics { contentDescription = description }) { Text("⋮", fontSize = 20.sp) }
+        DropdownMenu(open, onDismissRequest = { open = false }) {
+            @Composable
+            fun entry(text: Int, onClick: () -> Unit) = DropdownMenuItem(
+                text = { Text(stringResource(text)) },
+                onClick = {
+                    open = false
+                    onClick()
+                },
+            )
+            if (todos.any { !it.done }) entry(R.string.tick_all) { edit { editList(list) { it.copy(status = GroceryStatus.PURCHASED) } } }
+            // Groceries keep everything ever bought, so unticking them all would fill the list.
+            if (list != DEFAULT_LIST) {
+                if (todos.any { it.done }) entry(R.string.untick_all) { edit { editList(list) { it.copy(status = GroceryStatus.ACTIVE) } } }
+                // Her morning note finds this one by its name.
+                if (list != Identity.WATCH_LIST) entry(R.string.rename_list) { renaming = true }
+                entry(R.string.delete_list) { deleting = true }
+            }
+        }
+    }
+    if (renaming) {
+        var name by rememberSaveable { mutableStateOf(list) }
+        val to = listName(name)
+        val taken = to != list && name.isNotBlank() && to in lists
+        AlertDialog(
+            onDismissRequest = { renaming = false },
+            title = { Text(stringResource(R.string.rename_list)) },
+            text = {
+                HerTextField(stringResource(if (taken) R.string.list_name_taken else R.string.list_name), name, keyboard = KeyboardType.Text, error = taken) { name = it }
+            },
+            confirmButton = {
+                TextButton(enabled = name.isNotBlank() && !taken, onClick = {
+                    renaming = false
+                    if (to != list) edit {
+                        check(renameList(list, to)) { "name taken" }
+                        onRenamed(to)
+                    }
+                }) { Text(stringResource(R.string.save)) }
+            },
+            dismissButton = { TextButton(onClick = { renaming = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+    if (deleting) {
+        AlertDialog(
+            onDismissRequest = { deleting = false },
+            title = { Text(stringResource(R.string.delete_list_title, label(list))) },
+            text = { Text(stringResource(R.string.delete_list_text, todos.size)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    deleting = false
+                    edit { editList(list) { it.copy(status = GroceryStatus.DROPPED) } }
+                }) { Text(stringResource(R.string.delete)) }
+            },
+            dismissButton = { TextButton(onClick = { deleting = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+}
+
+/** A list starts with its first item: there is no such thing as an empty one. */
+@Composable
+private fun NewListDialog(onDismiss: () -> Unit, onCreate: (String, String) -> Unit) {
+    var name by rememberSaveable { mutableStateOf("") }
+    var first by rememberSaveable { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.new_list_title)) },
+        text = {
+            Column {
+                HerTextField(stringResource(R.string.list_name), name, keyboard = KeyboardType.Text) { name = it }
+                HerTextField(stringResource(R.string.first_item), first, keyboard = KeyboardType.Text) { first = it }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = name.isNotBlank() && first.isNotBlank(), onClick = { onCreate(listName(name), first) }) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun EditSheet(
+    todo: Todo,
+    lists: List<String>,
+    zone: ZoneId,
+    place: Int,
+    openCount: Int,
+    onMove: (Int) -> Unit,
+    onDelete: () -> Unit,
+    onSave: (Todo) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    var name by rememberSaveable(todo.id) { mutableStateOf(todo.name) }
+    var quantity by rememberSaveable(todo.id) { mutableStateOf(todo.quantity.orEmpty()) }
+    var note by rememberSaveable(todo.id) { mutableStateOf(todo.note.orEmpty()) }
+    var dueAt by rememberSaveable(todo.id) { mutableStateOf(todo.dueAt) }
+    var list by rememberSaveable(todo.id) { mutableStateOf(todo.list) }
+    var picking by rememberSaveable { mutableStateOf(false) }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = scheme.surfaceContainerHigh,
+    ) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp).padding(bottom = 20.dp)) {
+            HerTextField(stringResource(R.string.item_name), name, keyboard = KeyboardType.Text) { name = it }
+            if (todo.list != TASKS) HerTextField(stringResource(R.string.quantity), quantity, keyboard = KeyboardType.Text) { quantity = it }
+            HerTextField(stringResource(R.string.note), note, keyboard = KeyboardType.Text) { note = it }
+
+            Text(stringResource(R.string.due_date), color = scheme.onSurfaceVariant, fontSize = 12.sp)
+            Row(Modifier.padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = { picking = true }) { Text(dueAt?.let { dateLabel(it, zone) } ?: stringResource(R.string.set_date)) }
+                if (dueAt != null) TextButton(onClick = { dueAt = null }) { Text(stringResource(R.string.remove_date)) }
+            }
+            if (todo.list != TASKS) {
+                Text(stringResource(R.string.on_list), color = scheme.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 10.dp)) {
+                    lists.forEach { Chip(label(it), it == list) { list = it } }
+                }
+                if (place >= 0 && openCount > 1) {
+                    Row {
+                        TextButton(enabled = place > 0, onClick = { onMove(-1) }) { Text(stringResource(R.string.move_up)) }
+                        TextButton(enabled = place < openCount - 1, onClick = { onMove(1) }) { Text(stringResource(R.string.move_down)) }
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                TextButton(onClick = onDelete) { Text(stringResource(R.string.delete), color = scheme.error) }
+                TextButton(enabled = name.isNotBlank(), onClick = {
+                    onSave(todo.copy(name = name.trim().take(MAX_ITEM_LENGTH), quantity = quantity.trim().ifBlank { null }, note = note.trim().ifBlank { null }, dueAt = dueAt, list = list))
+                }) { Text(stringResource(R.string.save)) }
+            }
+        }
+    }
+    if (picking) {
+        DueDateDialog(dueAt?.let { Instant.ofEpochMilli(it).atZone(zone) }, zone, onDismiss = { picking = false }) {
+            dueAt = it
+            picking = false
+        }
+    }
+}
+
+// ponytail: Material's month grid is Gregorian even in Persian; the headline gives the picked day in Jalali. Draw a Jalali grid if that isn't enough.
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DueDateDialog(current: ZonedDateTime?, zone: ZoneId, onDismiss: () -> Unit, onPick: (Long) -> Unit) {
+    val locale = LocalConfiguration.current.locales[0]
+    // The picker speaks UTC midnights.
+    val state = rememberDatePickerState((current?.toLocalDate() ?: LocalDate.now(zone)).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
+    val picked = state.selectedDateMillis?.let { Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(enabled = picked != null, onClick = {
+                // A new day keeps the hour they told her; without one, midnight means any time that day.
+                picked?.let { onPick(it.atTime(current?.toLocalTime() ?: LocalTime.MIDNIGHT).atZone(zone).toInstant().toEpochMilli()) }
+            }) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    ) {
+        DatePicker(
+            state,
+            Modifier.verticalScroll(rememberScrollState()),
+            headline = { Text(picked?.let { longDate(it, locale, withYear = true) }.orEmpty(), fontSize = 20.sp, modifier = Modifier.padding(start = 24.dp, bottom = 12.dp)) },
+        )
+    }
+}
