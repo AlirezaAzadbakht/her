@@ -4,6 +4,8 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-12-08
+
 ### Added
 - A **Lists** tab. See your tasks, groceries and every list Her keeps, like a to-do app: add items, start new lists, tick things off, edit, reorder, rename or delete. Set a due date on anything, and see the day each thing was done. Her knows what you change there, and you can give list items a due date in chat too ("socks by Friday"). Don't want the tab? Turn it off in Settings → Advanced → Experimental.
 - Attach files right in the chat. Tap the paperclip beside the message box and pick up to 5 things: photos, PDFs, text files and, new, Word (.docx) files. Send them with a message or on their own. Text and Word files work with any model. Things you share from other apps now add up too, instead of replacing each other.
@@ -381,7 +383,8 @@ The first product cut. The release APK job did not finish because CI tests faile
 - A Memory page for lasting facts.
 - Signed APKs publish from version tags.
 
-[Unreleased]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.3...HEAD
+[Unreleased]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.4...HEAD
+[0.3.4]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.0...v0.3.1
