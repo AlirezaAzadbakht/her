@@ -4,6 +4,9 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+### Fixed
+- In the **Memory** and **Lists** tabs and chat checklists, a Persian name or item in an English layout (or an English one in Persian) now lines up with the rest of its row instead of sticking to the far side.
+
 ## [0.3.4] - 2026-12-08
 
 ### Added

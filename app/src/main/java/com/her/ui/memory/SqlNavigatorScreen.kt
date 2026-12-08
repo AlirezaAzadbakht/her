@@ -68,6 +68,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
@@ -435,7 +436,7 @@ fun SqlNavigatorScreen(vm: HerViewModel) {
                 Label(stringResource(R.string.value))
                 Spacer(Modifier.height(8.dp))
                 SelectionContainer {
-                    Text(value, color = scheme.onBackground, fontFamily = FontFamily.Monospace, fontSize = 13.sp)
+                    Text(value, color = scheme.onBackground, fontFamily = FontFamily.Monospace, fontSize = 13.sp, textAlign = TextAlign.Start)
                 }
             }
         }
@@ -528,6 +529,7 @@ private fun FeelingNow(feeling: HerFeeling?, blend: List<Pair<Feeling, Double>>,
             feeling?.note?.takeIf { it.isNotBlank() } ?: stringResource(R.string.feeling_none),
             color = scheme.onBackground.copy(alpha = 0.8f),
             fontSize = 14.sp,
+            textAlign = TextAlign.Start,
             modifier = Modifier.padding(top = 6.dp),
         )
     }
