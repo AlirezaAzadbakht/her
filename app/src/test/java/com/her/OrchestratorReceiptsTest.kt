@@ -89,6 +89,10 @@ class OrchestratorReceiptsTest {
             "خوبه، خرید برای چند نفره؟",
             Receipts.stripLeaked("خوبه، خرید برای چند نفره؟\n[saved lists خرید ماه \"updated the خرید ماهانه مواد غذایی list\"]"),
         )
+        assertEquals(
+            "علیرضا، صبح بخیر! امروز موردی ثبت نشده.",
+            Receipts.stripLeaked("[sent Tue Dec 8, 8:00 AM] علیرضا، صبح بخیر! امروز موردی ثبت نشده."),
+        )
     }
 
     @Test

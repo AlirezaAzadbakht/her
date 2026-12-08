@@ -14,7 +14,7 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - When Her needs calendar or contacts access, she now sends you to the right place: Settings → **What she can use**. Before, she named a card that no longer exists.
 - Ask Her how to send her a photo or a document and she tells you the way that works.
 - A message you've started typing stays in the box when you switch to another tab and back. So does a half-typed list item.
-- Her no longer writes a note like `[saved lists … "updated the … list"]` into her reply, claiming she saved something she didn't.
+- Her no longer writes notes like `[saved lists … "updated the … list"]` or `[sent Tue Dec 8, 8:00 AM]` into her replies and morning brief.
 
 ## [0.3.3] - 2026-12-04
 
