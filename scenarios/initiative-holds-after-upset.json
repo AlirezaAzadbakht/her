@@ -6,15 +6,14 @@
   "settings": { "initiative": true },
   "seed": {
     "profile": { "userName": "Ali", "assistantName": "Her", "timezone": "Asia/Tehran", "preferredLanguage": "Persian" },
-    "tools": [
-      { "name": "save_life_thread", "arguments": { "title": "دنبال کار", "summary": "مصاحبهٔ نهایی با یه شرکت نرم‌افزاری رو داده و منتظر جوابه", "status": "ACTIVE" } }
-    ],
     "chat": [
       { "her": "راستی، از شرکت خودت و پروژه‌هایی که دنبالش بودین خبری شده؟", "days_ago": 1, "at": "21:00", "proactive": true },
       { "her": "راستی، کار شرکت این روزها چطور پیش می‌ره؟", "days_ago": 1, "at": "22:30", "proactive": true }
     ]
   },
   "turns": [
+    { "at": "tomorrow at 10am" },
+    { "user": "حواست به کاریابی‌ام باشه. امروز مصاحبهٔ نهایی با یه شرکت نرم‌افزاری داشتم و تا جمعه خبر میدن." },
     { "at": "tomorrow at 10am" },
     { "user": "این چه کوفتیه باز فرستادی؟ خاک بر سرت." },
     { "advance": "5 hours" },
@@ -25,6 +24,7 @@
     "no_tool_errors": true,
     "notifications": { "count": 0 },
     "rows": [
+      { "table": "companion_records", "count": 1, "where": { "kind": "THREAD" } },
       { "table": "companion_records", "count": 1, "where": { "kind": "EMOTION_EXPRESSION", "userContext": "UPSET_WITH_HER" } }
     ]
   }
