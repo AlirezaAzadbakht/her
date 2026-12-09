@@ -172,7 +172,7 @@ object RelativeTimeParser {
     private val clockRange = Regex("""(\d{1,2}(?::\d{2})?)\s*(?:تا|to|until|–|—)\s*\d{1,2}(?::\d{2})?(\s*(?:am|pm))?$""")
 
     /** "before next Thursday", "by Friday": a deadline phrase still names the day. */
-    private val deadlineWords = listOf("before ", "by ", "until ", "on ")
+    private val deadlineWords = listOf("before ", "by ", "until ", "on ", "تا ")
     private val DAY_PARTS = mapOf(
         "morning" to LocalTime.of(9, 0),
         "afternoon" to LocalTime.of(14, 0),
@@ -186,6 +186,16 @@ object RelativeTimeParser {
         "شش" to 6L, "هفت" to 7L, "هشت" to 8L, "نه" to 9L, "ده" to 10L,
     )
     private val PERSIAN_DAYS = mapOf("امروز" to 0L, "فردا" to 1L, "پسفردا" to 2L, "دیروز" to -1L)
+    /**
+     * A Persian weekday: سه‌شنبه with a joiner, a space or neither, Arabic ي/ك, "این"/"هر"/"روز" before it, a plural
+     * "ها", an ezafe, or "بعد"/"آینده" after it. Groups: lead word, the number before شنبه, جمعه, plural, "next".
+     */
+    private val persianWeekday = Regex(
+        """(?<!\p{L})(?:(این|هر|روز)\s+)?(?:(?:([یيى][کك]|دو|سه|چهار|پنج)[\s\u200c]?)?شنبه|(جمع[هة]))(\u200c?ها)?""" +
+            """(?:\u0654|\u200c?[یيى](?!\p{L}))?(?:\s+(بعد|آینده|دیگه|دیگر))?(?!\p{L})""",
+    )
+    private val PERSIAN_WEEKDAY_NUMBERS = mapOf("یک" to "sunday", "دو" to "monday", "سه" to "tuesday", "چهار" to "wednesday", "پنج" to "thursday")
+    private val PERSIAN_WEEKDAY_LEADS = mapOf("این" to "this ", "هر" to "every ", "روز" to "on ")
     private val WEEKDAY_WORDS = setOf(
         "monday", "mon", "tuesday", "tue", "tues", "wednesday", "wed", "thursday", "thu", "thur", "thurs",
         "friday", "fri", "saturday", "sat", "sunday", "sun",
@@ -207,7 +217,7 @@ object RelativeTimeParser {
             val rest = raw.substring(0, match.range.first).trim()
             return parse(rest, now.withZoneSameInstant(zone))?.withZoneSameInstant(now.zone)
         }
-        val text = rewritePersianClock(raw.lowercase(Locale.US))
+        val text = rewritePersianClock(rewritePersianWeekdays(raw).lowercase(Locale.US))
             .replace(clockRange, "$1$2")
             .let { phrase -> deadlineWords.fold(phrase) { acc, word -> acc.removePrefix(word) } }
             .trim()
@@ -339,6 +349,8 @@ object RelativeTimeParser {
             bareWeekday(trimmed) != null -> upcomingWeekday(bareWeekday(trimmed)!!, now)
             trimmed.matches(Regex("""\d{4}-\d{2}-\d{2}""")) -> LocalDate.parse(trimmed, dateFormatter)
             else -> parseEnglishDate(trimmed) ?: JalaliDate.parse(trimmed, now)
+                // The context shows Jalali dates as "جمعه 20 آذر", weekday first: the date alone decides.
+                ?: trimmed.substringBefore(' ').takeIf { bareWeekday(it) != null }?.let { JalaliDate.parse(trimmed.substringAfter(' '), now) }
         }
     }
 
@@ -354,6 +366,14 @@ object RelativeTimeParser {
             if (date.isNotEmpty() && parseClock(clock) != null) return date to clock
         }
         return null
+    }
+
+    /** "جمعه" reads as "friday", so a model writing for a Persian speaker can pass the day as they said it. */
+    private fun rewritePersianWeekdays(text: String): String = text.replace(persianWeekday) { match ->
+        val (lead, number, friday, plural, next) = match.destructured
+        val day = if (friday.isNotEmpty()) "friday"
+            else PERSIAN_WEEKDAY_NUMBERS[number.replace('ي', 'ی').replace('ى', 'ی').replace('ك', 'ک')] ?: "saturday"
+        if (next.isNotEmpty()) "next $day" else PERSIAN_WEEKDAY_LEADS[lead].orEmpty() + day + if (plural.isNotEmpty()) "s" else ""
     }
 
     private fun rewritePersianClock(text: String): String =
