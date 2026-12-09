@@ -281,6 +281,17 @@ class PersonalSupportTest {
         assertNotNull(repo.getCompanionRecord(created.getString("id"))!!.deletedAt)
     }
 
+    @Test fun situationBriefingSaysWhatGotDoneInTheWindow() = runBlocking {
+        val old = call("create_task", JSONObject().put("title", "File the old taxes")).getString("id")
+        call("update_task", JSONObject().put("id", old).put("status", "DONE"))
+        clock.advance(10L * 86_400_000L)
+        val visa = call("create_task", JSONObject().put("title", "Submit the visa application")).getString("id")
+        call("update_task", JSONObject().put("id", visa).put("status", "DONE"))
+        val items = call("get_situation_briefing", JSONObject()).getJSONArray("items")
+        val done = (0 until items.length()).map { items.getJSONObject(it) }.filter { it.getString("kind") == "TASK_DONE" }.map { it.getString("summary") }
+        assertEquals(listOf("Submit the visa application"), done)
+    }
+
     @Test fun personBriefingExcludesSensitiveUnrelatedMemoriesAndLabelsStaleness() = runBlocking {
         val person = call("update_person", JSONObject().put("name", "Reza")).getString("id")
         memory("Sensitive health detail mentioning Reza")

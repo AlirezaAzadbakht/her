@@ -9,7 +9,7 @@
     "tools": [
       { "name": "create_task", "arguments": { "title": "Submit the visa application" } },
       { "name": "create_task", "arguments": { "title": "Book the dentist", "dueAt": "yesterday" } },
-      { "name": "create_commitment", "arguments": { "title": "Send Mina the budget", "dueAt": "next thursday", "promisedTo": "Mina" } }
+      { "name": "create_commitment", "arguments": { "title": "Send Mina the budget", "dueAt": "next week", "promisedTo": "Mina" } }
     ]
   },
   "turns": [

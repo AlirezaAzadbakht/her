@@ -4,6 +4,22 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [0.3.5] - 2026-12-10
+
+### Changed
+- On Her Cloud, finding memories by meaning now uses Her Cloud's own model (her-embedding) instead of one it doesn't offer. Connecting with a newer Her Cloud QR code or gift card sets it up and turns it on for you. Older cards still work.
+
+### Fixed
+- Her now understands Persian weekday names as times, like "جمعه", "سه‌شنبه ساعت ۱۰", "تا یکشنبه" or "جمعهٔ بعد", and dates written with the weekday first, like "جمعه ۲۰ آذر". Saving a note or reminder for "Friday" in Persian used to fail.
+- Her's nightly look at how you've been doing now reads what you said that day and the tasks you finished. Once she had many feelings on record, those were cut off before she saw them.
+- When you leave one of Her's questions unanswered, she waits two weeks before asking about it again, not three days. And after you're annoyed with her messages, she doesn't start a new conversation for a day.
+- Her no longer stalls for minutes before a reply or her morning note when your AI provider is slow to answer, or lacks the model she uses to search your memories. She stops asking for a missing one until the app restarts.
+- Her no longer gets event and due times wrong when she looks them up in your records (she had your dad's 7 PM birthday down as 9 PM).
+- Her no longer tells you an all-day event (like a daily vitamin) is "no longer on your calendar" when it is still there. In time zones ahead of UTC, such as Iran, this happened when the event was about two days away.
+- When a few of Her's messages go unanswered, her next one no longer comes out garbled, like notes about you instead of a message to you.
+- The weekly look-back in your first morning note of the week now mentions the tasks you finished, even one you told her about the day before, not only what's still open or slipped. Catching up after time away does too.
+- In the **Memory** and **Lists** tabs and chat checklists, a Persian name or item in an English layout (or an English one in Persian) now lines up with the rest of its row instead of sticking to the far side.
+
 ## [0.3.4] - 2026-12-08
 
 ### Added
@@ -383,7 +399,8 @@ The first product cut. The release APK job did not finish because CI tests faile
 - A Memory page for lasting facts.
 - Signed APKs publish from version tags.
 
-[Unreleased]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.4...HEAD
+[Unreleased]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.5...HEAD
+[0.3.5]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.1...v0.3.2

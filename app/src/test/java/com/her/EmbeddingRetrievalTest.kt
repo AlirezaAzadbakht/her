@@ -26,6 +26,7 @@ import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -117,6 +118,18 @@ class EmbeddingRetrievalTest {
         assertNull(OpenAiEmbeddingProvider({ configured }, { null }).model())
         assertNull(OpenAiEmbeddingProvider({ LlmSettings("", "", "") }, { "text-embedding-3-small" }).model())
         assertEquals("text-embedding-3-small", OpenAiEmbeddingProvider({ configured }, { " text-embedding-3-small " }).model())
+    }
+
+    @Test
+    fun aModelTheProviderLacksIsAskedForOnce() = runBlocking {
+        okhttp3.mockwebserver.MockWebServer().use { server ->
+            repeat(2) { server.enqueue(okhttp3.mockwebserver.MockResponse().setResponseCode(404).setBody("""{"error":{"code":"model_not_found"}}""")) }
+            val provider = OpenAiEmbeddingProvider({ LlmSettings(server.url("/v1").toString(), "key", "chat") }, { "text-embedding-3-small" })
+            assertTrue(runCatching { provider.embed(listOf("hello")) }.isFailure)
+            assertNull(provider.model())
+            assertEquals(listOf(0), provider.embed(listOf("hello")).map { it.size })
+            assertEquals(1, server.requestCount)
+        }
     }
 
     @Test

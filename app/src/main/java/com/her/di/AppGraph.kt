@@ -47,7 +47,7 @@ class AppGraph(context: Context) {
         repo,
         OpenAiEmbeddingProvider(
             llmSettings = { secure.read() },
-            enabledModel = { settings.read().takeIf { it.embeddingsEnabled }?.embeddingModel },
+            enabledModel = { settings.read().takeIf { it.embeddingsEnabled }?.let { com.her.data.secure.embeddingModelFor(secure.read().baseUrl, it.embeddingModel) } },
         ),
     )
     val calendar = CalendarDataSource(appContext)

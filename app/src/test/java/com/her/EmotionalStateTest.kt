@@ -331,6 +331,23 @@ class EmotionalStateTest {
         assertNull(feelingCause(emptyList(), now, Feeling.CALM))
     }
 
+    /** From a real backup: each page ran past what the model reads, so the day's messages and finished tasks never reached it. */
+    @Test fun theDaysEvidenceFitsWhatTheModelReads() = runBlocking {
+        val now = clock.nowMillis()
+        repeat(12) { i ->
+            val row = eventRow("MOMENT", "TENDER", "s$i", now)
+            repo.saveCompanionRecord(row.copy(content = JSONObject(row.content).put("interpretation", "x".repeat(1_500)).toString()))
+        }
+        source("I finished the report today")
+        val task = call("create_task", JSONObject().put("title", "Send the report")).getString("id")
+        call("update_task", JSONObject().put("id", task).put("status", "DONE"))
+        val first = com.her.agent.runner.AgentOrchestrator.forModel(tools.execute("get_emotional_state", "{}").payloadJson)
+        assertTrue(first, "I finished the report today" in first && "Send the report" in first && "\"nextOffset\":6" in first)
+        val next = call("get_emotional_state", JSONObject().put("offset", 6))
+        assertFalse(next.has("state"))
+        assertEquals(6, next.getJSONArray("records").length())
+    }
+
     private fun eventRow(event: String, feeling: String, source: String, now: Long, intensity: Double = 0.8) =
         CompanionRecord("EMOTION_EVENT:$event:$source", "EMOTION_EVENT:$event:$source", "EMOTION_EVENT",
             JSONObject().put("event", event).put("feeling", feeling).put("intensity", intensity).put("confidence", 1.0).put("occurredAt", now).toString(),

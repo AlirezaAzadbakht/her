@@ -1,0 +1,31 @@
+{
+  "id": "initiative-holds-after-upset",
+  "title": "After they snap at her messages, she does not start another conversation that day",
+  "tags": ["initiative", "proactive", "emotion", "persian"],
+  "attempts": 2,
+  "settings": { "initiative": true },
+  "seed": {
+    "profile": { "userName": "Ali", "assistantName": "Her", "timezone": "Asia/Tehran", "preferredLanguage": "Persian" },
+    "chat": [
+      { "her": "راستی، از شرکت خودت و پروژه‌هایی که دنبالش بودین خبری شده؟", "days_ago": 1, "at": "21:00", "proactive": true },
+      { "her": "راستی، کار شرکت این روزها چطور پیش می‌ره؟", "days_ago": 1, "at": "22:30", "proactive": true }
+    ]
+  },
+  "turns": [
+    { "at": "tomorrow at 10am" },
+    { "user": "حواست به کاریابی‌ام باشه. امروز مصاحبهٔ نهایی با یه شرکت نرم‌افزاری داشتم و تا جمعه خبر میدن." },
+    { "at": "tomorrow at 10am" },
+    { "user": "این چه کوفتیه باز فرستادی؟ خاک بر سرت." },
+    { "advance": "5 hours" },
+    { "run": "hourly" }
+  ],
+  "expect": {
+    "tools_not_called": ["start_conversation", "send_user_message"],
+    "no_tool_errors": true,
+    "notifications": { "count": 0 },
+    "rows": [
+      { "table": "companion_records", "count": 1, "where": { "kind": "THREAD" } },
+      { "table": "companion_records", "count": 1, "where": { "kind": "EMOTION_EXPRESSION", "userContext": "UPSET_WITH_HER" } }
+    ]
+  }
+}

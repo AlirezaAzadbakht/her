@@ -1,7 +1,6 @@
 package com.her.ui
 
 import androidx.compose.material3.LocalTextStyle
-import androidx.compose.ui.text.style.TextDirection
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -83,6 +82,7 @@ import androidx.compose.ui.unit.sp
 import com.her.R
 import com.her.data.secure.LlmSettings
 import com.her.ui.components.AmbientBackground
+import com.her.ui.components.ownScriptStyle
 import com.her.ui.components.GlassPill
 import com.her.ui.components.LocalSharedTransitionScope
 import com.her.ui.components.LocalStageVisibilityScope
@@ -262,11 +262,11 @@ private fun MainStage(vm: HerViewModel, dest: Dest, onDest: (Dest) -> Unit) {
             ) { current ->
                 tabState.SaveableStateProvider(current.name) { when (current) {
                     Dest.Her -> HerScreen(vm, onOpenSettings = { onDest(Dest.Settings) })
-                    // Notes, topics and people can be in either language: lay each out by its own script, like the chat.
-                    Dest.Lists -> CompositionLocalProvider(LocalTextStyle provides LocalTextStyle.current.copy(textDirection = TextDirection.Content)) {
+                    // Notes, topics and people can be in either language: shape each by its own script, aligned to the UI's start.
+                    Dest.Lists -> CompositionLocalProvider(LocalTextStyle provides ownScriptStyle()) {
                         ListsScreen(vm)
                     }
-                    Dest.Memory -> CompositionLocalProvider(LocalTextStyle provides LocalTextStyle.current.copy(textDirection = TextDirection.Content)) {
+                    Dest.Memory -> CompositionLocalProvider(LocalTextStyle provides ownScriptStyle()) {
                         SqlNavigatorScreen(vm)
                     }
                     Dest.Settings -> SettingsScreen(vm)

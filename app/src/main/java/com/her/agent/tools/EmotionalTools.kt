@@ -28,22 +28,30 @@ internal fun ToolRegistry.registerEmotionalTools() {
         val requestedId = a.optString("id").trim().takeIf { it.isNotEmpty() }
         val query = a.optString("query").trim()
         val selected = rankEmotionalRecords(rows.filter { requestedId == null || it.id == requestedId }, query, now)
+        val nextOffset = if (offset + 6 < selected.size) offset + 6 else null
+        val records = JSONArray(selected.drop(offset).take(6).map { JSONObject(it.toJson()) })
+        val situations = JSONArray(com.her.feelings.situationFeelings(rows, now, query).filter { requestedId == null || it.optString("experienceId") == requestedId }.drop(offset).take(6))
+        // Only the first 8,000 characters reach the model. The pages used to repeat everything below ahead of the day's
+        // messages and finished tasks, which never fit: so a later page carries just its records, and on the first the
+        // one-off evidence leads and the records, which can be paged, come last.
+        if (offset > 0) return@register jsonObjectOf("nextOffset" to nextOffset, "records" to records, "situationFeelings" to situations)
         val state = emotionalState(rows, now, repo.openDueAts())
-        jsonObjectOf("state" to state.toJson(), "guidance" to JSONArray(state.guidance()), "records" to JSONArray(selected.drop(offset).take(6).map { JSONObject(it.toJson()) }),
-            "nextOffset" to if (offset + 6 < selected.size) offset + 6 else null,
-            "situationFeelings" to JSONArray(com.her.feelings.situationFeelings(rows, now, query).filter { requestedId == null || it.optString("experienceId") == requestedId }.drop(offset).take(6)),
-            "openExperiences" to JSONArray(com.her.feelings.openExperiences(rows).take(8).map { JSONObject(it.toJson()) }),
-            // The nightly review matches lessons against the day, so a lesson tried today is visible to record.
-            "applicableLessons" to JSONArray(com.her.feelings.applicableLessons(rows, if (runType == AgentRunType.NIGHTLY) "$query ${recentUserMessages(now).joinToString(" ") { it.content }}" else query, now).map { JSONObject(it.toJson()).put("effectiveConfidence", com.her.feelings.lessonConfidence(it, rows)) }),
+        jsonObjectOf("state" to state.toJson(), "guidance" to JSONArray(state.guidance()),
             "expression" to com.her.feelings.emotionalExpression(rows, state, repo.recentMessages(12).lastOrNull { it.role == MessageRole.USER }?.id),
-            "recentUserMessages" to JSONArray(recentUserMessages(now)
-                .map { jsonObjectOf("id" to it.id, "content" to it.content.take(800)) }),
             "completedTasks" to JSONArray(repo.tasks().filter { it.status == TaskStatus.DONE && it.deletedAt == null }.sortedByDescending { it.updatedAt }.take(5)
                 .map { jsonObjectOf("id" to it.id, "title" to it.title, "updatedAt" to it.updatedAt) }),
             "firedReminders" to JSONArray(repo.reminders().filter { it.status == ReminderStatus.FIRED && it.deletedAt == null }.sortedByDescending { it.updatedAt }.take(5)
                 .map { jsonObjectOf("id" to it.id, "message" to it.message, "firedAt" to it.firedAt) }),
             "learningProgress" to JSONArray(repo.learningRecords().filter { showsLearningProgress(it) }.sortedByDescending { it.updatedAt }.take(5)
-                .map { jsonObjectOf("id" to it.id, "kind" to it.kind, "result" to it.data().optString("result"), "status" to it.data().optString("status")) }))
+                .map { jsonObjectOf("id" to it.id, "kind" to it.kind, "result" to it.data().optString("result"), "status" to it.data().optString("status")) }),
+            "nextOffset" to nextOffset,
+            "recentUserMessages" to JSONArray(recentUserMessages(now)
+                .map { jsonObjectOf("id" to it.id, "content" to it.content.take(800)) }),
+            // The nightly review matches lessons against the day, so a lesson tried today is visible to record.
+            "applicableLessons" to JSONArray(com.her.feelings.applicableLessons(rows, if (runType == AgentRunType.NIGHTLY) "$query ${recentUserMessages(now).joinToString(" ") { it.content }}" else query, now).map { JSONObject(it.toJson()).put("effectiveConfidence", com.her.feelings.lessonConfidence(it, rows)) }),
+            "openExperiences" to JSONArray(com.her.feelings.openExperiences(rows).take(8).map { JSONObject(it.toJson()) }),
+            "records" to records,
+            "situationFeelings" to situations)
     }
     val common = arrayOf("id" to str("Reuse when correcting"), "expectedVersion" to num(),
         "sourceMessageId" to str("User message id from context"), "evidence" to str("Exact substring of that message"), "confidence" to num("0 to 1"))

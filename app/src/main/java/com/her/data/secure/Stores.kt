@@ -17,6 +17,8 @@ data class LlmSettings(
     val baseUrl: String,
     val apiKey: String,
     val model: String,
+    /** The embedding model a Her Cloud code names, if any. Carried from a scan or paste only, never stored with the key. */
+    val embeddingModel: String? = null,
 ) {
     val isConfigured: Boolean
         get() = baseUrl.isNotBlank() && apiKey.isNotBlank() && model.isNotBlank()
@@ -25,7 +27,8 @@ data class LlmSettings(
         /** Reads the settings Her Cloud gives out, as copied text or as the QR code of the same JSON. */
         fun fromJson(text: String): LlmSettings? = runCatching {
             val json = JSONObject(text.trim())
-            LlmSettings(json.getString("base_url"), json.getString("api_key"), json.getString("model_name"))
+            LlmSettings(json.getString("base_url"), json.getString("api_key"), json.getString("model_name"),
+                json.optString("embedding_model_name").trim().takeIf { it.isNotEmpty() })
         }.getOrNull()?.takeIf { it.isConfigured }
     }
 }
@@ -124,6 +127,19 @@ data class AppSettings(
 )
 
 const val DEFAULT_EMBEDDING_MODEL = "text-embedding-3-small"
+const val HER_CLOUD_EMBEDDING_MODEL = "her-embedding"
+
+/**
+ * The embedding model to call. Her Cloud never served the old default, so on Her Cloud a model left at the default (or
+ * blank) means Her Cloud's own: that covers codes and gift cards made before they named one. Read, not migrated, so it
+ * follows a later switch to or from Her Cloud.
+ */
+fun embeddingModelFor(baseUrl: String, chosen: String): String {
+    val model = chosen.trim()
+    val herCloud = runCatching { java.net.URI(baseUrl.trim()).host }.getOrNull()?.lowercase()
+        ?.let { it == "her-project.ir" || it.endsWith(".her-project.ir") } == true
+    return if (herCloud && (model.isEmpty() || model == DEFAULT_EMBEDDING_MODEL)) HER_CLOUD_EMBEDDING_MODEL else model.ifEmpty { DEFAULT_EMBEDDING_MODEL }
+}
 
 class AppSettingsStore(context: Context, prefsName: String = "her_app_settings") {
     private val prefs = context.getSharedPreferences(prefsName, Context.MODE_PRIVATE)
