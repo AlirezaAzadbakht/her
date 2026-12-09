@@ -5,6 +5,7 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 ## [Unreleased]
 
 ### Fixed
+- Her no longer stalls for minutes before a reply or her morning note when your AI provider is slow to answer, or lacks the model she uses to search your memories. She stops asking for a missing one until the app restarts.
 - Her no longer gets event and due times wrong when she looks them up in your records (she had your dad's 7 PM birthday down as 9 PM).
 - Her no longer tells you an all-day event (like a daily vitamin) is "no longer on your calendar" when it is still there. In time zones ahead of UTC, such as Iran, this happened when the event was about two days away.
 - When a few of Her's messages go unanswered, her next one no longer comes out garbled, like notes about you instead of a message to you.
