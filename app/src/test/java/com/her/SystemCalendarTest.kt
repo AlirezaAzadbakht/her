@@ -217,6 +217,19 @@ class SystemCalendarTest {
 
     private suspend fun sync() = SystemCalendar(repo, calendar, settings).let { val now = System.currentTimeMillis(); it.mirror(now, now + 2 * 86_400_000L) }
 
+    /** From a real backup: "Vitamin D" was reported gone twice while it stayed on the phone. */
+    @Test
+    fun anAllDayEventAtTheWindowsEdgeIsNotReadAsCancelled() = runBlocking {
+        val now = System.currentTimeMillis()
+        val start = now + 47 * 3_600_000L
+        calendar.seed("Vitamin D", start, start + 86_400_000L)
+        sync()
+        calendar.matchShiftMs = 3 * 3_600_000L + 1_800_000L
+        sync()
+        assertTrue(changes().toString(), changes().isEmpty())
+        assertEquals(listOf("Vitamin D"), repo.calendarInRange(now, now + 2 * 86_400_000L).map { it.title })
+    }
+
     @Test
     fun anEventSomeoneElseMovesOrCancelsIsNoted() = runBlocking {
         val start = parseWhen("tomorrow at 10am")

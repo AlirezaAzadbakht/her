@@ -15,6 +15,7 @@ const val CALENDAR_CHANGE_KIND = "CALENDAR_CHANGE"
 
 /** Only changes to events in the next two days are worth a message. */
 const val CHANGE_WINDOW_MS = 48L * 60 * 60 * 1000
+private const val DAY_MS = 24L * 60 * 60 * 1000
 
 class SystemCalendar(
     private val repo: HerRepository,
@@ -25,7 +26,11 @@ class SystemCalendar(
 
     suspend fun mirror(from: Long, to: Long): List<CalendarEvent> = mirrorLock.withLock {
         if (!live()) return emptyList()
-        val remote = device.eventsBetween(from, to).getOrDefault(emptyList())
+        // The phone matches an all-day event by its UTC midnight, not the local midnight it is kept at, so at either
+        // edge of the window it can leave out one that Room still holds, which then read as cancelled. Ask a day wider
+        // and keep what Room's own range would.
+        val remote = device.eventsBetween(from - DAY_MS, to + DAY_MS).getOrDefault(emptyList())
+            .filter { CalendarWindows.overlaps(it.startAt, it.endAt, from, to) }
         val now = repo.clock.nowMillis()
         val created = mutableSetOf<String>()
         val changes = mutableListOf<Pair<CalendarEvent, Long?>>()
