@@ -6,6 +6,7 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 
 ### Fixed
 - Her no longer gets event and due times wrong when she looks them up in your records (she had your dad's 7 PM birthday down as 9 PM).
+- Her no longer tells you an all-day event (like a daily vitamin) is "no longer on your calendar" when it is still there. In time zones ahead of UTC, such as Iran, this happened when the event was about two days away.
 - When a few of Her's messages go unanswered, her next one no longer comes out garbled, like notes about you instead of a message to you.
 - The weekly look-back in your first morning note of the week now mentions the tasks you finished, even one you told her about the day before, not only what's still open or slipped. Catching up after time away does too.
 - In the **Memory** and **Lists** tabs and chat checklists, a Persian name or item in an English layout (or an English one in Persian) now lines up with the rest of its row instead of sticking to the far side.
