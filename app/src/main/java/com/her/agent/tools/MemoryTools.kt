@@ -308,11 +308,15 @@ internal fun ToolRegistry.registerMemoryTools() {
                 jsonObjectOf("ok" to true, "tables" to JSONObject().apply { records.recordColumns().forEach { (t, cols) -> put(t, JSONArray(cols)) } })
             } else {
                 val result = records.queryRecords(query, args.optInt("limit", 50).coerceIn(1, 100))
+                val zone = repo.profileZone()
+                // Converting epoch millis herself, she read a 7 PM birthday as 9 PM and kept saying so: name the local time.
+                fun shown(column: String, value: String) = value.toLongOrNull()?.takeIf { epochColumn.containsMatchIn(column) && it > 100_000_000_000L }
+                    ?.let { "$value (${com.her.core.formatNaturalDate(java.time.Instant.ofEpochMilli(it).atZone(zone))})" } ?: value
                 if (result.error != null) jsonObjectOf("ok" to false, "error" to result.error)
                 else jsonObjectOf(
                     "ok" to true,
                     "columns" to JSONArray(result.columns),
-                    "rows" to JSONArray().apply { result.rows.forEach { put(JSONArray(it.map { v -> v ?: JSONObject.NULL })) } },
+                    "rows" to JSONArray().apply { result.rows.forEach { row -> put(JSONArray(row.mapIndexed { i, v -> v?.let { shown(result.columns.getOrElse(i) { "" }, it) } ?: JSONObject.NULL })) } },
                     "truncated" to result.truncated,
                 )
             }
@@ -321,6 +325,8 @@ internal fun ToolRegistry.registerMemoryTools() {
 
 }
 
+/** A time column: startAt, dueAt, MIN(fireAt)… */
+private val epochColumn = Regex("[a-z]At\\b")
 private const val DAYS_BEFORE_WEEKLY = 14L
 private const val SHORT_TERM_DEFAULT_MS = 7 * 86_400_000L
 private const val DUPLICATE_OVERLAP = 0.8

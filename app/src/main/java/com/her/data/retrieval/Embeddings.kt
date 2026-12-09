@@ -7,6 +7,8 @@ import com.her.data.secure.LlmSettings
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
 import kotlin.math.sqrt
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -19,10 +21,11 @@ import org.json.JSONObject
 class OpenAiEmbeddingProvider(
     private val llmSettings: () -> LlmSettings,
     private val enabledModel: () -> String?,
-    private val http: OkHttpClient = LlmClient.defaultClient(),
+    // A hung call held a briefing's context for ~165 s: lexical ranking is the fallback, so give up quickly.
+    private val http: OkHttpClient = LlmClient.defaultClient().newBuilder().callTimeout(15, TimeUnit.SECONDS).build(),
 ) : EmbeddingProvider {
     override fun model(): String? =
-        enabledModel()?.trim()?.takeIf { it.isNotEmpty() && llmSettings().isConfigured }
+        enabledModel()?.trim()?.takeIf { it.isNotEmpty() && llmSettings().isConfigured && "${llmSettings().baseUrl}|$it" !in missing }
 
     override suspend fun embed(texts: List<String>): List<FloatArray> {
         val model = model() ?: return texts.map { FloatArray(0) }
@@ -40,6 +43,9 @@ class OpenAiEmbeddingProvider(
         http.newCall(request).execute().use { response ->
             val raw = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
+                // A provider without this model answers 404 every time (14 a day in a backup): stop asking.
+                // ponytail: remembered per process, so a restart tries once more; persist it if that still costs too much.
+                if (response.code == 404) missing += "${settings.baseUrl}|$model"
                 throw LlmException(redactSecrets("Embeddings request failed (${response.code}): ${raw.take(300)}"), response.code)
             }
             val vectors = parseEmbeddings(raw)
@@ -52,6 +58,7 @@ class OpenAiEmbeddingProvider(
 
     private companion object {
         const val BATCH = 64
+        val missing: MutableSet<String> = ConcurrentHashMap.newKeySet()
     }
 }
 
