@@ -86,6 +86,13 @@ class FastAppraisalTest {
         assertEquals(before, repo.companionRecords().size)
     }
 
+    @Test fun angerAtHerIsKeptAsUpsetWithHer() = runBlocking {
+        val angry = user("What is this junk? Stop sending me these")
+        appraise(angry, """{"userContext":"UPSET_WITH_HER","personal":false,"goalProgress":-0.3,"expectedness":0.3,"uncertainty":0.3,"confidence":0.9}""")
+        assertEquals("UPSET_WITH_HER", repo.getCompanionRecord("EMOTION_EXPRESSION:${angry.id}")!!.data().getString("userContext"))
+        assertEquals("PENSIVE", repo.getCompanionRecord("EMOTION_EVENT:MOMENT:${angry.id}")!!.data().getString("feeling"))
+    }
+
     @Test fun thanksAndJokesMoveHerFeelingWithoutCreditOrASituation() = runBlocking {
         assertEquals("calm", emotionalState(repo.companionRecords(), clock.nowMillis()).inWords())
         val thanks = user("thank you, you're the best")

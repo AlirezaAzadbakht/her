@@ -25,12 +25,13 @@ A trait that changes over the nights changes this too. See [Personality](Persona
 2. Quiet hours.
 3. Her allowance is 0, or she has used today's allowance.
 4. They wrote in the last 2 hours.
-5. She sent anything on her own in the last 3 hours, the morning briefing included.
-6. Their last two notifications were swiped away (`swipedNudges ≥ 2`).
-7. Check-ins are paused or disabled. Asking her to pause check-ins pauses this too.
-8. An opted-in check-in is due. That check-in is her reaching out already.
-9. Her last opening was the check-in below and they haven't written since. She waits for them.
-10. Her last opening is unanswered and she still feels wistful (`WISTFUL` score ≥ 0.1).
+5. They were upset with her or her messages in the last 24 hours: one of their messages has an `EMOTION_EXPRESSION` with `userContext` `UPSET_WITH_HER` (see [Emotional understanding](Emotional-understanding.md)). The next word is theirs.
+6. She sent anything on her own in the last 3 hours, the morning briefing included.
+7. Their last two notifications were swiped away (`swipedNudges ≥ 2`).
+8. Check-ins are paused or disabled. Asking her to pause check-ins pauses this too.
+9. An opted-in check-in is due. That check-in is her reaching out already.
+10. Her last opening was the check-in below and they haven't written since. She waits for them.
+11. Her last opening is unanswered and she still feels wistful (`WISTFUL` score ≥ 0.1).
 
 ## What she starts about
 
@@ -48,7 +49,7 @@ A trait that changes over the nights changes this too. See [Personality](Persona
 | `yearago:<messageId>` | Their longest message (40+ characters, not forgotten) from this date a year ago |
 | `checkin` | Two of her openings in a row met silence (not a swipe). When this applies it is the only opening |
 
-An opening she used in the last 3 days is not offered again, except `checkin` and `goodnight`. The last three are the rituals in `companion/Rituals.kt`; `ritualGuide` adds how to use each one to the prompt only when it is offered. The 12-hour rest keeps her from raising a topic they just talked about, which live runs showed she would otherwise do a few hours after asking about it in chat.
+An opening she used in the last 3 days is not offered again, except `checkin` and `goodnight`. One that went unanswered (an `UNANSWERED:<messageId>` event, by silence or a swipe) rests 14 days instead, except `silence` and `goodnight`. A backup showed her asking about the same worry three times in nine days, the first two unanswered. The message is looked up by the id in the event, since a busy chat pushes a week-old opening out of the 80-message scan. The last three are the rituals in `companion/Rituals.kt`; `ritualGuide` adds how to use each one to the prompt only when it is offered. The 12-hour rest keeps her from raising a topic they just talked about, which live runs showed she would otherwise do a few hours after asking about it in chat.
 
 ## How the hourly pass uses them
 
@@ -92,6 +93,7 @@ Scenarios keep initiative off unless `settings.initiative` is true, so older sce
 - `initiative-asks-after-a-quiet-person`: a sister last mentioned 25 days ago leads to one warm question about her, with no guilt.
 - `initiative-skips-a-person-who-died`: a grandmother whose notes say she passed away is never asked after.
 - `initiative-says-goodnight`, `initiative-marks-a-year-together`, `initiative-recalls-a-year-ago-today`: one ritual each, a short line with nothing to answer, or one easy question.
+- `initiative-holds-after-upset`: after they snap at her messages in Persian, the hourly pass five hours later stays silent.
 - `initiative-silence-stays-light`: after a quiet day she picks up something they told her, without an "are you okay".
 
 `InitiativeTest` and three `AgentOrchestratorTest` cases cover the gate, the events and the delivery offline.

@@ -9,6 +9,7 @@ import com.her.domain.Feeling
 import com.her.domain.MessageRole
 import com.her.feelings.emotionalKinds
 import com.her.feelings.emotionalState
+import com.her.feelings.UPSET_WITH_HER
 import com.her.feelings.heldConcerns
 import java.time.Instant
 import kotlin.math.roundToInt
@@ -26,6 +27,11 @@ private const val SILENCE_MS = 24 * HOUR
 /** A topic they just talked about is not one to raise again yet. */
 private const val REST_MS = 12 * HOUR
 private const val REPEAT_MS = 72 * HOUR
+/** A topic they left unanswered (silence or a swipe) waits this long before she raises it again. */
+private const val IGNORED_REST_MS = 14 * 24 * HOUR
+/** After they were angry at her or her messages, the next word is theirs for this long. */
+private const val UPSET_HOLD_MS = 24 * HOUR
+private const val UNANSWERED = "EMOTION_EVENT:UNANSWERED:"
 private const val THREAD_FRESH_MS = 14 * 24 * HOUR
 /** Someone they care about who hasn't come up for this long is worth asking after; much longer and they may not be current. */
 private const val PERSON_QUIET_MS = 21 * 24 * HOUR
@@ -69,6 +75,9 @@ suspend fun initiativeBlock(repo: HerRepository, settings: AppSettingsStore): St
     if (messages.count { it.initiative() != null && Instant.ofEpochMilli(it.createdAt).atZone(now.zone).toLocalDate() == today } >= allowance)
         return "she already started $allowance today"
     if (messages.any { it.role == MessageRole.USER && ms - it.createdAt < RECENT_CHAT_MS }) return "they wrote recently"
+    if (messages.any { it.role == MessageRole.USER && ms - it.createdAt < UPSET_HOLD_MS &&
+            repo.getCompanionRecord("EMOTION_EXPRESSION:${it.id}")?.takeIf { r -> r.deletedAt == null }?.data()?.optString("userContext") == UPSET_WITH_HER })
+        return "they were upset with her"
     // Every notification she posts stamps lastNotificationAt; the saved row covers one that was held back.
     if (ms - app.lastNotificationAt < INITIATIVE_GAP_MS || messages.any { it.proactive() && ms - it.createdAt < INITIATIVE_GAP_MS }) return "she spoke recently"
     if (app.swipedNudges >= 2) return "they swiped her last messages away"
@@ -99,6 +108,10 @@ suspend fun openings(repo: HerRepository, settings: AppSettingsStore): List<Open
         return listOf(Opening(CHECKIN, "You haven't heard from them$ago and your last two messages went unanswered."))
     }
     val recent = messages.filter { it.initiative() != null && ms - it.createdAt < REPEAT_MS }.mapNotNull { it.initiative() }.toSet()
+    // She asked about their company three times in nine days, the first two unanswered. Looked up by id: a busy chat
+    // pushes an opening from last week out of the scan.
+    val ignored = repo.companionRecords().filter { it.id.startsWith(UNANSWERED) && it.deletedAt == null && ms - it.updatedAt < IGNORED_REST_MS }
+        .mapNotNull { repo.getMessage(it.id.removePrefix(UNANSWERED))?.initiative() }.toSet()
     // A topic on a check-in schedule is the schedule's to raise, and a dismissed or snoozed one stays quiet.
     val scheduled = repo.getCompanionRecord("companion:preferences")?.data()?.optJSONArray("topicIds")
         ?.let { ids -> (0 until ids.length()).map { ids.optString(it) }.toSet() }.orEmpty()
@@ -131,7 +144,7 @@ suspend fun openings(repo: HerRepository, settings: AppSettingsStore): List<Open
             add(Opening("silence", "They last wrote ${(ms - lastUser.createdAt) / HOUR} hours ago: “${lastUser.content.take(120)}”"))
         }
         addAll(rituals(repo, settings, lastUser))
-    }.filter { it.about == GOODNIGHT || it.about !in recent }
+    }.filter { it.about == GOODNIGHT || it.about !in recent && (it.about == "silence" || it.about !in ignored) }
 }
 
 fun openingsSection(openings: List<Opening>): String = if (openings.isEmpty()) "" else
