@@ -4,6 +4,8 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [0.3.5] - 2026-12-10
+
 ### Changed
 - On Her Cloud, finding memories by meaning now uses Her Cloud's own model (her-embedding) instead of one it doesn't offer. Connecting with a newer Her Cloud QR code or gift card sets it up and turns it on for you. Older cards still work.
 
@@ -397,7 +399,8 @@ The first product cut. The release APK job did not finish because CI tests faile
 - A Memory page for lasting facts.
 - Signed APKs publish from version tags.
 
-[Unreleased]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.4...HEAD
+[Unreleased]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.5...HEAD
+[0.3.5]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.1...v0.3.2
