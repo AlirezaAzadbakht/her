@@ -6,6 +6,7 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 
 ### Fixed
 - When a few of Her's messages go unanswered, her next one no longer comes out garbled, like notes about you instead of a message to you.
+- The weekly look-back in your first morning note of the week now mentions the tasks you finished, not only what's still open or slipped. Catching up after time away does too.
 - In the **Memory** and **Lists** tabs and chat checklists, a Persian name or item in an English layout (or an English one in Persian) now lines up with the rest of its row instead of sticking to the far side.
 
 ## [0.3.4] - 2026-12-08

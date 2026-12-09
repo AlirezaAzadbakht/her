@@ -104,6 +104,8 @@ internal fun ToolRegistry.registerSupportTools() {
         }
         if (person == null) {
             repo.tasks().filter { it.status == TaskStatus.OPEN && relevant(it.title) && (it.updatedAt >= since || (it.dueAt != null && it.dueAt <= until)) }.forEach { add(it.id, "TASK", it.title, it.updatedAt, it.dueAt) }
+            // A wrap-up says what got done, not only what is left.
+            repo.tasks().filter { it.status == TaskStatus.DONE && relevant(it.title) && (it.doneAt ?: 0L) >= since }.forEach { add(it.id, "TASK_DONE", it.title, it.doneAt!!) }
             repo.calendarInRange(now, until).filter { relevant(it.title) }.forEach { add(it.id, "EVENT", it.title, it.updatedAt, it.startAt) }
         }
         repo.commitments().filter { it.status in setOf(CommitmentStatus.OPEN, CommitmentStatus.MISSED) && (person?.let { p -> it.promisedTo == p || it.promisedTo == repo.getPerson(p)?.name } ?: relevant(it.title)) }.forEach { add(it.id, "COMMITMENT", it.title, it.updatedAt, it.dueAt) }
