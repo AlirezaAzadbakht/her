@@ -137,7 +137,7 @@ fun SettingsScreen(vm: HerViewModel) {
     var model by rememberSaveable { mutableStateOf(llm.model) }
     var searchUrl by rememberSaveable { mutableStateOf(app.webSearchEndpoint) }
     var searchKey by remember { mutableStateOf(app.webSearchApiKey) }
-    var embeddingModel by rememberSaveable { mutableStateOf(app.embeddingModel) }
+    var embeddingModel by rememberSaveable { mutableStateOf(com.her.data.secure.embeddingModelFor(llm.baseUrl, app.embeddingModel)) }
     var backgroundModel by rememberSaveable { mutableStateOf(app.backgroundModel) }
     var backgroundCap by rememberSaveable { mutableStateOf(app.backgroundTokenCap.takeIf { it > 0 }?.toString().orEmpty()) }
     var advanced by rememberSaveable { mutableStateOf(false) }
@@ -225,6 +225,7 @@ fun SettingsScreen(vm: HerViewModel) {
                     base = cloud.baseUrl
                     key = cloud.apiKey
                     model = cloud.model
+                    embeddingModel = cloud.embeddingModel ?: com.her.data.secure.embeddingModelFor(cloud.baseUrl, app.embeddingModel)
                     testedHere = true
                     vm.saveAndTest(cloud)
                 }
