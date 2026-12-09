@@ -1,5 +1,6 @@
 package com.her
 
+import com.her.core.JalaliDate
 import com.her.core.RelativeTimeParser
 import java.time.LocalDate
 import java.time.LocalTime
@@ -41,6 +42,30 @@ class RelativeTimeParserTest {
             "یه ماه" to now.plusMonths(1), "تا دو هفته دیگه" to now.plusWeeks(2), "دو ساعت" to now.plusHours(2),
         ).forEach { (phrase, expected) -> assertEquals(phrase, expected, RelativeTimeParser.parse(phrase, now)) }
         assertNull(RelativeTimeParser.parse("2 days ago", now))
+    }
+
+    /** From a live run: a Persian chat said "by Friday", and `remember` got "جمعه", which nothing read. */
+    @Test
+    fun persianWeekdaysReadLikeTheirEnglishNames() {
+        listOf(
+            "جمعه" to "friday", "شنبه" to "saturday", "یکشنبه" to "sunday", "یک‌شنبه" to "sunday", "يكشنبه" to "sunday",
+            "دوشنبه" to "monday", "سه‌شنبه" to "tuesday", "سه شنبه" to "tuesday", "سهشنبه" to "tuesday",
+            "چهارشنبه" to "wednesday", "پنجشنبه" to "thursday", "پنج‌شنبه" to "thursday", "جمعة" to "friday",
+            "جمعه ساعت ۵ عصر" to "friday at 5pm", "جمعه ساعت ۹ صبح" to "friday at 9am", "دوشنبه ۱۰:۳۰" to "monday 10:30",
+            "تا جمعه" to "by friday", "تا یکشنبه ساعت ۸ شب" to "by sunday at 8pm",
+            "این شنبه" to "this saturday", "روز جمعه" to "on friday", "هر دوشنبه" to "every monday", "جمعه‌ها" to "fridays",
+            "جمعه بعد" to "next friday", "جمعهٔ آینده" to "next friday", "جمعه‌ی بعد" to "next friday", "شنبه دیگه" to "next saturday",
+        ).forEach { (persian, english) ->
+            val expected = RelativeTimeParser.parse(english, now)
+            assertNotNull(english, expected)
+            assertEquals(persian, expected, RelativeTimeParser.parse(persian, now))
+        }
+        // Said on a Friday afternoon, a morning that is gone means next week's, as in English.
+        assertEquals(LocalDate.of(2026, 9, 18), RelativeTimeParser.parse("جمعه ساعت ۹ صبح", now)?.toLocalDate())
+        // The context's Jalali dates put the weekday first.
+        assertEquals(JalaliDate.parse("27 شهریور 1405", now), RelativeTimeParser.parse("جمعه 27 شهریور 1405", now)?.toLocalDate())
+        assertEquals(LocalTime.of(10, 0), RelativeTimeParser.parse("جمعه ۲۷ شهریور ساعت ۱۰", now)?.toLocalTime())
+        listOf("شب", "شنبه‌بازار", "جمعهات").forEach { assertNull(it, RelativeTimeParser.parse(it, now)) }
     }
 
     @Test

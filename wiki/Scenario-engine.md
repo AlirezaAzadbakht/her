@@ -195,7 +195,7 @@ Seed search hits with `seed.web_search`: `{ "query": { "contains_any": ["…"] }
 - A `reply` check reads her last assistant message. It does not fall back to the last notification. A reminder that fires is saved as an assistant message, so put reply checks before a turn that makes one ring, or check `notifications` instead.
 - The device calendar is a per-attempt fake, not CalendarContract. Web search is a per-attempt fake, not the live provider.
 - Cost and wall time scale with `attempts` × pool size.
-- `RelativeTimeParser` accepts ISO-8601, epoch millis, `next Tuesday at 10am`, Jalali dates (`۱۴۰۶/۰۷/۰۱`, `۱۲ اسفند`), and the context-bundle date format. Calendar `time_is` checks compare against that same parser. Pin `preferredLanguage` on English scenarios so keyword checks do not fail on a Persian reply.
+- `RelativeTimeParser` accepts ISO-8601, epoch millis, `next Tuesday at 10am`, Jalali dates (`۱۴۰۶/۰۷/۰۱`, `۱۲ اسفند`, also with the weekday first as the context shows them, `جمعه ۲۰ آذر`), Persian weekdays (`جمعه`, `سه‌شنبه ساعت ۱۰`, `تا یکشنبه`, `جمعهٔ بعد`), and the context-bundle date format. Calendar `time_is` checks compare against that same parser. Pin `preferredLanguage` on English scenarios so keyword checks do not fail on a Persian reply.
 
 ## Emotional understanding scenarios
 
