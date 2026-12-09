@@ -5,6 +5,7 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 ## [Unreleased]
 
 ### Fixed
+- When you leave one of Her's questions unanswered, she waits two weeks before asking about it again, not three days. And after you're annoyed with her messages, she doesn't start a new conversation for a day.
 - When a few of Her's messages go unanswered, her next one no longer comes out garbled, like notes about you instead of a message to you.
 - The weekly look-back in your first morning note of the week now mentions the tasks you finished, even one you told her about the day before, not only what's still open or slipped. Catching up after time away does too.
 - In the **Memory** and **Lists** tabs and chat checklists, a Persian name or item in an English layout (or an English one in Persian) now lines up with the rest of its row instead of sticking to the far side.

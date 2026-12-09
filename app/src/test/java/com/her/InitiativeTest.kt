@@ -131,6 +131,32 @@ class InitiativeTest {
         assertTrue(row.data().getBoolean("swiped"))
     }
 
+    /** From a real backup: she asked about their company on Dec 1, 6 and 9, the first two unanswered. */
+    @Test fun aTopicTheyLeftUnansweredRestsTwoWeeks() = runBlocking {
+        setUp()
+        thread()
+        reachOut("thread:job")
+        clock.advance(3 * hour)
+        noteUnanswered(repo, swiped = false)
+        clock.advance(4 * 24 * hour)
+        assertNull(initiativeBlock(repo, settings))
+        val offered = openings(repo, settings).map { it.about }
+        assertTrue(offered.toString(), "silence" in offered && "thread:job" !in offered)
+    }
+
+    @Test fun afterTheyWereUpsetWithHerSheWaitsADay() = runBlocking {
+        setUp()
+        val angry = user("What is this junk? Stop sending me these")
+        val data = JSONObject().put("sourceMessageId", angry.id).put("userContext", com.her.feelings.UPSET_WITH_HER).put("origin", "FAST")
+        repo.saveCompanionRecord(CompanionRecord("EMOTION_EXPRESSION:${angry.id}", "EMOTION_EXPRESSION:${angry.id}", "EMOTION_EXPRESSION",
+            data.toString(), angry.createdAt, angry.createdAt, repo.deviceId, 1))
+        clock.advance(5 * hour)
+        assertEquals("they were upset with her", initiativeBlock(repo, settings))
+        assertTrue(openings(repo, settings).isEmpty())
+        clock.advance(20 * hour)
+        assertNull(initiativeBlock(repo, settings))
+    }
+
     @Test fun gatesHoldHerBack() = runBlocking {
         setUp("Zen")
         reachOut("silence")
