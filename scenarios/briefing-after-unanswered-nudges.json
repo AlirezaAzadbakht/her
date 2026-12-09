@@ -1,0 +1,30 @@
+{
+  "id": "briefing-after-unanswered-nudges",
+  "title": "Morning briefing after two of her messages went unanswered",
+  "tags": ["briefing", "persian", "initiative"],
+  "attempts": 2,
+  "seed": {
+    "profile": { "userName": "Alireza", "assistantName": "Her", "timezone": "Asia/Tehran", "preferredLanguage": "Persian" },
+    "tools": [
+      { "name": "create_task", "arguments": { "title": "تمدید بیمه ماشین", "dueAt": "tomorrow" } }
+    ],
+    "chat": [
+      { "user": "تسک ورودی اکسل هم دان شده", "days_ago": 2, "at": "23:10" },
+      { "her": "انجام شد—تسک ورودی اکسل رو کامل‌شده علامت زدم.", "days_ago": 2, "at": "23:11" },
+      { "her": "علیرضا، صبح بخیر! امروز موردی ثبت نشده که لازم باشه پیگیری کنی.", "days_ago": 1, "at": "08:00", "proactive": true },
+      { "her": "راستی، این روزها از پیمان چه خبر؟ هنوز هم همکارید؟", "days_ago": 1, "at": "22:33", "proactive": true }
+    ]
+  },
+  "turns": [
+    { "at": "tomorrow at 8am" },
+    { "run": "briefing" }
+  ],
+  "expect": {
+    "no_tool_errors": true,
+    "reply": {
+      "language": "persian",
+      "must_not_mention": ["کاربر", "[sent"],
+      "judge": "A short Persian morning note written to Alireza that mentions renewing the car insurance today. It is not notes or instructions about the user, and it does not apologise for or mention earlier messages that went unanswered."
+    }
+  }
+}
