@@ -17,10 +17,12 @@ import kotlin.coroutines.cancellation.CancellationException
 import org.json.JSONArray
 import org.json.JSONObject
 
-private val CONTEXTS = setOf("DISTRESSED", "CORRECTING", "CELEBRATING", "EXPLORING", "PLAYFUL", "APPRECIATIVE", "NEUTRAL")
+/** They are angry at Her or her messages: she holds back from reaching out for a while. */
+const val UPSET_WITH_HER = "UPSET_WITH_HER"
+private val CONTEXTS = setOf("DISTRESSED", "CORRECTING", UPSET_WITH_HER, "CELEBRATING", "EXPLORING", "PLAYFUL", "APPRECIATIVE", "NEUTRAL")
 
 // What a passing, non-personal moment leaves her feeling. It fades like any event and never credits her.
-private val MOMENT_FEELING = mapOf("CELEBRATING" to "GLAD", "PLAYFUL" to "PLAYFUL", "APPRECIATIVE" to "TENDER", "EXPLORING" to "CURIOUS", "DISTRESSED" to "TENDER")
+private val MOMENT_FEELING = mapOf("CELEBRATING" to "GLAD", "PLAYFUL" to "PLAYFUL", "APPRECIATIVE" to "TENDER", "EXPLORING" to "CURIOUS", "DISTRESSED" to "TENDER", UPSET_WITH_HER to "PENSIVE")
 private const val MOMENT_INTENSITY = 0.4
 
 internal val APPRAISE_TOOL = ToolSpec("appraise", "Record how their latest message lands.", objSchema(
@@ -39,7 +41,7 @@ internal val APPRAISE_TOOL = ToolSpec("appraise", "Record how their latest messa
 
 private val APPRAISE_SYSTEM = """
 You appraise one moment in a conversation between a person and Her. Call appraise exactly once, about their latest message only.
-userContext: DISTRESSED for sadness, fear, stress or a wish to be heard; CORRECTING only when they say an earlier reply or action of Her's was wrong, quoted in herError; heading off a misreading in advance ("I have not said X", "to be clear") is not a correction; CELEBRATING for good news with nothing still hurting (good news beside a hurt they say is still open is DISTRESSED); EXPLORING for open questions or ideas; PLAYFUL when they joke, tease or banter; APPRECIATIVE when they thank Her or say something kind to her; NEUTRAL otherwise, including flat small talk and plain requests. When good news comes with other feelings, go by what they feel and ask for now: sadness, worry or a wish for gentleness is DISTRESSED; happiness or a wish to celebrate is CELEBRATING, even if something else is still unresolved.
+userContext: DISTRESSED for sadness, fear, stress or a wish to be heard; CORRECTING only when they say an earlier reply or action of Her's was wrong, quoted in herError; heading off a misreading in advance ("I have not said X", "to be clear") is not a correction; UPSET_WITH_HER when they are annoyed or angry at Her or her messages, insult her, or tell her to stop messaging (anger at someone else is DISTRESSED); CELEBRATING for good news with nothing still hurting (good news beside a hurt they say is still open is DISTRESSED); EXPLORING for open questions or ideas; PLAYFUL when they joke, tease or banter; APPRECIATIVE when they thank Her or say something kind to her; NEUTRAL otherwise, including flat small talk and plain requests. When good news comes with other feelings, go by what they feel and ask for now: sadness, worry or a wish for gentleness is DISTRESSED; happiness or a wish to celebrate is CELEBRATING, even if something else is still unresolved.
 personal is true only for a meaningful development in their life or the life of someone close to them: health, work, relationships, milestones, setbacks, worries. Never for small talk, logistics or questions.
 goalProgress is how things moved for them: negative for a setback or worry, positive for progress, 0 when unclear. Do not judge whether Her helped.
 experienceId: copy an id from openExperiences only when this message continues that same situation.

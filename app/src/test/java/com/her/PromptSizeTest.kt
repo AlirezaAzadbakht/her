@@ -148,6 +148,14 @@ class PromptSizeTest {
     private suspend fun say(role: com.her.domain.MessageRole, text: String, meta: String? = null) =
         repo.saveMessage(repo.newChatMessage(role, text, com.her.domain.MessageStatus.SENT, meta))
 
+    @Test
+    fun queryRecordsNamesTheLocalTimeOfAStoredMoment() = runBlocking {
+        repo.saveProfile(repo.getProfile().copy(timezone = "Asia/Tehran"))
+        assertTrue(tools.execute("create_task", """{"title":"Call dad","dueAt":"2026-12-16T19:00:00+03:30"}""").ok)
+        val result = tools.execute("query_records", """{"sql":"SELECT title, dueAt FROM tasks WHERE deletedAt IS NULL"}""")
+        assertTrue(result.payloadJson, result.payloadJson.contains("1797435000000 (Wednesday, December 16, 2026 at 7:00 PM)"))
+    }
+
     private companion object {
         // Just above the trimmed sizes (tools 38159, system 27410, empty bundle 776).
         const val TOOL_CHARS = 49_000

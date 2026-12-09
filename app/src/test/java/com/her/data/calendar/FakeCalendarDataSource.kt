@@ -19,6 +19,9 @@ class FakeCalendarDataSource(
     )
 
     private val events = linkedMapOf<String, Stored>()
+
+    /** How much later than its stored start the phone matches an event, like an all-day one's UTC midnight in Tehran. */
+    var matchShiftMs = 0L
     private var nextId = 1L
 
     fun all(): List<Stored> = events.values.toList()
@@ -53,7 +56,7 @@ class FakeCalendarDataSource(
         val now = nowMillis()
         return Result.success(
             events.values
-                .filter { CalendarWindows.overlaps(it.startAt, it.endAt, from, to) }
+                .filter { CalendarWindows.overlaps(it.startAt + matchShiftMs, it.endAt?.plus(matchShiftMs), from, to) }
                 .map { it.toDomain(now) },
         )
     }
