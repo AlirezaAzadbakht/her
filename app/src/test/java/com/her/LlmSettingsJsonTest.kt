@@ -3,7 +3,10 @@ package com.her
 import android.app.Application
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
+import com.her.data.secure.DEFAULT_EMBEDDING_MODEL
+import com.her.data.secure.HER_CLOUD_EMBEDDING_MODEL
 import com.her.data.secure.LlmSettings
+import com.her.data.secure.embeddingModelFor
 import com.her.ui.onboarding.qrTexts
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -29,6 +32,27 @@ class LlmSettingsJsonTest {
             LlmSettings("https://api.her-project.ir/v1", "sk-her-abc", "her-model"),
             LlmSettings.fromJson(copied),
         )
+    }
+
+    @Test
+    fun readsTheEmbeddingModelANewerCodeNames() {
+        val named = """{"base_url":"https://api.her-project.ir/v1","model_name":"her-model","api_key":"sk-her-abc","embedding_model_name":"her-embedding"}"""
+        assertEquals("her-embedding", LlmSettings.fromJson(named)!!.embeddingModel)
+        val blank = """{"base_url":"https://api.her-project.ir/v1","model_name":"her-model","api_key":"sk-her-abc","embedding_model_name":" "}"""
+        assertNull(LlmSettings.fromJson(blank)!!.embeddingModel)
+    }
+
+    /** Gift cards already sent name no embedding model: on Her Cloud the old default means Her Cloud's own. */
+    @Test
+    fun herCloudDefaultsToItsOwnEmbeddingModel() {
+        val cloud = "https://api.her-project.ir/v1"
+        assertEquals(HER_CLOUD_EMBEDDING_MODEL, embeddingModelFor(cloud, DEFAULT_EMBEDDING_MODEL))
+        assertEquals(HER_CLOUD_EMBEDDING_MODEL, embeddingModelFor(" https://API.her-project.ir/v1/ ", ""))
+        assertEquals("my-embedder", embeddingModelFor(cloud, " my-embedder "))
+        assertEquals(DEFAULT_EMBEDDING_MODEL, embeddingModelFor("https://api.openai.com/v1", DEFAULT_EMBEDDING_MODEL))
+        assertEquals(DEFAULT_EMBEDDING_MODEL, embeddingModelFor("https://api.openai.com/v1", ""))
+        assertEquals(DEFAULT_EMBEDDING_MODEL, embeddingModelFor("https://her-project.ir.example.com/v1", ""))
+        assertEquals(DEFAULT_EMBEDDING_MODEL, embeddingModelFor("not a url", ""))
     }
 
     @Test

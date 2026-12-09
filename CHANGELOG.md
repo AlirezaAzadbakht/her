@@ -4,6 +4,9 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+### Changed
+- On Her Cloud, finding memories by meaning now uses Her Cloud's own model (her-embedding) instead of one it doesn't offer. Connecting with a newer Her Cloud QR code or gift card sets it up and turns it on for you. Older cards still work.
+
 ### Fixed
 - When you leave one of Her's questions unanswered, she waits two weeks before asking about it again, not three days. And after you're annoyed with her messages, she doesn't start a new conversation for a day.
 - Her no longer stalls for minutes before a reply or her morning note when your AI provider is slow to answer, or lacks the model she uses to search your memories. She stops asking for a missing one until the app restarts.
