@@ -48,7 +48,7 @@ An optional review date uses the same topic opt-in, sensitivity consent, quiet h
 
 ## Focused briefings
 
-`get_situation_briefing` combines relevant tasks, commitments, local events, waiting-on items, threads and decisions within a bounded window. It prioritizes deadlines and recent changes, returns up to eight items, identifies omissions, and marks stale/missing coverage. Expand with existing record tools. It creates no saved briefing copy or notification schedule.
+`get_situation_briefing` combines relevant open tasks, tasks finished within the window (`TASK_DONE`), commitments, local events, waiting-on items, threads and decisions within a bounded window. It prioritizes deadlines and recent changes, returns up to eight items, identifies omissions, and marks stale/missing coverage. Expand with existing record tools. It creates no saved briefing copy or notification schedule.
 
 Person briefings require an exact person ID. They use explicitly linked commitments/threads/waiting-on/decisions, exclude sensitive companion records, and do not search arbitrary personal memories for name matches. Unlinked calendar events are intentionally omitted from person briefings. Briefings describe stored evidence, not monitoring of inaccessible sources.
 

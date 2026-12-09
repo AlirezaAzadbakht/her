@@ -5,6 +5,7 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 ## [Unreleased]
 
 ### Fixed
+- The weekly look-back in your first morning note of the week now mentions the tasks you finished, not only what's still open or slipped. Catching up after time away does too.
 - In the **Memory** and **Lists** tabs and chat checklists, a Persian name or item in an English layout (or an English one in Persian) now lines up with the rest of its row instead of sticking to the far side.
 
 ## [0.3.4] - 2026-12-08
