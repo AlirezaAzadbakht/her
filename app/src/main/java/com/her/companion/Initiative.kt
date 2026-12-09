@@ -69,7 +69,7 @@ suspend fun initiativeBlock(repo: HerRepository, settings: AppSettingsStore): St
     if (messages.count { it.initiative() != null && Instant.ofEpochMilli(it.createdAt).atZone(now.zone).toLocalDate() == today } >= allowance)
         return "she already started $allowance today"
     if (messages.any { it.role == MessageRole.USER && ms - it.createdAt < RECENT_CHAT_MS }) return "they wrote recently"
-    // The briefing is saved without the proactive flag, but every notification she posts stamps lastNotificationAt.
+    // Every notification she posts stamps lastNotificationAt; the saved row covers one that was held back.
     if (ms - app.lastNotificationAt < INITIATIVE_GAP_MS || messages.any { it.proactive() && ms - it.createdAt < INITIATIVE_GAP_MS }) return "she spoke recently"
     if (app.swipedNudges >= 2) return "they swiped her last messages away"
     // Asking her to pause check-ins pauses this too; a check-in that is due is her reaching out already.

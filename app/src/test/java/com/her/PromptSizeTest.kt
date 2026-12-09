@@ -116,6 +116,38 @@ class PromptSizeTest {
         assertFalse(history[history.size - 2].content!!.endsWith("…"))
     }
 
+    @Test
+    fun herUnansweredMessagesBecomeOneNoteAtTheEnd() = runBlocking {
+        say(com.her.domain.MessageRole.USER, "Mark the Excel task done")
+        say(com.her.domain.MessageRole.ASSISTANT, "Done, marked it.")
+        say(com.her.domain.MessageRole.ASSISTANT, "Morning! Dentist at 10.", """{"proactive":true}""")
+        say(com.her.domain.MessageRole.ASSISTANT, "How is Peyman these days?", """{"proactive":true,"initiative":"person:p1"}""")
+        say(com.her.domain.MessageRole.ASSISTANT, "Take your vitamin D", """{"reminder":"r1"}""")
+        val history = contextBuilder.build().messages.drop(2)
+        val note = history.last()
+        val text = note.content.orEmpty()
+        assertEquals("system", note.role)
+        assertTrue(text, text.startsWith(com.her.agent.prompt.UNANSWERED_NOTE))
+        assertTrue(text, text.indexOf("Dentist") in 0 until text.indexOf("Peyman") && text.indexOf("Peyman") < text.indexOf("vitamin D"))
+        // Her reply to their message is not one she sent on her own: it stays her turn.
+        assertEquals("assistant", history[history.size - 2].role)
+        assertEquals("Done, marked it.", history[history.size - 2].content)
+        assertTrue(history.none { it.role == "assistant" && "[sent" in it.content.orEmpty() })
+
+        // Once they write, a chat turn sees her messages as her own turns again.
+        say(com.her.domain.MessageRole.USER, "hi")
+        val chat = contextBuilder.build("hi").messages.drop(2)
+        assertTrue(chat.none { it.content.orEmpty().startsWith(com.her.agent.prompt.UNANSWERED_NOTE) })
+        assertEquals("hi", chat.last().content)
+
+        // A single unanswered message is left as it is.
+        say(com.her.domain.MessageRole.ASSISTANT, "Lunch with Sara at 1.", """{"proactive":true}""")
+        assertEquals("assistant", contextBuilder.build().messages.last().role)
+    }
+
+    private suspend fun say(role: com.her.domain.MessageRole, text: String, meta: String? = null) =
+        repo.saveMessage(repo.newChatMessage(role, text, com.her.domain.MessageStatus.SENT, meta))
+
     private companion object {
         // Just above the trimmed sizes (tools 38159, system 27410, empty bundle 776).
         const val TOOL_CHARS = 49_000

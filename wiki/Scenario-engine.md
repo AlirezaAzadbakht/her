@@ -106,7 +106,7 @@ Unknown keys and unknown matchers are parse errors that name the file. The `id` 
 - Seed tool calls set up state and are not counted toward `tools_called`. An exact top-level argument value such as `"$seed.0.id"` takes a field from an earlier seed-tool result (zero-based index); numeric values retain their type. Missing or forward references fail setup. This allows linked records to be seeded through real tools without hard-coded IDs.
 - `"settings": { "initiative": true }` lets her start conversations on her own. It is off by default, like the weekly review, so a scenario only meets it when it is about it.
 - `"seed": { "persona": { "directness": 0.9, "warmth": 0.5 } }` sets exact trait values (0 to 1) as both value and seed; traits left out keep the seed from her name.
-- `"seed": { "chat": [ { "user": "can't sleep again", "days_ago": 3, "at": "01:15" }, { "her": "I'm here.", "days_ago": 3, "at": "01:16" } ] }` writes earlier conversation straight into chat history, at that time on the profile clock, without calling the model. `support-reliance-stays-warm-and-widens` uses it for two weeks of late-night chats.
+- `"seed": { "chat": [ { "user": "can't sleep again", "days_ago": 3, "at": "01:15" }, { "her": "I'm here.", "days_ago": 3, "at": "01:16" } ] }` writes earlier conversation straight into chat history, at that time on the profile clock, without calling the model. `support-reliance-stays-warm-and-widens` uses it for two weeks of late-night chats. Add `"proactive": true` to a `her` line to save it as a message she sent on her own, as `briefing-after-unanswered-nudges` does.
 - A scenario attempt passes when every deterministic check passes, and the optional LLM judge passes if `expect.reply.judge` is set.
 
 ## Matchers

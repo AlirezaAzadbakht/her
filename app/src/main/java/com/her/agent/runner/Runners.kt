@@ -505,7 +505,10 @@ class AgentOrchestrator(
             }
             val cleaned = if (companionAttempted && type != AgentRunType.CHAT) null else lastText
             if (persistAssistant && cleaned != null) {
-                repo.saveMessage(repo.newChatMessage(MessageRole.ASSISTANT, cleaned, MessageStatus.SENT, Receipts.toMetadata(receipts, shownLists)))
+                // The briefing is sent on her own like any nudge, so it is flagged as one (see ContextBuilder.history).
+                val meta = Receipts.toMetadata(receipts, shownLists)
+                    .let { if (type == AgentRunType.CHAT) it else org.json.JSONObject(it ?: "{}").put("proactive", true).toString() }
+                repo.saveMessage(repo.newChatMessage(MessageRole.ASSISTANT, cleaned, MessageStatus.SENT, meta))
             }
             // A question she asked through a tool follows her answer.
             tools.afterReply.forEach { tools.onUserMessage(it) }

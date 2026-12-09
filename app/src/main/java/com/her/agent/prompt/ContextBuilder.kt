@@ -47,6 +47,7 @@ internal const val HISTORY_CHARS = 12_000
 private const val FULL_RECENT = 4
 private const val CLIPPED_CHARS = 1_200
 private const val SECTION_LINES = 16
+internal const val UNANSWERED_NOTE = "You sent these on your own since their last message, and they haven't replied yet (oldest first):"
 
 class ContextBuilder(
     private val repo: HerRepository,
@@ -353,23 +354,38 @@ class ContextBuilder(
     /**
      * The newest messages that fit in [HISTORY_CHARS]; the newest always goes. Older ones are clipped, since the
      * digest note and search_chat_history cover what falls out.
+     *
+     * Two or more messages she sent on her own since their last message become one note at the end. Left as her own
+     * turns, a pile with nothing after it to answer had a background pass write notes to itself, or copy the stamp
+     * format, instead of a message to them.
      */
     private fun history(recent: List<com.her.domain.ChatMessage>, zone: ZoneId, today: java.time.LocalDate): List<LlmMessage> {
+        val unanswered = recent.takeLastWhile { it.unprompted() }.size.takeIf { it >= 2 } ?: 0
         val kept = ArrayDeque<LlmMessage>()
+        val sentAlone = ArrayDeque<String>()
         var chars = 0
         for ((age, msg) in recent.asReversed().withIndex()) {
             // "Tomorrow" in a message from an earlier day counts from that day, so that message carries its date.
-            // Only theirs: a stamp on her own lines would teach her to write one.
+            // Only theirs: a stamp on her own lines would teach her to write one. The note's times are not her lines.
             val sent = Instant.ofEpochMilli(msg.createdAt).atZone(zone)
             val stamp = if (msg.role == MessageRole.USER && sent.toLocalDate() != today) "[sent ${sent.format(sentFormat)}] " else ""
             val saved = if (msg.role == MessageRole.USER) savedBefore(recent, recent.lastIndex - age) else ""
-            val content = saved + stamp + body(msg, if (age < FULL_RECENT) Int.MAX_VALUE else CLIPPED_CHARS)
+            val text = saved + stamp + body(msg, if (age < FULL_RECENT) Int.MAX_VALUE else CLIPPED_CHARS)
+            val content = if (age < unanswered) "- ${sent.format(sentFormat)}: $text" else text
             if (age > 0 && chars + content.length > HISTORY_CHARS) break
             chars += content.length
-            kept.addFirst(LlmMessage(role = msg.role.name.lowercase(), content = content))
+            if (age < unanswered) sentAlone.addFirst(content) else kept.addFirst(LlmMessage(role = msg.role.name.lowercase(), content = content))
+        }
+        if (sentAlone.isNotEmpty()) {
+            kept.addLast(LlmMessage(role = "system", content = "$UNANSWERED_NOTE\n" + sentAlone.joinToString("\n")))
         }
         return kept
     }
+
+    /** Sent on her own (a nudge, the briefing, a reminder or a focus notice), not as a reply to them. */
+    private fun com.her.domain.ChatMessage.unprompted(): Boolean = role == MessageRole.ASSISTANT &&
+        metadataJson?.let { runCatching { org.json.JSONObject(it) }.getOrNull() }
+            ?.let { it.optBoolean("proactive") || it.has("reminder") || it.optBoolean("focus") } == true
 
     private fun body(msg: com.her.domain.ChatMessage, clip: Int = Int.MAX_VALUE): String {
         val full = msg.promptText().let { if (msg.role == MessageRole.ASSISTANT) Receipts.stripLeaked(it) else it }
