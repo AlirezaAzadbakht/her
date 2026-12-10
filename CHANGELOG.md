@@ -44,6 +44,7 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - With something typed while she's still replying, the button now sends it, as the keyboard does, instead of showing Stop.
 - A notice about a file that wouldn't read or an undo that failed now has an OK button instead of a Try again that did nothing.
 - The Developer and Logs sections in Settings are now in Persian too.
+- A lookup Her runs in your records, or one you type on the Memory tab's query screen, can no longer change or delete anything, even when it is worded to slip past the read-only check.
 
 ## [0.3.5] - 2026-12-10
 

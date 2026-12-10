@@ -127,6 +127,25 @@ class SqlBrowserTest {
         ).forEach { assertTrue(it, browser.queryRecords(it, 10).error != null) }
     }
 
+    @Test
+    fun writesHiddenBehindAReadKeywordAreRolledBack() {
+        db.openHelper.writableDatabase.execSQL(
+            "INSERT INTO people(id, name, confidence, createdAt, updatedAt, deviceId, version) VALUES ('p1', 'Sara', 1, 0, 0, 'd', 1)",
+        )
+        val version = browser.query("PRAGMA user_version").rows.single().single()
+        listOf(
+            "WITH x AS (SELECT 1) DELETE FROM people",
+            "WITH x AS (SELECT 1) UPDATE people SET name = 'X'",
+            "WITH x AS (SELECT 1) INSERT INTO people(id, name, confidence, createdAt, updatedAt, deviceId, version) VALUES ('p2', 'Y', 1, 0, 0, 'd', 1)",
+            "PRAGMA user_version = 0",
+        ).forEach { browser.query(it) }
+        assertEquals(listOf(listOf<String?>("Sara")), browser.query("SELECT name FROM people").rows)
+        assertEquals(version, browser.query("PRAGMA user_version").rows.single().single())
+        // The agent's path takes the same route.
+        browser.queryRecords("WITH x AS (SELECT 1) DELETE FROM tasks", 10)
+        assertEquals("Sara", browser.query("SELECT name FROM people").rows.single().single())
+    }
+
     private fun longMemory(id: String, content: String, at: Long) = LongTermMemoryEntity(
         id = id,
         content = content,
