@@ -301,7 +301,6 @@ class AgentOrchestrator(
         return result
     }
 
-    /** The topics on their watch list for the morning note to look up, only while web search is on. */
     /** A sustained drop in their energy, said once a week at most, in the morning note. */
     private suspend fun energyNote(): String {
         val now = nowMillis()
@@ -311,6 +310,7 @@ class AgentOrchestrator(
         return "\n\n" + Identity.BRIEFING_ENERGY_PROMPT + "\nThis week's average energy: $recent of 5. The three weeks before: $before."
     }
 
+    /** The topics on their watch list for the morning note to look up, only while web search is on. */
     private suspend fun watchNote(): String {
         if (!settings.read().webSearchEnabled) return ""
         // ponytail: three topics a morning keeps the briefing inside its 8 calls; rotate through the rest if lists grow.

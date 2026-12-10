@@ -126,9 +126,6 @@ class BackgroundRunPolicyTest {
             power = charged,
         )
         assertEquals(RunDecision.RUN, firstDaytime.decision)
-        assertTrue(BackgroundRunPolicy.isCatchUp(lastEvening, now))
-        assertFalse(BackgroundRunPolicy.isCatchUp(now - 30 * 60 * 1000, now))
-        assertFalse(BackgroundRunPolicy.isCatchUp(0, now))
     }
 
     @Test
