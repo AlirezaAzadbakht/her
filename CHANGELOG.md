@@ -4,6 +4,14 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+### Added
+- In the **Lists** tab: share a list with someone (⋮ → Share list), clear what's done from tasks and lists, and paste several lines at once to add them as separate items. Due dates can have a time now, not only a day.
+- Deleting something in the **Lists** tab, ticking everything, or deleting a whole list shows **Undo** for a few seconds.
+- Ask Her to rename a list ("call the room list bedroom").
+
+### Changed
+- In the **Lists** tab, what's done folds away under its heading. On Groceries it starts folded, so what you bought doesn't bury what you still need.
+
 ## [0.3.5] - 2026-12-10
 
 ### Changed

@@ -474,6 +474,16 @@ class HerRepository(
         true
     }
 
+    /** Undo on the Lists tab: puts rows back as they were, deleted ones too. */
+    suspend fun restoreListItems(before: List<GroceryItem>): Unit = db.withTransaction {
+        before.forEach { old -> getGrocery(old.id)?.let { now -> saveByHand(now, old) } }
+    }
+
+    /** Undo on the Lists tab for tasks. */
+    suspend fun restoreTasks(before: List<TaskItem>): Unit = db.withTransaction {
+        before.forEach { old -> getTask(old.id)?.let { now -> saveTask(old.copy(deletedAt = null, updatedAt = nowMillis(), version = now.version + 1)) } }
+    }
+
     private suspend fun listInOrder(list: String) = groceries().filter { it.list == list }.sortedWith(compareBy({ it.position }, { it.createdAt }))
 
     suspend fun nextListPosition(list: String): Int = (groceries().filter { it.list == list }.maxOfOrNull { it.position } ?: -1) + 1

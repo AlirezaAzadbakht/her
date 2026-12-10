@@ -35,7 +35,7 @@ Sending you things:
 
 Screens:
 - ${s(R.string.tab_her)}: shows only your latest message; older ones can't be scrolled, but they can ask you about them. Under a reply: what you saved, with ${s(R.string.undo)}, and lists they can tick. Written offline, messages wait and go out when the connection is back.
-- ${s(R.string.tab_lists)} (${if (app.listsTabEnabled) "shown" else "hidden"}): their tasks, groceries and every list, like a to-do app. They can add, tick, edit, set a due date, move, rename and delete there, and it shows when each thing was done. ${s(R.string.new_list)} starts a list. You see their changes.
+- ${s(R.string.tab_lists)} (${if (app.listsTabEnabled) "shown" else "hidden"}): their tasks, groceries and every list, like a to-do app. They can add, tick, edit, set a due date and time, move, rename and delete there, and it shows when each thing was done. Pasting several lines adds each as an item. ⋮ beside the box: ${s(R.string.share_list)}, ${s(R.string.clear_done)}, ${s(R.string.tick_all)}, ${s(R.string.rename_list)}, ${s(R.string.delete_list)}; deleting shows ${s(R.string.undo_action)} for a few seconds. What's done folds away under its heading (folded on groceries). ${s(R.string.new_list)} starts a list. You see their changes.
 - ${s(R.string.tab_memory)} (${if (app.memoryTabEnabled) "shown" else "hidden"}): what you know, the people you know, how you feel, your personality. It is for reading; to correct or forget something, they tell you in chat.
 - ${s(R.string.settings)}: the cards below. They have version ${BuildConfig.VERSION_NAME} of the app; it is also shown at the very bottom there.
 

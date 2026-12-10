@@ -366,6 +366,15 @@ internal fun ToolRegistry.registerEntityTools() {
         val (from, to) = if (args.optBoolean("untick")) GroceryStatus.PURCHASED to GroceryStatus.ACTIVE else GroceryStatus.ACTIVE to GroceryStatus.PURCHASED
         changeWholeList(args, listName(args.optStringOrNull("list"))) { if (it.status == from) it.copy(status = to) else null }
     }
+    register("rename_list", "Rename a whole list.", objSchema("list" to str(), "to" to str("New short lowercase name"), required = listOf("list", "to"))) { args ->
+        val from = listName(args.requiredString("list"))
+        val to = listName(args.requiredString("to"))
+        // The morning note finds the watch list by name, and groceries is the default list.
+        if (setOf(from, to).any { it == DEFAULT_LIST || it == Identity.WATCH_LIST }) throw ToolValidationException("Groceries and the watch list keep their names")
+        if (repo.groceries().none { it.list == from }) throw ToolValidationException("No list named $from")
+        if (from != to && repo.groceries().any { it.list == to }) throw ToolValidationException("There is already a list named $to: move items one by one with update_grocery")
+        changeWholeList(JSONObject(), from) { it.copy(list = to) }.put("list", to).put("from", from)
+    }
     register("remove_list", "Delete a whole list.", objSchema("list" to str(), required = listOf("list"))) { args ->
         changeWholeList(args, listName(args.requiredString("list"))) { it.copy(status = GroceryStatus.DROPPED) }
     }

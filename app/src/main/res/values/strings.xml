@@ -273,4 +273,13 @@
     <string name="list_name_taken">There\'s already a list with that name.</string>
     <string name="lists_save_failed">That didn\'t save. Try again.</string>
     <string name="list_watch">Watching</string>
+    <string name="undo_action">Undo</string>
+    <string name="share_list">Share list</string>
+    <string name="clear_done">Clear done</string>
+    <string name="ticked_all">Ticked everything</string>
+    <string name="unticked_all">Unticked everything</string>
+    <string name="cleared_done">Cleared %1$d done</string>
+    <string name="deleted_item">Deleted “%1$s”</string>
+    <string name="add_time">Add a time</string>
+    <string name="no_time">No time</string>
 </resources>

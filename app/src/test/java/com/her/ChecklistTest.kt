@@ -283,6 +283,48 @@ class ChecklistTest {
     }
 
     @Test
+    fun aListIsRenamedWholeAndUndoBringsBackItsName() = runBlocking {
+        room()
+        val renamed = call("rename_list", """{"list":"room","to":"Bedroom"}""")
+        assertEquals("bedroom", renamed.getString("list"))
+        assertEquals(listOf("Put clothes in the basket", "Clear the desk", "Take out the trash"), names("bedroom"))
+        assertTrue(names("room").isEmpty())
+        assertTrue(tools.undoList(renamed.getJSONArray("undo").toString()))
+        assertEquals(3, names("room").size)
+
+        call("add_list_items", """{"list":"desk","items":["Lamp"]}""")
+        for (args in listOf("""{"list":"room","to":"desk"}""", """{"list":"groceries","to":"food"}""", """{"list":"nope","to":"x"}""")) {
+            assertFalse(args, tools.execute("rename_list", args).ok)
+        }
+        assertEquals(3, names("room").size)
+    }
+
+    @Test
+    fun undoOnTheTabPutsBackDeletedItemsAndTasks() = runBlocking {
+        room()
+        repo.addTask("Call the bank")
+        val before = items("room")
+        val task = repo.tasks().single()
+        repo.editList("room") { it.copy(status = GroceryStatus.DROPPED) }
+        repo.editTask(task.id) { it.copy(status = TaskStatus.DROPPED) }
+        assertTrue(names("room").isEmpty())
+        assertTrue(repo.tasks().isEmpty())
+        repo.restoreListItems(before)
+        repo.restoreTasks(listOf(task))
+        assertEquals(before.map { it.name }, names("room"))
+        assertEquals(listOf("Call the bank"), repo.tasks().map { it.title })
+    }
+
+    @Test
+    fun aPastedListLosesItsBullets() {
+        assertEquals(
+            listOf("Milk", "Eggs", "Bread", "Rice", "Tea"),
+            com.her.ui.lists.pastedLines("- Milk\n• Eggs\n\n1. Bread\n[ ] Rice\n  Tea  \n"),
+        )
+        assertEquals("a dash inside a name stays", listOf("Coca-Cola"), com.her.ui.lists.pastedLines("Coca-Cola"))
+    }
+
+    @Test
     fun aStepMovesToTheFrontWithoutTouchingTheOthers() = runBlocking {
         room()
         val versions = items("room").associate { it.id to it.version }
