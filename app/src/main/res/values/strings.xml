@@ -21,11 +21,9 @@
     <string name="cancel">Cancel</string>
     <string name="show_secret">show</string>
     <string name="hide_secret">hide</string>
-    <string name="item_deleted">Deleted “%1$s”.</string>
     <string name="share_remove_one">Remove %1$s</string>
     <string name="show_all_done">Show all (%1$d)</string>
     <string name="show_fewer">Show fewer</string>
-    <string name="set_time">Set a time</string>
     <string name="weather_needs_location">Weather needs your location to know where you are.</string>
     <string name="set_screen_lock">Set a screen lock</string>
     <string name="forget_this">Forget this</string>
@@ -299,4 +297,22 @@
     <string name="list_name_taken">There\'s already a list with that name.</string>
     <string name="lists_save_failed">That didn\'t save. Try again.</string>
     <string name="list_watch">Watching</string>
+    <string name="undo_action">Undo</string>
+    <string name="share_list">Share list</string>
+    <string name="clear_done">Clear done</string>
+    <string name="ticked_all">Ticked everything</string>
+    <string name="unticked_all">Unticked everything</string>
+    <string name="cleared_done">Cleared %1$d done</string>
+    <string name="deleted_item">Deleted “%1$s”</string>
+    <string name="add_time">Add a time</string>
+    <string name="no_time">No time</string>
+    <string name="mark_done">Done</string>
+    <string name="mark_not_done">Not done</string>
+    <string name="buy_again">Buy again?</string>
+    <string name="aisle">Aisle</string>
+    <string name="aisle_other">Other</string>
+    <string name="upcoming">Upcoming</string>
+    <string name="overdue">Overdue</string>
+    <string name="later">Later</string>
+    <string name="upcoming_empty">Nothing has a due date. Set one by tapping a task or item.</string>
 </resources>

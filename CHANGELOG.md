@@ -5,6 +5,19 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 ## [Unreleased]
 
 ### Added
+- In the **Lists** tab: share a list with someone (⋮ → Share list), clear what's done from tasks and lists, and paste several lines at once to add them as separate items.
+- Ticking everything, clearing what's done, or deleting a whole list in the **Lists** tab can be undone too, from the bar that appears for a few seconds.
+- Ask Her to rename a list ("call the room list bedroom").
+- Reorder anything in the **Lists** tab, tasks too, by dragging the ⠿ handle. Swipe a row toward the end to tick it, or toward the start to delete it. With TalkBack, each row has Move up and Move down actions.
+- Groceries sort themselves by aisle (dairy, produce…) once items have one. Set it when editing an item, or Her fills it in.
+- **Buy again?** Things you buy regularly show up above your groceries when it's about time, one tap to add. Her may offer them too when you talk about shopping.
+- A due time now rings. Give a task or list item a due date with a time, in the **Lists** tab or by telling Her, and you get a reminder then. It's called off when you tick or delete the item, and **Done** on the notification ticks it.
+- **Upcoming**, the first chip in the **Lists** tab, shows everything with a due date from every list: overdue, today, tomorrow and later.
+
+### Changed
+- In the **Lists** tab, what's done also folds away under its heading. On Groceries it starts folded, so what you bought doesn't bury what you still need.
+
+### Added
 - On the Memory tab, any memory can be forgotten: open it and tap Forget this.
 - At first run you can skip connecting a model and look around first. Her greeting is there, and anything you write waits until you connect one in Settings → Her mind.
 - In Persian, the due date picker on the Lists tab now shows Jalali months, with Saturday first.

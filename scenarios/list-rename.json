@@ -1,0 +1,60 @@
+{
+  "id": "list-rename",
+  "title": "A list is renamed in one go, keeping its items",
+  "tags": [
+    "lists",
+    "checklists"
+  ],
+  "attempts": 2,
+  "seed": {
+    "profile": {
+      "userName": "Alex",
+      "assistantName": "Her",
+      "timezone": "UTC",
+      "preferredLanguage": "English"
+    },
+    "tools": [
+      {
+        "name": "add_list_items",
+        "arguments": {
+          "list": "room",
+          "items": [
+            "Clear the desk",
+            "Take out the trash"
+          ]
+        }
+      }
+    ]
+  },
+  "turns": [
+    {
+      "user": "Can you call the room list bedroom from now on?"
+    }
+  ],
+  "expect": {
+    "tools_called": [
+      "rename_list"
+    ],
+    "no_tool_errors": true,
+    "rows": [
+      {
+        "table": "groceries",
+        "count": 2,
+        "where": {
+          "list": {
+            "equals": "bedroom"
+          }
+        }
+      },
+      {
+        "table": "groceries",
+        "count": 0,
+        "where": {
+          "list": {
+            "equals": "room"
+          }
+        }
+      }
+    ]
+  }
+}

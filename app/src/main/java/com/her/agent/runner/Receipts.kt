@@ -21,7 +21,7 @@ object Receipts {
     private const val LISTS_KEY = "lists"
     /** One receipt per named list per reply, undone through [com.her.agent.tools.ToolRegistry.undoList]. */
     const val LISTS = "lists"
-    private val LIST_TOOLS = setOf("add_grocery", "update_grocery", "remove_grocery", "clear_purchased_groceries", "add_list_items", "remove_list")
+    private val LIST_TOOLS = setOf("add_grocery", "update_grocery", "remove_grocery", "clear_purchased_groceries", "add_list_items", "remove_list", "rename_list")
     /** Tools whose list, when named, shows as a checklist under the reply. */
     val SHOWN_LIST_TOOLS = LIST_TOOLS + "show_list" + "get_groceries"
 
@@ -73,6 +73,7 @@ object Receipts {
             "update_goal" -> Triple("goals", "updated a goal", false)
             "update_grocery", "remove_grocery", "clear_purchased_groceries" -> Triple("groceries", "updated $list", false)
             "remove_list" -> Triple("groceries", "removed $list", false)
+            "rename_list" -> Triple("groceries", "renamed the ${payload.optString("from").take(40)} list to ${payload.optString("list").take(40)}", false)
             "add_list_items" -> Triple(
                 "groceries",
                 if (args.optString("replace").isNotBlank()) "broke a step down on $list" else "added ${args.optJSONArray("items")?.length() ?: 0} items to $list",

@@ -200,10 +200,10 @@ interface TaskDao {
     @Query("SELECT * FROM tasks WHERE id = :id LIMIT 1")
     suspend fun get(id: String): TaskEntity?
 
-    @Query("SELECT * FROM tasks WHERE deletedAt IS NULL ORDER BY dueAt IS NULL, dueAt ASC")
+    @Query("SELECT * FROM tasks WHERE deletedAt IS NULL ORDER BY position, dueAt IS NULL, dueAt ASC")
     suspend fun allActive(): List<TaskEntity>
 
-    @Query("SELECT * FROM tasks WHERE deletedAt IS NULL ORDER BY dueAt IS NULL, dueAt ASC")
+    @Query("SELECT * FROM tasks WHERE deletedAt IS NULL ORDER BY position, dueAt IS NULL, dueAt ASC")
     fun observeAll(): Flow<List<TaskEntity>>
 
     @Query("UPDATE tasks SET deletedAt = :at, updatedAt = :at, version = version + 1 WHERE id = :id")

@@ -376,12 +376,6 @@ class HerRepository(
     }
 
     /** A change made by hand on the Lists tab. A dropped task is deleted. */
-    /** Brings back a task deleted by hand on the Lists tab (its Undo). */
-    suspend fun restoreTask(id: String, status: TaskStatus): Unit = db.withTransaction {
-        val task = getTask(id) ?: error("Task $id is gone")
-        saveTask(task.copy(status = status, deletedAt = null, updatedAt = nowMillis(), version = task.version + 1))
-    }
-
     suspend fun editTask(id: String, change: (TaskItem) -> TaskItem): Unit = db.withTransaction {
         val task = getTask(id)?.takeIf { it.deletedAt == null } ?: error("Task $id is gone")
         val now = nowMillis()
@@ -411,7 +405,10 @@ class HerRepository(
     suspend fun groceries() = db.groceryDao().allActive().map { it.toDomain() }
     suspend fun getGrocery(id: String) = db.groceryDao().get(id)?.toDomain()
     suspend fun saveGrocery(item: GroceryItem) {
-        db.groceryDao().upsert(item.copy(doneAt = if (item.status == GroceryStatus.PURCHASED) item.doneAt ?: nowMillis() else null).toEntity())
+        val bought = item.status == GroceryStatus.PURCHASED
+        // A fresh tick (no doneAt yet) is one more buy, which is what "buy again" learns from.
+        val buys = if (bought && item.doneAt == null) item.recurrenceScore + 1 else item.recurrenceScore
+        db.groceryDao().upsert(item.copy(doneAt = if (bought) item.doneAt ?: nowMillis() else null, recurrenceScore = buys).toEntity())
     }
 
     fun observeList(list: String): Flow<List<GroceryItem>> =
@@ -424,12 +421,6 @@ class HerRepository(
     fun observeLists(): Flow<List<GroceryItem>> = db.groceryDao().observeAll().map { rows -> rows.map { it.toDomain() } }
 
     /** Any change made by hand. A dropped item is deleted; one moved to another list goes to its end. */
-    /** Brings back an item deleted by hand on the Lists tab (its Undo); a delete marks it gone, so [editListItem] can't. */
-    suspend fun restoreListItem(id: String, status: GroceryStatus): Unit = db.withTransaction {
-        val item = getGrocery(id) ?: error("List item $id is gone")
-        saveByHand(item, item.copy(status = status))
-    }
-
     suspend fun editListItem(id: String, change: (GroceryItem) -> GroceryItem): Unit = db.withTransaction {
         val item = getGrocery(id)?.takeIf { it.deletedAt == null } ?: error("List item $id is gone")
         saveByHand(item, change(item))
@@ -463,15 +454,19 @@ class HerRepository(
         }
     }
 
-    /** Moves an open item [by] places among the open ones. Positions are ordering, not content, so versions stay. */
-    suspend fun moveListItem(id: String, by: Int): Unit = db.withTransaction {
-        val item = getGrocery(id)?.takeIf { it.deletedAt == null } ?: error("List item $id is gone")
-        val all = listInOrder(item.list).toMutableList()
-        val open = all.filter { it.status == GroceryStatus.ACTIVE }
-        val from = open.indexOfFirst { it.id == id }
-        val other = open.getOrNull(from + by)?.takeIf { from >= 0 } ?: return@withTransaction
-        java.util.Collections.swap(all, all.indexOfFirst { it.id == id }, all.indexOfFirst { it.id == other.id })
-        all.forEachIndexed { index, row -> if (row.position != index) saveGrocery(row.copy(position = index)) }
+    /**
+     * Puts the items of [list] whose ids are in [ids] in that order, ahead of the rest. Positions are ordering,
+     * not content, so versions stay.
+     */
+    suspend fun reorderList(list: String, ids: List<String>): Unit = db.withTransaction {
+        val all = listInOrder(list)
+        val (moved, rest) = all.partition { it.id in ids }
+        (moved.sortedBy { ids.indexOf(it.id) } + rest).forEachIndexed { index, row -> if (row.position != index) saveGrocery(row.copy(position = index)) }
+    }
+
+    /** Puts tasks in the order of [ids], from 1: a task added later (position 0) comes first. */
+    suspend fun reorderTasks(ids: List<String>): Unit = db.withTransaction {
+        ids.forEachIndexed { index, id -> getTask(id)?.takeIf { it.position != index + 1 }?.let { db.taskDao().upsert(it.copy(position = index + 1).toEntity()) } }
     }
 
     /** Applies [change] to every item on [list], by hand. */
@@ -484,6 +479,16 @@ class HerRepository(
         if (groceries().any { it.list == to }) return@withTransaction false
         editList(from) { it.copy(list = to) }
         true
+    }
+
+    /** Undo on the Lists tab: puts rows back as they were, deleted ones too. */
+    suspend fun restoreListItems(before: List<GroceryItem>): Unit = db.withTransaction {
+        before.forEach { old -> getGrocery(old.id)?.let { now -> saveByHand(now, old) } }
+    }
+
+    /** Undo on the Lists tab for tasks. */
+    suspend fun restoreTasks(before: List<TaskItem>): Unit = db.withTransaction {
+        before.forEach { old -> getTask(old.id)?.let { now -> saveTask(old.copy(deletedAt = null, updatedAt = nowMillis(), version = now.version + 1)) } }
     }
 
     private suspend fun listInOrder(list: String) = groceries().filter { it.list == list }.sortedWith(compareBy({ it.position }, { it.createdAt }))
@@ -816,8 +821,8 @@ fun Goal.toJson() = JSONObject()
     .put("progressSummary", progressSummary).put("createdAt", createdAt).put("updatedAt", updatedAt)
     .put("deviceId", deviceId).put("version", version).put("deletedAt", deletedAt).toString()
 
-fun TaskEntity.toDomain() = TaskItem(id, title, description, status, dueAt, relatedProjectId, relatedGoalId, createdAt, updatedAt, deviceId, version, deletedAt, doneAt)
-fun TaskItem.toEntity() = TaskEntity(id, title, description, status, dueAt, relatedProjectId, relatedGoalId, createdAt, updatedAt, deviceId, version, deletedAt, doneAt)
+fun TaskEntity.toDomain() = TaskItem(id, title, description, status, dueAt, relatedProjectId, relatedGoalId, createdAt, updatedAt, deviceId, version, deletedAt, doneAt, position)
+fun TaskItem.toEntity() = TaskEntity(id, title, description, status, dueAt, relatedProjectId, relatedGoalId, createdAt, updatedAt, deviceId, version, deletedAt, doneAt, position)
 fun TaskItem.toJson() = JSONObject()
     .put("id", id).put("title", title).put("description", description).put("status", status.name)
     .put("dueAt", dueAt).put("doneAt", doneAt).put("relatedProjectId", relatedProjectId).put("relatedGoalId", relatedGoalId)

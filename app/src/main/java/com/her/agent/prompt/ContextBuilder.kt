@@ -12,6 +12,7 @@ import com.her.data.calendar.CalendarWindows
 import com.her.data.calendar.SystemCalendar
 import com.her.data.calendar.allDay
 import com.her.domain.CalendarEvent
+import com.her.domain.dueAgain
 import com.her.domain.CalendarSource
 import com.her.domain.Reminder
 import com.her.domain.ReminderRepeat
@@ -280,6 +281,7 @@ class ContextBuilder(
                     }, items.size - shown.size)
                 }
             }
+            appendSection("Usually bought, due again (offer to add one only when groceries come up)", repo.groceries().filter { it.dueAgain(nowMs) }.take(8).map { it.name })
             appendSection("Internal calendar", internalCal.map { "${it.id} | ${span(it, zone)} ${it.title}${soon(it.startAt)}" })
             appendCalendarSection(
                 "System calendar",

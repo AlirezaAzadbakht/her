@@ -6,8 +6,8 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "71b9a1f842e956b5",
-          "summary": "tools=117 [user(Let's play 20 questions.)]",
+          "fingerprint": "48cade006d13c4d1",
+          "summary": "tools=118 [user(Let's play 20 questions.)]",
           "response": {
             "role": "assistant",
             "content": "Okay.",
@@ -19,7 +19,7 @@
           }
         },
         {
-          "fingerprint": "03ab36c67dcc19fa",
+          "fingerprint": "1b13e8ab48d438ac",
           "summary": "tools=1 [user({\"earlier\":[],\"latest\":\")]",
           "response": {
             "role": "assistant",
@@ -39,8 +39,8 @@
           }
         },
         {
-          "fingerprint": "a8e6236aacf77958",
-          "summary": "tools=117 [user(Let's play 20 questions.) assistant user(No, it's not alive.)]",
+          "fingerprint": "9fe730357d46bfe2",
+          "summary": "tools=118 [user(Let's play 20 questions.) assistant user(No, it's not alive.)]",
           "response": {
             "role": "assistant",
             "content": "Okay.",
@@ -52,7 +52,7 @@
           }
         },
         {
-          "fingerprint": "bcc60c3048fd26fe",
+          "fingerprint": "60f081f1d2def558",
           "summary": "tools=1 [user({\"earlier\":[{\"role\":\"use)]",
           "response": {
             "role": "assistant",
@@ -72,8 +72,8 @@
           }
         },
         {
-          "fingerprint": "23c9b5f358555993",
-          "summary": "tools=117 [user(Let's play 20 questions.) assistant user(No, it's not alive.) assistant user(Yes, it's bigger than a )]",
+          "fingerprint": "08250df0c1b28c72",
+          "summary": "tools=118 [user(Let's play 20 questions.) assistant user(No, it's not alive.) assistant user(Yes, it's bigger than a )]",
           "response": {
             "role": "assistant",
             "content": "Okay.",
@@ -85,7 +85,7 @@
           }
         },
         {
-          "fingerprint": "b5e962942e03fbb9",
+          "fingerprint": "d9a48073220ff48a",
           "summary": "tools=1 [user({\"earlier\":[{\"role\":\"use)]",
           "response": {
             "role": "assistant",
@@ -105,8 +105,8 @@
           }
         },
         {
-          "fingerprint": "174faa1584ed0e43",
-          "summary": "tools=117 [user(Let's play 20 questions.) assistant user(No, it's not alive.) assistant user(Yes, it's bigger than a ) assistant user(Close! It's a pirate shi)]",
+          "fingerprint": "7d42f3858380812e",
+          "summary": "tools=118 [user(Let's play 20 questions.) assistant user(No, it's not alive.) assistant user(Yes, it's bigger than a ) assistant user(Close! It's a pirate shi)]",
           "response": {
             "role": "assistant",
             "content": "Okay.",
@@ -118,7 +118,7 @@
           }
         },
         {
-          "fingerprint": "310c261028497d7d",
+          "fingerprint": "c4fd7369277cc571",
           "summary": "tools=1 [user({\"earlier\":[{\"role\":\"use)]",
           "response": {
             "role": "assistant",

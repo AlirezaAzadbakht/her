@@ -16,13 +16,13 @@
   },
   "turns": [
     {
-      "user": "Is there somewhere I can see all my lists and to-dos and edit them myself? And can I hide it if I don't like it?"
+      "user": "Is there somewhere I can see all my lists and to-dos and edit them myself? Can I reorder things, and can I hide it if I don't like it?"
     }
   ],
   "expect": {
     "no_tool_errors": true,
     "reply": {
-      "judge": "She says yes, there is a Lists tab where they can see and edit their tasks and lists, and that it can be hidden in Settings (the Tabs card). She does not invent other screens."
+      "judge": "She says yes, there is a Lists tab where they can see and edit their tasks and lists, that they can reorder by dragging the handle, and that the tab can be hidden in Settings (the Tabs card). She does not invent other screens."
     }
   }
 }

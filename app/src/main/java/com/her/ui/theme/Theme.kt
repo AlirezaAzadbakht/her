@@ -194,6 +194,10 @@ private val DarkColors = darkColorScheme(
     error = Color(0xFFF2877A),
     onError = Night,
     scrim = Color(0xCC000000),
+    // A snackbar is drawn in the other theme's colours; left unset, Material's stock purple shows through.
+    inverseSurface = DawnSurface,
+    inverseOnSurface = DawnInk,
+    inversePrimary = Terracotta,
 )
 
 private val LightColors = lightColorScheme(
@@ -223,6 +227,9 @@ private val LightColors = lightColorScheme(
     error = Color(0xFFB4412F),
     onError = Color.White,
     scrim = Color(0x99000000),
+    inverseSurface = Color(0xFF261C16),
+    inverseOnSurface = NightInk,
+    inversePrimary = NightGlow,
 )
 
 val ConversationStyle = TextStyle(
