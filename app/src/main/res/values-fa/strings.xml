@@ -20,6 +20,16 @@
     <string name="set_time">تعیین ساعت</string>
     <string name="weather_needs_location">آب‌وهوا برای دانستن جای تو به موقعیت مکانی نیاز دارد.</string>
     <string name="set_screen_lock">تنظیم قفل صفحه</string>
+    <string name="forget_this">فراموشش کن</string>
+    <string name="forget_this_title">فراموشش کند؟</string>
+    <string name="forget_this_text">دیگر آن را به یاد نمی‌آورد، و نه چیزهایی که از آن فهمیده. این کار برگشت‌پذیر نیست.</string>
+    <string name="forget">فراموش کن</string>
+    <string name="tabs_section">برگه‌ها</string>
+    <string name="tabs_section_desc">کدام برگه‌ها پایین صفحه دیده شوند.</string>
+    <string name="skip_for_now">فعلاً رد شو</string>
+    <string name="no_model_yet">یک مدل در تنظیمات ← ذهن او وصل کن تا بتوانم جواب بدهم. پیامت منتظر می‌ماند.</string>
+    <string name="previous_month">ماه قبل</string>
+    <string name="next_month">ماه بعد</string>
     <string name="dismiss">باشه</string>
     <string name="save">ذخیره</string>
     <string name="load_qr_image">بارگذاری تصویر QR</string>
@@ -147,7 +157,7 @@
     <string name="usage_calls">گفتگو %1$s · ساعتی %2$s · شبانه %3$s</string>
     <string name="usage_background">پس‌زمینه %1$s توکن</string>
     <string name="experimental">آزمایشی</string>
-    <string name="memory_navigator">مرورگر حافظه (SQL)</string>
+    <string name="memory_navigator">برگهٔ حافظه</string>
     <string name="show_receipts">نشان بده چه چیزی ذخیره کرد</string>
     <string name="replace">جایگزین کن</string>
     <string name="import_title">این پشتیبان بازیابی شود؟</string>

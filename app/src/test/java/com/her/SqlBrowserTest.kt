@@ -44,6 +44,8 @@ class SqlBrowserTest {
         assertEquals(listOf("learnt", "remembered"), recent.map { it.kind })
         assertEquals("Prefers mornings for deep work", recent.first().content)
         assertEquals(5L, recent.first().createdAt)
+        // Forget on the Memory tab needs the row behind each line.
+        assertEquals(listOf("u1", "l1"), recent.map { it.id })
     }
 
     @Test
@@ -54,6 +56,8 @@ class SqlBrowserTest {
         val recent = browser.recentMemories()
         assertEquals(listOf("dated", "remembered"), recent.map { it.kind })
         assertEquals("Ali's birthday · 1990-10-04", recent.first().content)
+        // Dates aren't forgotten from the Memory tab.
+        assertEquals(null, recent.first().id)
     }
 
     @Test
@@ -93,6 +97,7 @@ class SqlBrowserTest {
         val topics = browser.knownTopics()
         assertEquals(listOf("family", "taste", "rhythm"), topics.map { it.name })
         assertEquals(listOf("Has a sister", "Sara's birthday is 3 March"), topics.first().items)
+        assertEquals(listOf("l2", "l1"), topics.first().ids)
         assertEquals("learnt", topics.last().kind)
 
         val people = browser.people()

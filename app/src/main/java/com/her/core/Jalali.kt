@@ -92,6 +92,9 @@ object JalaliDate {
         return "$weekday $jd ${MONTH_NAMES[jm - 1].first()}" + if (withYear) " $jy" else ""
     }
 
+    /** The month's everyday Persian name, 1 = فروردین. */
+    fun monthName(jm: Int): String = MONTH_NAMES[jm - 1].first()
+
     private val MONTH_NAMES = listOf(
             listOf("فروردین", "farvardin"),
             listOf("اردیبهشت", "ordibehesht", "ordibehest"),

@@ -211,6 +211,7 @@ fun SetupScreen(
     details: String? = null,
     checking: Boolean = false,
     onSave: (LlmSettings) -> Unit,
+    onSkip: () -> Unit = {},
 ) {
     var base by rememberSaveable { mutableStateOf(initial.baseUrl) }
     var key by remember { mutableStateOf(initial.apiKey) } // Not saveable: a key must not go into the plain-text saved-state bundle.
@@ -293,6 +294,11 @@ fun SetupScreen(
                     color = if (failed) scheme.error else scheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 14.dp),
                 )
+            }
+            // No key or credit yet: they can look around and connect later from Settings → Her mind.
+            if (!connected) {
+                Spacer(Modifier.height(12.dp))
+                HerButton(stringResource(R.string.skip_for_now), tone = HerButtonTone.Quiet, onClick = onSkip, enabled = !checking)
             }
         }
     }

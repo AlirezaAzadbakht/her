@@ -401,6 +401,16 @@ fun SettingsScreen(vm: HerViewModel) {
                 }
             }
         }
+        item(key = "tabs") {
+            SectionCard(stringResource(R.string.tabs_section), Modifier.animateItem().introRise(4, intro), stringResource(R.string.tabs_section_desc)) {
+                ToggleRow(stringResource(R.string.lists_tab), app.listsTabEnabled) {
+                    vm.updateSettings { it.copy(listsTabEnabled = !it.listsTabEnabled) }
+                }
+                ToggleRow(stringResource(R.string.memory_navigator), app.memoryTabEnabled) {
+                    vm.updateSettings { it.copy(memoryTabEnabled = !it.memoryTabEnabled) }
+                }
+            }
+        }
         item(key = "privacy") {
             SectionCard(stringResource(R.string.privacy), Modifier.animateItem().introRise(4, intro), stringResource(R.string.privacy_desc)) {
                 ToggleRow(
@@ -484,12 +494,6 @@ fun SettingsScreen(vm: HerViewModel) {
             }
             item(key = "experimental") {
                 SectionCard(stringResource(R.string.experimental), Modifier.animateItem()) {
-                    ToggleRow(stringResource(R.string.lists_tab), app.listsTabEnabled) {
-                        vm.updateSettings { it.copy(listsTabEnabled = !it.listsTabEnabled) }
-                    }
-                    ToggleRow(stringResource(R.string.memory_navigator), app.memoryTabEnabled) {
-                        vm.updateSettings { it.copy(memoryTabEnabled = !it.memoryTabEnabled) }
-                    }
                     ToggleRow(stringResource(R.string.show_receipts), app.showReceipts) {
                         vm.updateSettings { it.copy(showReceipts = !it.showReceipts) }
                     }

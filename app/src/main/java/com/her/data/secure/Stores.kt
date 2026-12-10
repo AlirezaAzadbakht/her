@@ -85,6 +85,8 @@ data class AppSettings(
     val lastBriefingDate: String,
     val onboardingSeeded: Boolean,
     val apiConfiguredOnce: Boolean,
+    /** They went on without a model at first run; she answers once one is connected in Settings. */
+    val setupSkipped: Boolean = false,
     val lastNotificationKey: String,
     val lastNotificationAt: Long,
     val memoryTabEnabled: Boolean,
@@ -168,6 +170,7 @@ class AppSettingsStore(context: Context, prefsName: String = "her_app_settings")
             lastBriefingDate = prefs.getString(KEY_BRIEFING, "") ?: "",
             onboardingSeeded = prefs.getBoolean(KEY_ONBOARD, false),
             apiConfiguredOnce = prefs.getBoolean(KEY_API_ONCE, false),
+            setupSkipped = prefs.getBoolean(KEY_SETUP_SKIPPED, false),
             lastNotificationKey = prefs.getString(KEY_NOTIF, "") ?: "",
             lastNotificationAt = prefs.getLong(KEY_NOTIF_AT, 0L),
             memoryTabEnabled = prefs.getBoolean(KEY_MEMORY_TAB, true),
@@ -213,6 +216,7 @@ class AppSettingsStore(context: Context, prefsName: String = "her_app_settings")
             putString(KEY_BRIEFING, next.lastBriefingDate)
             putBoolean(KEY_ONBOARD, next.onboardingSeeded)
             putBoolean(KEY_API_ONCE, next.apiConfiguredOnce)
+            putBoolean(KEY_SETUP_SKIPPED, next.setupSkipped)
             putString(KEY_NOTIF, next.lastNotificationKey)
             putLong(KEY_NOTIF_AT, next.lastNotificationAt)
             putBoolean(KEY_MEMORY_TAB, next.memoryTabEnabled)
@@ -269,6 +273,7 @@ class AppSettingsStore(context: Context, prefsName: String = "her_app_settings")
         private const val KEY_BRIEFING = "last_briefing"
         private const val KEY_ONBOARD = "onboarding_seeded"
         private const val KEY_API_ONCE = "api_configured_once"
+        private const val KEY_SETUP_SKIPPED = "setup_skipped"
         private const val KEY_NOTIF = "last_notif_key"
         private const val KEY_NOTIF_AT = "last_notif_at"
         private const val KEY_MEMORY_TAB = "memory_tab_enabled"

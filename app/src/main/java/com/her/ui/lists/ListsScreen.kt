@@ -37,6 +37,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.material3.TimePicker
@@ -554,6 +560,78 @@ private fun EditSheet(
     }
 }
 
+/** A Jalali month grid, Saturday first, for picking a day in Persian. */
+@Composable
+private fun JalaliDateDialog(initial: LocalDate, locale: java.util.Locale, onDismiss: () -> Unit, onPick: (LocalDate) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val start = remember(initial) { JalaliDate.fromGregorian(initial) }
+    var year by rememberSaveable { mutableIntStateOf(start.first) }
+    var month by rememberSaveable { mutableIntStateOf(start.second) }
+    var pickedDay by rememberSaveable { mutableLongStateOf(initial.toEpochDay()) }
+    val picked = LocalDate.ofEpochDay(pickedDay)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = { TextButton(onClick = { onPick(picked) }) { Text(stringResource(R.string.save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        title = { Text(longDate(picked, locale, withYear = true), fontSize = 20.sp) },
+        text = {
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val previous = stringResource(R.string.previous_month)
+                    val next = stringResource(R.string.next_month)
+                    // Laid out right to left: the earlier month sits on the right, pointing right.
+                    TextButton(
+                        onClick = { if (month == 1) { month = 12; year -= 1 } else month -= 1 },
+                        modifier = Modifier.semantics { contentDescription = previous },
+                    ) { Text("›", fontSize = 20.sp) }
+                    Text(
+                        "${JalaliDate.monthName(month)} ${localDigits(year.toString(), locale)}",
+                        modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+                        textAlign = TextAlign.Center,
+                    )
+                    TextButton(
+                        onClick = { if (month == 12) { month = 1; year += 1 } else month += 1 },
+                        modifier = Modifier.semantics { contentDescription = next },
+                    ) { Text("‹", fontSize = 20.sp) }
+                }
+                Row {
+                    listOf("ش", "ی", "د", "س", "چ", "پ", "ج").forEach {
+                        Text(it, Modifier.weight(1f).clearAndSetSemantics {}, color = scheme.onSurfaceVariant, fontSize = 12.sp, textAlign = TextAlign.Center)
+                    }
+                }
+                val first = JalaliDate.toGregorian(year, month, 1)
+                // Saturday is the first column.
+                val blanks = (first.dayOfWeek.value + 1) % 7
+                val cells = List(blanks) { null } + (1..JalaliDate.lengthOfMonth(year, month)).toList()
+                cells.chunked(7).forEach { week ->
+                    Row {
+                        for (i in 0 until 7) {
+                            val day = week.getOrNull(i)
+                            Box(Modifier.weight(1f).height(44.dp), contentAlignment = Alignment.Center) {
+                                if (day != null) {
+                                    val date = first.plusDays(day - 1L)
+                                    val selected = date == picked
+                                    Box(
+                                        Modifier
+                                            .size(40.dp)
+                                            .clip(CircleShape)
+                                            .background(if (selected) scheme.primary else Color.Transparent)
+                                            .selectable(selected, role = Role.RadioButton) { pickedDay = date.toEpochDay() }
+                                            .semantics { contentDescription = longDate(date, locale, withYear = false) },
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(localDigits(day.toString(), locale), color = if (selected) scheme.onPrimary else scheme.onSurface)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+    )
+}
+
 /** The hour on the same day; midnight reads as "any time that day", like a date with no time. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -572,11 +650,17 @@ private fun DueTimeDialog(current: ZonedDateTime, onDismiss: () -> Unit, onPick:
 private fun localDigits(text: String, locale: java.util.Locale): String =
     if (locale.language == "fa") text.map { if (it in '0'..'9') '۰' + (it - '0') else it }.joinToString("") else text
 
-// ponytail: Material's month grid is Gregorian even in Persian; the headline gives the picked day in Jalali. Draw a Jalali grid if that isn't enough.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DueDateDialog(current: ZonedDateTime?, zone: ZoneId, onDismiss: () -> Unit, onPick: (Long) -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
+    // Material's month grid is Gregorian only; in Persian the months are Jalali.
+    if (locale.language == "fa") {
+        JalaliDateDialog(current?.toLocalDate() ?: LocalDate.now(zone), locale, onDismiss) { day ->
+            onPick(day.atTime(current?.toLocalTime() ?: LocalTime.MIDNIGHT).atZone(zone).toInstant().toEpochMilli())
+        }
+        return
+    }
     // The picker speaks UTC midnights.
     val state = rememberDatePickerState((current?.toLocalDate() ?: LocalDate.now(zone)).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
     val picked = state.selectedDateMillis?.let { Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
