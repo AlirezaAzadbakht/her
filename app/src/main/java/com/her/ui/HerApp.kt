@@ -26,7 +26,8 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -344,7 +345,7 @@ private fun FloatingNav(dest: Dest, tabs: List<Dest>, onSelect: (Dest) -> Unit) 
                         }
                     },
             ) {
-                Row {
+                Row(Modifier.selectableGroup()) {
                     tabs.forEach { item ->
                         val selected = item == dest
                         val color by animateColorAsState(
@@ -360,14 +361,14 @@ private fun FloatingNav(dest: Dest, tabs: List<Dest>, onSelect: (Dest) -> Unit) 
                                     bounds[item] = coords.positionInParent().x to coords.size.width.toFloat()
                                 }
                                 .clip(CircleShape)
-                                .clickable(interactionSource = null, indication = null, role = Role.Tab) {
+                                .selectable(selected, interactionSource = null, indication = null, role = Role.Tab) {
                                     if (item != dest) {
                                         haptics.tick()
                                         onSelect(item)
                                     }
                                 }
                                 // Four tabs still fit a narrow phone.
-                                .padding(horizontal = if (tabs.size > 3) 10.dp else 20.dp, vertical = 10.dp)
+                                .padding(horizontal = if (tabs.size > 3) 10.dp else 20.dp, vertical = 14.dp)
                                 .graphicsLayer {
                                     scaleX = scale
                                     scaleY = scale
