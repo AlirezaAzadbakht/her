@@ -302,7 +302,7 @@
     <string name="ticked_all">همه تیک خوردند</string>
     <string name="unticked_all">تیک همه برداشته شد</string>
     <string name="cleared_done">%1$d مورد انجام‌شده پاک شد</string>
-    <string name="deleted_item">«%1$s» حذف شد</string>
+    <string name="deleted_item">\u200F«%1$s» حذف شد</string>
     <string name="add_time">افزودن ساعت</string>
     <string name="no_time">بدون ساعت</string>
     <string name="mark_done">انجام شد</string>
