@@ -17,8 +17,10 @@ robolectric = "4.16.1"
 robolectricAndroidAll = "10-robolectric-5803371-i7"
 mockwebserver = "4.12.0"
 zxingEmbedded = "4.3.0"
+reorderable = "3.1.0"
 
 [libraries]
+reorderable = { group = "sh.calvin.reorderable", name = "reorderable", version.ref = "reorderable" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "coreSplashscreen" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }

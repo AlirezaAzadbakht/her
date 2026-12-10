@@ -389,12 +389,19 @@ class ChecklistTest {
         repo.addListItem("room", "clear the DESK")
         assertEquals(listOf("Put clothes in the basket", "Clear the desk", "Take out the trash", "Open the window"), names("room"))
 
-        // A ticked item is skipped over: places count among the open ones, which is what they see.
+        // A drag orders the open ones, which is what they see; ticked ones follow.
         repo.setListItemDone(id("room", "Take out the trash"), true)
-        repo.moveListItem(id("room", "Open the window"), -1)
-        assertEquals(listOf("Put clothes in the basket", "Open the window", "Take out the trash", "Clear the desk"), names("room"))
-        repo.moveListItem(id("room", "Put clothes in the basket"), -1)
-        assertEquals("Put clothes in the basket", names("room").first())
+        val versions = items("room").associate { it.id to it.version }
+        repo.reorderList("room", listOf("Open the window", "Put clothes in the basket", "Clear the desk").map { id("room", it) })
+        assertEquals(listOf("Open the window", "Put clothes in the basket", "Clear the desk", "Take out the trash"), names("room"))
+        items("room").forEach { assertEquals("ordering is not an edit", versions[it.id], it.version) }
+
+        repo.addTask("Call the bank")
+        repo.addTask("Pay rent")
+        val (bank, rent) = repo.tasks().sortedBy { it.title }.map { it.id }
+        repo.reorderTasks(listOf(rent, bank))
+        repo.addTask("Book a dentist")
+        assertEquals("a new task comes first, then their order", listOf("Book a dentist", "Pay rent", "Call the bank"), repo.tasks().map { it.title })
 
         repo.addListItem("room", "Take out the trash")
         assertEquals("typing a ticked one brings it back", GroceryStatus.ACTIVE, items("room").single { it.name == "Take out the trash" }.status)
@@ -437,7 +444,7 @@ class ChecklistTest {
             it.execSQL("ALTER TABLE old RENAME TO groceries")
             it.version = 15
         }
-        db = Room.databaseBuilder(context, HerDatabase::class.java, dbName).addMigrations(HerDatabase.MIGRATION_15_16).allowMainThreadQueries().build()
+        db = Room.databaseBuilder(context, HerDatabase::class.java, dbName).addMigrations(HerDatabase.MIGRATION_15_16, HerDatabase.MIGRATION_16_17).allowMainThreadQueries().build()
         repo = HerRepository(db, settings, clock)
         val rows = items("room")
         assertEquals(3, rows.size)
@@ -459,7 +466,7 @@ class ChecklistTest {
             it.execSQL("INSERT INTO groceries VALUES ('p1','passport',NULL,NULL,'PURCHASED',NULL,0.0,NULL,NULL,1,1,'dev',1,NULL,'packing')")
             it.version = 14
         }
-        db = Room.databaseBuilder(context, HerDatabase::class.java, dbName).addMigrations(HerDatabase.MIGRATION_14_15, HerDatabase.MIGRATION_15_16).allowMainThreadQueries().build()
+        db = Room.databaseBuilder(context, HerDatabase::class.java, dbName).addMigrations(HerDatabase.MIGRATION_14_15, HerDatabase.MIGRATION_15_16, HerDatabase.MIGRATION_16_17).allowMainThreadQueries().build()
         repo = HerRepository(db, settings, clock)
         assertEquals(listOf("passport", "socks"), repo.observeList("packing").first().map { it.name })
         assertNull(repo.getGrocery("p1")?.userEditedAt)

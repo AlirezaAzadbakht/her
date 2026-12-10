@@ -8,6 +8,7 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - In the **Lists** tab: share a list with someone (⋮ → Share list), clear what's done from tasks and lists, and paste several lines at once to add them as separate items. Due dates can have a time now, not only a day.
 - Deleting something in the **Lists** tab, ticking everything, or deleting a whole list shows **Undo** for a few seconds.
 - Ask Her to rename a list ("call the room list bedroom").
+- Reorder anything in the **Lists** tab, tasks too, by dragging the ⠿ handle. Swipe a row toward the end to tick it, or toward the start to delete it. With TalkBack, each row has Move up and Move down actions.
 
 ### Changed
 - In the **Lists** tab, what's done folds away under its heading. On Groceries it starts folded, so what you bought doesn't bury what you still need.

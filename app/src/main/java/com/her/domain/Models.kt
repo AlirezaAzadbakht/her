@@ -192,6 +192,7 @@ data class TaskItem(
     val version: Long,
     val deletedAt: Long?,
     val doneAt: Long? = null,
+    val position: Int = 0,
 )
 
 data class Commitment(

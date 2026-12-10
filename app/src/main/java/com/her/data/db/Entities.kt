@@ -195,6 +195,8 @@ data class TaskEntity(
     val version: Long,
     val deletedAt: Long?,
     val doneAt: Long? = null,
+    /** Order they set by dragging; 0 (new or never moved) sorts first, then by due date. */
+    @ColumnInfo(defaultValue = "0") val position: Int = 0,
 )
 
 @Entity(tableName = "commitments")

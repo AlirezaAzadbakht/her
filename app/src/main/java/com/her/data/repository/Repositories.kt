@@ -451,15 +451,19 @@ class HerRepository(
         }
     }
 
-    /** Moves an open item [by] places among the open ones. Positions are ordering, not content, so versions stay. */
-    suspend fun moveListItem(id: String, by: Int): Unit = db.withTransaction {
-        val item = getGrocery(id)?.takeIf { it.deletedAt == null } ?: error("List item $id is gone")
-        val all = listInOrder(item.list).toMutableList()
-        val open = all.filter { it.status == GroceryStatus.ACTIVE }
-        val from = open.indexOfFirst { it.id == id }
-        val other = open.getOrNull(from + by)?.takeIf { from >= 0 } ?: return@withTransaction
-        java.util.Collections.swap(all, all.indexOfFirst { it.id == id }, all.indexOfFirst { it.id == other.id })
-        all.forEachIndexed { index, row -> if (row.position != index) saveGrocery(row.copy(position = index)) }
+    /**
+     * Puts the items of [list] whose ids are in [ids] in that order, ahead of the rest. Positions are ordering,
+     * not content, so versions stay.
+     */
+    suspend fun reorderList(list: String, ids: List<String>): Unit = db.withTransaction {
+        val all = listInOrder(list)
+        val (moved, rest) = all.partition { it.id in ids }
+        (moved.sortedBy { ids.indexOf(it.id) } + rest).forEachIndexed { index, row -> if (row.position != index) saveGrocery(row.copy(position = index)) }
+    }
+
+    /** Puts tasks in the order of [ids], from 1: a task added later (position 0) comes first. */
+    suspend fun reorderTasks(ids: List<String>): Unit = db.withTransaction {
+        ids.forEachIndexed { index, id -> getTask(id)?.takeIf { it.position != index + 1 }?.let { db.taskDao().upsert(it.copy(position = index + 1).toEntity()) } }
     }
 
     /** Applies [change] to every item on [list], by hand. */
@@ -814,8 +818,8 @@ fun Goal.toJson() = JSONObject()
     .put("progressSummary", progressSummary).put("createdAt", createdAt).put("updatedAt", updatedAt)
     .put("deviceId", deviceId).put("version", version).put("deletedAt", deletedAt).toString()
 
-fun TaskEntity.toDomain() = TaskItem(id, title, description, status, dueAt, relatedProjectId, relatedGoalId, createdAt, updatedAt, deviceId, version, deletedAt, doneAt)
-fun TaskItem.toEntity() = TaskEntity(id, title, description, status, dueAt, relatedProjectId, relatedGoalId, createdAt, updatedAt, deviceId, version, deletedAt, doneAt)
+fun TaskEntity.toDomain() = TaskItem(id, title, description, status, dueAt, relatedProjectId, relatedGoalId, createdAt, updatedAt, deviceId, version, deletedAt, doneAt, position)
+fun TaskItem.toEntity() = TaskEntity(id, title, description, status, dueAt, relatedProjectId, relatedGoalId, createdAt, updatedAt, deviceId, version, deletedAt, doneAt, position)
 fun TaskItem.toJson() = JSONObject()
     .put("id", id).put("title", title).put("description", description).put("status", status.name)
     .put("dueAt", dueAt).put("doneAt", doneAt).put("relatedProjectId", relatedProjectId).put("relatedGoalId", relatedGoalId)

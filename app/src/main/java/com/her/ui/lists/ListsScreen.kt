@@ -95,6 +95,19 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.launch
+import sh.calvin.reorderable.rememberReorderableLazyListState
+import sh.calvin.reorderable.ReorderableItem
+import kotlin.math.abs
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxHeight
 
 /** Her tasks sit beside the named lists; no list can have a blank name. */
 private const val TASKS = ""
@@ -186,6 +199,37 @@ fun ListsScreen(vm: HerViewModel) {
     // Groceries keep everything ever bought, so what was bought stays folded away until asked for.
     var showDone by rememberSaveable(list) { mutableStateOf(list != DEFAULT_LIST) }
     val title = label(list)
+    // While a row is dragged, the order on screen runs ahead of the saved one.
+    var dragged by remember(list) { mutableStateOf<List<Todo>?>(null) }
+    val shownOpen = dragged ?: open
+    val listState = rememberLazyListState()
+
+    fun saveOrder(order: List<Todo>) {
+        val ids = order.map { it.id }
+        scope.launch {
+            if (!vm.editLists { if (list == TASKS) reorderTasks(ids) else reorderList(list, ids) }) error = R.string.lists_save_failed
+            dragged = null
+        }
+    }
+
+    fun move(todo: Todo, by: Int) {
+        val order = open.toMutableList()
+        val from = order.indexOf(todo)
+        if (from + by !in order.indices) return
+        order.add(from + by, order.removeAt(from))
+        saveOrder(order)
+    }
+
+    val reorder = rememberReorderableLazyListState(listState) { from, to ->
+        val order = (dragged ?: open).toMutableList()
+        val a = order.indexOfFirst { it.id == from.key }
+        val b = order.indexOfFirst { it.id == to.key }
+        // Only open rows trade places; headers and done rows stay put.
+        if (a >= 0 && b >= 0) {
+            order.add(b, order.removeAt(a))
+            dragged = order
+        }
+    }
 
     fun addDraft() {
         val text = draft.trim()
@@ -232,6 +276,7 @@ fun ListsScreen(vm: HerViewModel) {
 
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 16.dp, bottom = 88.dp),
         ) {
@@ -270,8 +315,22 @@ fun ListsScreen(vm: HerViewModel) {
             if (todos.isEmpty()) {
                 item(key = "empty") { Text(stringResource(R.string.list_empty), color = scheme.onSurfaceVariant, fontSize = 14.sp) }
             }
-            items(open, key = { it.id }) { todo ->
-                TodoRow(todo, zone, Modifier.animateItem(), onToggle = { edit { tick(todo, it) } }) { editingId = todo.id }
+            items(shownOpen, key = { it.id }) { todo ->
+                ReorderableItem(reorder, key = todo.id) { dragging ->
+                    val place = shownOpen.indexOf(todo)
+                    val moves = listOfNotNull(
+                        CustomAccessibilityAction(stringResource(R.string.move_up)) { move(todo, -1); true }.takeIf { place > 0 },
+                        CustomAccessibilityAction(stringResource(R.string.move_down)) { move(todo, 1); true }.takeIf { place < shownOpen.size - 1 },
+                    )
+                    val handle = if (shownOpen.size > 1) Modifier.draggableHandle(onDragStopped = { dragged?.let { saveOrder(it) } }) else null
+                    Swipeable(
+                        todo.done,
+                        onTick = { edit { tick(todo, true) } },
+                        onDelete = { undoable(context.getString(R.string.deleted_item, todo.name), listOf(todo)) { delete(todo) } },
+                    ) {
+                        TodoRow(todo, zone, Modifier, dragging, handle, moves, onToggle = { edit { tick(todo, it) } }) { editingId = todo.id }
+                    }
+                }
             }
             if (done.isNotEmpty()) {
                 item(key = "done") {
@@ -290,7 +349,14 @@ fun ListsScreen(vm: HerViewModel) {
                     )
                 }
                 if (showDone) items(done.sortedByDescending { it.doneAt }, key = { it.id }) { todo ->
-                    TodoRow(todo, zone, Modifier.animateItem(), onToggle = { edit { tick(todo, it) } }) { editingId = todo.id }
+                    Swipeable(
+                        todo.done,
+                        onTick = { edit { tick(todo, false) } },
+                        onDelete = { undoable(context.getString(R.string.deleted_item, todo.name), listOf(todo)) { delete(todo) } },
+                        modifier = Modifier.animateItem(),
+                    ) {
+                        TodoRow(todo, zone, Modifier, onToggle = { edit { tick(todo, it) } }) { editingId = todo.id }
+                    }
                 }
             }
         }
@@ -299,8 +365,7 @@ fun ListsScreen(vm: HerViewModel) {
 
     todos.firstOrNull { it.id == editingId }?.let { todo ->
         EditSheet(
-            todo, lists - TASKS, zone, open.indexOfFirst { it.id == todo.id }, open.size,
-            onMove = { by -> edit { moveListItem(todo.id, by) } },
+            todo, lists - TASKS, zone,
             onDelete = {
                 editingId = null
                 undoable(context.getString(R.string.deleted_item, todo.name), listOf(todo)) { delete(todo) }
@@ -381,12 +446,28 @@ private fun Chip(text: String, selected: Boolean?, onClick: () -> Unit) {
 }
 
 @Composable
-private fun TodoRow(todo: Todo, zone: ZoneId, modifier: Modifier, onToggle: (Boolean) -> Unit, onEdit: () -> Unit) {
+private fun TodoRow(
+    todo: Todo,
+    zone: ZoneId,
+    modifier: Modifier,
+    dragging: Boolean = false,
+    handle: Modifier? = null,
+    moves: List<CustomAccessibilityAction> = emptyList(),
+    onToggle: (Boolean) -> Unit,
+    onEdit: () -> Unit,
+) {
     val scheme = MaterialTheme.colorScheme
     val haptics = rememberHerHaptics()
     val fill by animateFloatAsState(if (todo.done) 1f else 0f, label = "check")
     val shape = RoundedCornerShape(14.dp)
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .then(if (dragging) Modifier.background(Her.colors.glassFill) else Modifier)
+            .semantics { if (moves.isNotEmpty()) customActions = moves },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Box(
             Modifier
                 .size(48.dp)
@@ -428,7 +509,54 @@ private fun TodoRow(todo: Todo, zone: ZoneId, modifier: Modifier, onToggle: (Boo
                 )
             }
         }
+        if (handle != null) {
+            // Drag here; with TalkBack, the row's Move up and Move down actions do the same.
+            Box(handle.size(48.dp).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
+                Text("⠿", color = scheme.onSurfaceVariant, fontSize = 20.sp)
+            }
+        }
     }
+}
+
+/** Swipe toward the end to tick (or untick), toward the start to delete; the row springs back either way. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun Swipeable(done: Boolean, onTick: () -> Unit, onDelete: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val scope = rememberCoroutineScope()
+    val state = rememberSwipeToDismissBoxState()
+    SwipeToDismissBox(
+        state,
+        modifier = modifier,
+        backgroundContent = {
+            val deleting = state.dismissDirection == SwipeToDismissBoxValue.EndToStart
+            if (state.dismissDirection == SwipeToDismissBoxValue.Settled) return@SwipeToDismissBox
+            // Only the uncovered strip is coloured: the row itself has no background of its own.
+            val width = with(LocalDensity.current) { abs(runCatching { state.requireOffset() }.getOrDefault(0f)).toDp() }
+            Box(Modifier.fillMaxSize()) {
+                Box(
+                    Modifier
+                        .align(if (deleting) Alignment.CenterEnd else Alignment.CenterStart)
+                        .fillMaxHeight()
+                        .width(width)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (deleting) scheme.errorContainer else Her.colors.glowCoral.copy(alpha = 0.22f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (width > 72.dp) Text(
+                        stringResource(if (deleting) R.string.delete else if (done) R.string.mark_not_done else R.string.mark_done),
+                        color = if (deleting) scheme.onErrorContainer else scheme.primary,
+                        fontSize = 13.sp,
+                        maxLines = 1,
+                    )
+                }
+            }
+        },
+        onDismiss = { value ->
+            if (value == SwipeToDismissBoxValue.EndToStart) onDelete() else onTick()
+            scope.launch { state.snapTo(SwipeToDismissBoxValue.Settled) }
+        },
+    ) { content() }
 }
 
 /** "Today", "Tomorrow", or the day in the calendar of the app's language. */
@@ -515,9 +643,6 @@ private fun EditSheet(
     todo: Todo,
     lists: List<String>,
     zone: ZoneId,
-    place: Int,
-    openCount: Int,
-    onMove: (Int) -> Unit,
     onDelete: () -> Unit,
     onSave: (Todo) -> Unit,
     onDismiss: () -> Unit,
@@ -553,12 +678,6 @@ private fun EditSheet(
                 Text(stringResource(R.string.on_list), color = scheme.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 10.dp)) {
                     lists.forEach { Chip(label(it), it == list) { list = it } }
-                }
-                if (place >= 0 && openCount > 1) {
-                    Row {
-                        TextButton(enabled = place > 0, onClick = { onMove(-1) }) { Text(stringResource(R.string.move_up)) }
-                        TextButton(enabled = place < openCount - 1, onClick = { onMove(1) }) { Text(stringResource(R.string.move_down)) }
-                    }
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

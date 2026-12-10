@@ -282,4 +282,6 @@
     <string name="deleted_item">Deleted “%1$s”</string>
     <string name="add_time">Add a time</string>
     <string name="no_time">No time</string>
+    <string name="mark_done">Done</string>
+    <string name="mark_not_done">Not done</string>
 </resources>
