@@ -6,7 +6,7 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "3f90e13c9b407dd7",
+          "fingerprint": "d85c6f78bc738cbf",
           "summary": "tools=118 [user(We're out of milk again.)]",
           "response": {
             "role": "assistant",
