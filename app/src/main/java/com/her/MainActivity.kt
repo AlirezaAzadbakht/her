@@ -137,13 +137,17 @@ class MainActivity : ComponentActivity() {
         handleShare(intent)
     }
 
+    @Suppress("DEPRECATION") // the typed overloads are API 33+
     private fun handleShare(intent: Intent?) {
-        if (intent?.action != Intent.ACTION_SEND) return
-        val type = intent.type.orEmpty()
-        if (type == "application/pdf" || type.startsWith("image/")) {
-            @Suppress("DEPRECATION") // the typed overload is API 33+
-            val uri = intent.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM) ?: return
-            vm.attach(listOf(uri), type)
+        // A file comes as a stream, whatever its type (a .txt file is text/plain too); words and links come as text.
+        val files: List<android.net.Uri> = when (intent?.action) {
+            Intent.ACTION_SEND -> listOfNotNull(intent.getParcelableExtra(Intent.EXTRA_STREAM))
+            Intent.ACTION_SEND_MULTIPLE -> intent.getParcelableArrayListExtra<android.net.Uri>(Intent.EXTRA_STREAM).orEmpty()
+            else -> return
+        }
+        if (files.isNotEmpty()) {
+            // Several files share one broad type (image/*, */*), so each is read by its own.
+            vm.attach(files, intent.type?.takeIf { files.size == 1 && '*' !in it })
             return
         }
         val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()

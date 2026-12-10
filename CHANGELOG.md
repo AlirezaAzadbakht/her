@@ -39,6 +39,8 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 
 ### Fixed
 - With TalkBack on, her resting orb no longer says "Thinking…" when she isn't.
+- Sharing a Word or text file to Her from another app now works. Before, it did nothing or only shared the file name. You can also share several photos or files at once, up to 5.
+- When you ask Her where something is under Settings → Advanced, she now knows about Usage today, Experimental, Developer and Logs.
 - Swiping away the edit sheet on the Lists tab now keeps your changes.
 - Naming a new list the same as an existing one now says so, instead of quietly adding to the old list.
 - With weather on but no location access, Settings now says so and offers to allow it.

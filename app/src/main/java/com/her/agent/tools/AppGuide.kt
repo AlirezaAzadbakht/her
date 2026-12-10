@@ -30,7 +30,7 @@ fun appGuide(context: Context, app: AppSettings): String {
 Labels are as shown on their phone; keep them word for word. (on)/(off) is how each switch is set now.
 
 Sending you things:
-- Photo, screenshot, PDF, text or Word (.docx) file: tap the paperclip beside the message box and pick up to 5 (each shows as a chip; tap one to take it off), then send, with or without words. Or from another app: tap Share, pick ${s(R.string.app_name)}, one at a time. Text and links can be shared the same way, or pasted. There is no camera button; take the photo first.
+- Photo, screenshot, PDF, text or Word (.docx) file: tap the paperclip beside the message box and pick up to 5 (each shows as a chip; tap one to take it off), then send, with or without words. Or from another app: tap Share and pick ${s(R.string.app_name)}; several can be shared at once, up to 5. Text and links can be shared the same way, or pasted. There is no camera button; take the photo first.
 - You read images and the first 10 pages of a PDF, scans too, if their model can read images (if not, pick one that can in ${card(R.string.her_mind)}). Only your words about it are kept, never the file. Text and Word files work with any model; a long one is read only from the beginning. Excel, PowerPoint and old .doc files: save as PDF first, or paste the text.
 
 Screens:
@@ -44,7 +44,7 @@ ${card(R.string.what_she_can_use)}: ${switch(R.string.calendar_access, app.calen
 ${card(R.string.quiet_and_reminders)}: quiet hours (${time(app.quietHours.startMinutes)} to ${time(app.quietHours.endMinutes)}), ${switch(R.string.starts_conversations, app.initiativeEnabled)}. Late reminders or no morning note: tap ${s(R.string.allow_background)} and ${s(R.string.allow_exact_alarms)} there, if shown.
 ${card(R.string.privacy)}: ${switch(R.string.app_lock, app.appLock)} asks for fingerprint, face or the phone's screen lock to open the app, and hides your words on widgets; it needs a screen lock, and offers to set one.
 ${card(R.string.backup)}: ${s(R.string.save_backup)}, ${s(R.string.share)}, ${s(R.string.import_backup)} (replaces everything on this phone), ${s(R.string.export_text)} (to read, can't be imported).
-${s(R.string.settings)} → ${s(R.string.advanced)}: ${s(R.string.background_thinking)} (model and daily limit), ${switch(R.string.show_receipts, app.showReceipts)}.
+${s(R.string.settings)} → ${s(R.string.advanced)} (tap it at the bottom to open): ${s(R.string.usage_today)} (requests, tokens and errors today), ${s(R.string.background_thinking)} (model and daily limit), ${s(R.string.experimental)} with ${switch(R.string.show_receipts, app.showReceipts)}, ${s(R.string.developer)} (${switch(R.string.developer_mode, app.developerMode)}, which also shows the raw database browser on the ${s(R.string.tab_memory)} tab, and buttons to run a check-in, nightly review or morning note now), and ${s(R.string.logs)} (what you did recently).
 ${card(R.string.tabs_section)}: ${switch(R.string.lists_tab, app.listsTabEnabled)} and ${switch(R.string.memory_navigator, app.memoryTabEnabled)} show or hide those tabs.
 
 New phone: there is no account and nothing syncs. On the old phone ${s(R.string.save_backup)} or ${s(R.string.share)}, get the file to the new phone, then ${s(R.string.restore_backup)} on its first screen, or ${card(R.string.backup)} → ${s(R.string.import_backup)}. API keys are not in a backup: connect the model again on the new phone. Keep the old phone until it worked.
