@@ -27,6 +27,7 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - On the Memory tab, a memory opens under its section's name in normal type, and the tab updates after each reply.
 
 ### Fixed
+- With TalkBack on, her resting orb no longer says "Thinking…" when she isn't.
 - Swiping away the edit sheet on the Lists tab now keeps your changes.
 - Naming a new list the same as an existing one now says so, instead of quietly adding to the old list.
 - With weather on but no location access, Settings now says so and offers to allow it.
