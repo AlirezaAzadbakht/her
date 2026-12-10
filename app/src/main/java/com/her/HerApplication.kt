@@ -5,7 +5,6 @@ import androidx.work.Configuration
 import com.her.agent.runner.TurnState
 import com.her.di.AppGraph
 import com.her.reminders.rearmAll
-import com.her.work.HerWorkerFactory
 import com.her.widget.Widgets
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -55,7 +54,5 @@ class HerApplication : Application(), Configuration.Provider {
     }
 
     override val workManagerConfiguration: Configuration
-        get() = Configuration.Builder()
-            .setWorkerFactory(HerWorkerFactory { graph })
-            .build()
+        get() = Configuration.Builder().build()
 }

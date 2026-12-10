@@ -363,22 +363,6 @@ class BootReceiver : BroadcastReceiver() {
     }
 }
 
-class HerWorkerFactory(private val graphProvider: () -> AppGraph) : androidx.work.WorkerFactory() {
-    override fun createWorker(
-        appContext: Context,
-        workerClassName: String,
-        workerParameters: WorkerParameters,
-    ): androidx.work.ListenableWorker? {
-        return when (workerClassName) {
-            HourlyWorker::class.java.name -> HourlyWorker(appContext, workerParameters)
-            NightlyWorker::class.java.name -> NightlyWorker(appContext, workerParameters)
-            BriefingWorker::class.java.name -> BriefingWorker(appContext, workerParameters)
-            OutboxWorker::class.java.name -> OutboxWorker(appContext, workerParameters)
-            else -> null
-        }
-    }
-}
-
 internal const val KEY_MANUAL = "manual"
 internal const val WORK_CHANNEL = "her-work"
 internal const val NOTIF_WORK = 41
