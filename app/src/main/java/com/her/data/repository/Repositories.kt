@@ -376,6 +376,12 @@ class HerRepository(
     }
 
     /** A change made by hand on the Lists tab. A dropped task is deleted. */
+    /** Brings back a task deleted by hand on the Lists tab (its Undo). */
+    suspend fun restoreTask(id: String, status: TaskStatus): Unit = db.withTransaction {
+        val task = getTask(id) ?: error("Task $id is gone")
+        saveTask(task.copy(status = status, deletedAt = null, updatedAt = nowMillis(), version = task.version + 1))
+    }
+
     suspend fun editTask(id: String, change: (TaskItem) -> TaskItem): Unit = db.withTransaction {
         val task = getTask(id)?.takeIf { it.deletedAt == null } ?: error("Task $id is gone")
         val now = nowMillis()
@@ -418,6 +424,12 @@ class HerRepository(
     fun observeLists(): Flow<List<GroceryItem>> = db.groceryDao().observeAll().map { rows -> rows.map { it.toDomain() } }
 
     /** Any change made by hand. A dropped item is deleted; one moved to another list goes to its end. */
+    /** Brings back an item deleted by hand on the Lists tab (its Undo); a delete marks it gone, so [editListItem] can't. */
+    suspend fun restoreListItem(id: String, status: GroceryStatus): Unit = db.withTransaction {
+        val item = getGrocery(id) ?: error("List item $id is gone")
+        saveByHand(item, item.copy(status = status))
+    }
+
     suspend fun editListItem(id: String, change: (GroceryItem) -> GroceryItem): Unit = db.withTransaction {
         val item = getGrocery(id)?.takeIf { it.deletedAt == null } ?: error("List item $id is gone")
         saveByHand(item, change(item))
