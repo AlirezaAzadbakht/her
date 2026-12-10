@@ -153,6 +153,7 @@ val prefetchRobolectricJars = tasks.register<Copy>("prefetchRobolectricJars") {
 tasks.withType<Test>().configureEach {
     dependsOn(prefetchRobolectricJars)
     systemProperty("her.repoRoot", rootProject.projectDir.absolutePath)
+    systemProperty("her.recordCassettes", (findProperty("cassettes.record") ?: "false").toString())
 }
 
 afterEvaluate {
