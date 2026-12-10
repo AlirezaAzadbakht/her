@@ -57,6 +57,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -155,6 +156,7 @@ private suspend fun HerRepository.delete(todo: Todo) =
 fun ListsScreen(vm: HerViewModel) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scheme = MaterialTheme.colorScheme
     val items by vm.listItems.collectAsState()
     val tasks by vm.tasks.collectAsState()
@@ -191,7 +193,7 @@ fun ListsScreen(vm: HerViewModel) {
             error = if (saved) null else R.string.lists_save_failed
             if (!saved) return@launch
             snackbar.currentSnackbarData?.dismiss()
-            if (snackbar.showSnackbar(message, context.getString(R.string.undo_action), duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed) {
+            if (snackbar.showSnackbar(message, resources.getString(R.string.undo_action), duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed) {
                 if (!vm.editLists { restoreListItems(beforeItems); restoreTasks(beforeTasks) }) error = R.string.lists_save_failed
             }
         }
@@ -283,16 +285,16 @@ fun ListsScreen(vm: HerViewModel) {
         })
         if (list != TASKS) {
             if (open.isNotEmpty()) add(R.string.tick_all to {
-                undoable(context.getString(R.string.ticked_all), open) { editList(list) { it.copy(status = GroceryStatus.PURCHASED) } }
+                undoable(resources.getString(R.string.ticked_all), open) { editList(list) { it.copy(status = GroceryStatus.PURCHASED) } }
             })
             // Groceries keep everything ever bought, so unticking them all would fill the list.
             if (list != DEFAULT_LIST && done.isNotEmpty()) add(R.string.untick_all to {
-                undoable(context.getString(R.string.unticked_all), done) { editList(list) { it.copy(status = GroceryStatus.ACTIVE) } }
+                undoable(resources.getString(R.string.unticked_all), done) { editList(list) { it.copy(status = GroceryStatus.ACTIVE) } }
             })
         }
         // Bought groceries are what "buy again" learns from, so they stay.
         if (list != DEFAULT_LIST && done.isNotEmpty()) add(R.string.clear_done to {
-            undoable(context.getString(R.string.cleared_done, done.size), done) { done.forEach { delete(it) } }
+            undoable(resources.getString(R.string.cleared_done, done.size), done) { done.forEach { delete(it) } }
         })
         if (list != TASKS && list != DEFAULT_LIST) {
             // Her morning note finds this one by its name.
@@ -364,7 +366,7 @@ fun ListsScreen(vm: HerViewModel) {
                     Swipeable(
                         todo.done,
                         onTick = { edit { tick(todo, true) } },
-                        onDelete = { undoable(context.getString(R.string.deleted_item, todo.name), listOf(todo)) { delete(todo) } },
+                        onDelete = { undoable(resources.getString(R.string.deleted_item, todo.name), listOf(todo)) { delete(todo) } },
                         modifier = Modifier.animateItem(),
                     ) {
                         TodoRow(todo, zone, Modifier, listLabel = if (list == UPCOMING) label(todo.list) else null, onToggle = { edit { tick(todo, it) } }) { editingId = todo.id }
@@ -381,7 +383,7 @@ fun ListsScreen(vm: HerViewModel) {
                     Swipeable(
                         todo.done,
                         onTick = { edit { tick(todo, true) } },
-                        onDelete = { undoable(context.getString(R.string.deleted_item, todo.name), listOf(todo)) { delete(todo) } },
+                        onDelete = { undoable(resources.getString(R.string.deleted_item, todo.name), listOf(todo)) { delete(todo) } },
                     ) {
                         TodoRow(todo, zone, Modifier, dragging, handle, moves, onToggle = { edit { tick(todo, it) } }) { editingId = todo.id }
                     }
@@ -407,7 +409,7 @@ fun ListsScreen(vm: HerViewModel) {
                     Swipeable(
                         todo.done,
                         onTick = { edit { tick(todo, false) } },
-                        onDelete = { undoable(context.getString(R.string.deleted_item, todo.name), listOf(todo)) { delete(todo) } },
+                        onDelete = { undoable(resources.getString(R.string.deleted_item, todo.name), listOf(todo)) { delete(todo) } },
                         modifier = Modifier.animateItem(),
                     ) {
                         TodoRow(todo, zone, Modifier, onToggle = { edit { tick(todo, it) } }) { editingId = todo.id }
@@ -423,7 +425,7 @@ fun ListsScreen(vm: HerViewModel) {
             todo, lists - TASKS - UPCOMING, zone,
             onDelete = {
                 editingId = null
-                undoable(context.getString(R.string.deleted_item, todo.name), listOf(todo)) { delete(todo) }
+                undoable(resources.getString(R.string.deleted_item, todo.name), listOf(todo)) { delete(todo) }
             },
             onSave = { editingId = null; edit { save(it) } },
             onDismiss = { editingId = null },
@@ -455,7 +457,7 @@ fun ListsScreen(vm: HerViewModel) {
             confirmButton = {
                 TextButton(onClick = {
                     deleting = false
-                    undoable(context.getString(R.string.deleted_item, title), todos) { editList(list) { it.copy(status = GroceryStatus.DROPPED) } }
+                    undoable(resources.getString(R.string.deleted_item, title), todos) { editList(list) { it.copy(status = GroceryStatus.DROPPED) } }
                 }) { Text(stringResource(R.string.delete)) }
             },
             dismissButton = { TextButton(onClick = { deleting = false }) { Text(stringResource(R.string.cancel)) } },
