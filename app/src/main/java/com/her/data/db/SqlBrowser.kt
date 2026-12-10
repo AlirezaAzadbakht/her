@@ -1,6 +1,7 @@
 package com.her.data.db
 
 import androidx.sqlite.db.SimpleSQLiteQuery
+import androidx.sqlite.db.SupportSQLiteDatabase
 import java.util.Locale
 
 data class QueryResult(
@@ -124,24 +125,32 @@ class SqlBrowser(private val db: HerDatabase) {
             return QueryResult(emptyList(), emptyList(), error = "Only read-only queries are allowed.")
         }
         val cap = rowCap.coerceIn(1, HARD_CAP)
+        // The guard is a word check, so `WITH … DELETE` or `PRAGMA x = y` slip past it: run every query in
+        // a transaction that is never marked successful, so whatever it writes is rolled back.
+        // ponytail: holds the write lock for the query's few ms; a read-only connection if that ever shows.
+        val sqlite = db.openHelper.writableDatabase
         return try {
-            db.query(SimpleSQLiteQuery(sql)).use { cursor ->
-                val cols = (0 until cursor.columnCount).map { cursor.getColumnName(it) }
-                val rows = ArrayList<List<String?>>(minOf(cap, 32))
-                if (offset > 0) cursor.moveToPosition(offset - 1)
-                var n = 0
-                while (n < cap && cursor.moveToNext()) {
-                    rows += (0 until cursor.columnCount).map { i ->
-                        if (cursor.isNull(i)) null else runCatching { cursor.getString(i) }.getOrNull()
-                    }
-                    n += 1
-                }
-                QueryResult(cols, rows, truncated = cursor.moveToNext())
-            }
+            sqlite.beginTransactionNonExclusive()
+            try { read(sqlite, sql, cap, offset) } finally { sqlite.endTransaction() }
         } catch (e: Exception) {
             QueryResult(emptyList(), emptyList(), error = e.message ?: "Query failed")
         }
     }
+
+    private fun read(sqlite: SupportSQLiteDatabase, sql: String, cap: Int, offset: Int): QueryResult =
+        sqlite.query(SimpleSQLiteQuery(sql)).use { cursor ->
+            val cols = (0 until cursor.columnCount).map { cursor.getColumnName(it) }
+            val rows = ArrayList<List<String?>>(minOf(cap, 32))
+            if (offset > 0) cursor.moveToPosition(offset - 1)
+            var n = 0
+            while (n < cap && cursor.moveToNext()) {
+                rows += (0 until cursor.columnCount).map { i ->
+                    if (cursor.isNull(i)) null else runCatching { cursor.getString(i) }.getOrNull()
+                }
+                n += 1
+            }
+            QueryResult(cols, rows, truncated = cursor.moveToNext())
+        }
 
     /** For the agent: one SELECT over [RECORD_TABLES] only, so forgotten memories, chat and internals stay out. */
     fun queryRecords(sql: String, rowCap: Int): QueryResult {

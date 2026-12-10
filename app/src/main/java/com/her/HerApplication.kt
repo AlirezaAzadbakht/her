@@ -25,7 +25,8 @@ class HerApplication : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
         graph = AppGraph(this)
-        graph.scheduler.enqueueAll()
+        // enqueueAll waits on WorkManager, so it stays off the main thread.
+        graph.io.execute { graph.scheduler.enqueueAll() }
         // Alarms are lost on reboot and force-stop; an overdue one armed here rings right away.
         graph.io.execute {
             runBlocking { runCatching { graph.reminderAlarms.rearmAll(graph.repo) } }

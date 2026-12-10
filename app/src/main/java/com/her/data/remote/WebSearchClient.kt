@@ -39,6 +39,8 @@ open class WebSearchClient(
             } else {
                 searchWithProvider(query, country, timezone)
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             JSONObject()
                 .put("ok", false)

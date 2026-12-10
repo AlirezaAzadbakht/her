@@ -80,6 +80,8 @@ class NightlyWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         var scheduleNext = !manual
         try {
             if (!manual) {
+                // Before the run is gated on a model or battery, so old logs go even on nights she doesn't run.
+                runCatching { graph.repo.pruneLogs() }
                 val app = graph.settings.read()
                 val verdict = BackgroundRunPolicy.decideNightly(
                     llmConfigured = graph.secure.read().isConfigured,
@@ -339,11 +341,11 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action !in REARM_ACTIONS) return
         val app = context.applicationContext as? HerApplication ?: return
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED) app.graph.scheduler.enqueueAll()
         // Alarms and place alerts do not survive a reboot or an update, and a clock or timezone change moves when they should ring.
         val pending = goAsync()
         app.graph.io.execute {
             try {
+                if (intent.action == Intent.ACTION_BOOT_COMPLETED) runCatching { app.graph.scheduler.enqueueAll() }
                 runBlocking { runCatching { app.graph.reminderAlarms.rearmAll(app.graph.repo) } }
                 runCatching { app.graph.focus.rearm() }
             } finally {

@@ -13,6 +13,7 @@ import com.her.domain.CalendarEvent
 import com.her.domain.CalendarSource
 
 private const val EVENT_ALERT_MINUTES = 10
+private const val REPEATING = "This is one occurrence of a repeating event; change it in the calendar app, where they can pick this one or all."
 
 open class CalendarDataSource(private val context: Context) {
     open fun hasPermission(): Boolean {
@@ -40,13 +41,14 @@ open class CalendarDataSource(private val context: Context) {
             ContentUris.appendId(builder, to)
         }.build()
         val items = mutableListOf<CalendarEvent>()
-        context.contentResolver.query(
+        val cursor = context.contentResolver.query(
             uri,
             projection,
             null,
             null,
             "${CalendarContract.Instances.BEGIN} ASC",
-        )?.use { cursor ->
+        ) ?: return Result.failure(IllegalStateException("The calendar could not be read"))
+        cursor.use {
             val idIdx = cursor.getColumnIndexOrThrow(CalendarContract.Instances.EVENT_ID)
             val titleIdx = cursor.getColumnIndexOrThrow(CalendarContract.Instances.TITLE)
             val startIdx = cursor.getColumnIndexOrThrow(CalendarContract.Instances.BEGIN)
@@ -126,6 +128,7 @@ open class CalendarDataSource(private val context: Context) {
         }
         val id = CalendarWindows.parseDeviceEventId(externalId)
             ?: return Result.failure(IllegalArgumentException("Invalid event id"))
+        if (repeats(id)) return Result.failure(IllegalStateException(REPEATING))
         val values = ContentValues().apply {
             title?.let { put(CalendarContract.Events.TITLE, it) }
             startAt?.let { put(CalendarContract.Events.DTSTART, it) }
@@ -144,10 +147,24 @@ open class CalendarDataSource(private val context: Context) {
         }
         val id = CalendarWindows.parseDeviceEventId(externalId)
             ?: return Result.failure(IllegalArgumentException("Invalid event id"))
+        if (repeats(id)) return Result.failure(IllegalStateException(REPEATING))
         val uri = ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id)
         val deleted = context.contentResolver.delete(uri, null, null)
         return if (deleted > 0) Result.success(Unit) else Result.failure(IllegalStateException("Event was not deleted"))
     }
+
+    /**
+     * Her mirrors each occurrence but writes go to the event itself, so moving or deleting one occurrence of a
+     * repeating event would move or delete them all.
+     */
+    // ponytail: refuses; an exception instance (Events.CONTENT_EXCEPTION_URI) would change just the one.
+    private fun repeats(id: Long): Boolean = context.contentResolver.query(
+        ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id),
+        arrayOf(CalendarContract.Events.RRULE, CalendarContract.Events.RDATE),
+        null,
+        null,
+        null,
+    )?.use { it.moveToFirst() && (!it.getString(0).isNullOrBlank() || !it.getString(1).isNullOrBlank()) } ?: false
 
     private fun defaultCalendarId(): Long? {
         context.contentResolver.query(

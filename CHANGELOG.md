@@ -21,16 +21,14 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - On the Memory tab, any memory can be forgotten: open it and tap Forget this.
 - At first run you can skip connecting a model and look around first. Her greeting is there, and anything you write waits until you connect one in Settings → Her mind.
 - In Persian, the due date picker on the Lists tab now shows Jalali months, with Saturday first.
+- On the Lists tab you can set a time as well as a date, and done items fold down to the newest ten, with a button to show them all.
+- In Settings, a phone with no screen lock gets a button to set one up, so App lock can be turned on.
+- Deleting something on the Lists tab now offers Undo for a few seconds.
+- API key fields have a show button, so you can check a pasted key for typos.
 
 ### Changed
 - The switches for the Lists and Memory tabs move to their own Tabs card in Settings, out of Advanced → Experimental.
 - The raw database browser on the Memory tab shows only in developer mode.
-
-### Added
-- On the Lists tab you can set a time as well as a date, and done items fold down to the newest ten, with a button to show them all.
-- In Settings, a phone with no screen lock gets a button to set one up, so App lock can be turned on.
-
-### Changed
 - What you sent stays on screen under her while she thinks.
 - Stopping her now gives your message back to the box, with its attachments, so you can change it. Before, it went out quietly with your next message.
 - Each attachment has its own chip, so you can remove one without the others. Attaching more than five says so where you can see it.
@@ -46,17 +44,20 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - With weather on but no location access, Settings now says so and offers to allow it.
 - On the name steps, Back on the second question goes back to the first, and the keyboard's Done key continues.
 - Due times on the Lists tab show Persian digits in Persian.
-
-### Added
-- Deleting something on the Lists tab now offers Undo for a few seconds.
-- API key fields have a show button, so you can check a pasted key for typos.
-
-### Fixed
 - With TalkBack on, Her now reads her reply aloud once she finishes, and the tabs at the bottom say which one is selected.
 - With TalkBack on, each switch in Settings is read as one control with its name and whether it's on, and text fields say what they're for.
 - With something typed while she's still replying, the button now sends it, as the keyboard does, instead of showing Stop.
 - A notice about a file that wouldn't read or an undo that failed now has an OK button instead of a Try again that did nothing.
 - The Developer and Logs sections in Settings are now in Persian too.
+- A lookup Her runs in your records, or one you type on the Memory tab's query screen, can no longer change or delete anything, even when it is worded to slip past the read-only check.
+- If your phone's calendar can't be read for a moment, Her no longer forgets your events or tells you they were cancelled.
+- When Her can't move or delete an event in your phone's calendar, she now says so, instead of saying it's done while the phone keeps the old one.
+- Her no longer moves or deletes every occurrence of a repeating event when you ask about just one. She asks you to change it in your calendar app, where you can choose this one or all.
+- Opening Her and restarting your phone no longer risks an "app isn't responding" pause while she sets up her background work.
+- A change you make in Settings is no longer occasionally undone by Her's background check-in saving its own settings at the same moment. Usage counts no longer skip calls made at the same time.
+- A failure in a reminder, notification button or widget update no longer closes the whole app.
+- When a second alarm rings while the first is still on screen, the alarm screen now shows the new one. Stopping or snoozing an alarm from its notification now closes the alarm screen too.
+- Her's logs (Settings → Advanced → Logs) now keep two weeks. Words you asked her to forget no longer stay in them.
 
 ## [0.3.5] - 2026-12-10
 

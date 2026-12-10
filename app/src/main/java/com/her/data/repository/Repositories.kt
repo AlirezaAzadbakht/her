@@ -94,6 +94,8 @@ import org.json.JSONObject
 /** Long-term memory category for Her's dated notes of past days, weeks and months. */
 const val EPISODE_CATEGORY = "episode"
 
+private const val LOG_KEEP_MS = 14L * 24 * 60 * 60 * 1000
+
 class HerRepository(
     val db: HerDatabase,
     private val settings: AppSettingsStore,
@@ -719,6 +721,17 @@ class HerRepository(
         db.logDao().upsertRun(run.toEntity())
     }
 
+    /**
+     * Logs copy tool arguments and results, so text they forget would otherwise outlive the memory. Settings shows
+     * only the latest rows, so two weeks is plenty.
+     */
+    suspend fun pruneLogs(now: Long = clock.nowMillis()) {
+        val before = now - LOG_KEEP_MS
+        db.logDao().pruneActivity(before)
+        db.logDao().pruneDebug(before)
+        db.logDao().pruneRuns(before)
+    }
+
     fun observeActivity(limit: Int = 80) = db.logDao().observeActivity(limit).map { it.map { e -> e.toDomain() } }
     fun observeDebug(limit: Int = 40) = db.logDao().observeDebug(limit).map { it.map { e -> e.toDomain() } }
     fun observeRuns(limit: Int = 40) = db.logDao().observeRuns(limit).map { it.map { e -> e.toDomain() } }
@@ -732,6 +745,19 @@ class HerRepository(
         cachedInputTokens: Int = 0,
     ) {
         val day = today().toString()
+        // Chat, background runs and image reads record at once; without the transaction one count overwrites another.
+        db.withTransaction { addUsage(day, type, inputTokens, outputTokens, latencyMs, error, cachedInputTokens) }
+    }
+
+    private suspend fun addUsage(
+        day: String,
+        type: AgentRunType,
+        inputTokens: Int,
+        outputTokens: Int,
+        latencyMs: Long,
+        error: Boolean,
+        cachedInputTokens: Int,
+    ) {
         val current = db.logDao().usage(day) ?: ApiUsageEntity(day, 0, 0, 0, 0, 0, 0, 0, 0, 0)
         val next = current.copy(
             requests = current.requests + 1,

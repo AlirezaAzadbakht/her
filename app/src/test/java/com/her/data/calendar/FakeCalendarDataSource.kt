@@ -22,6 +22,9 @@ class FakeCalendarDataSource(
 
     /** How much later than its stored start the phone matches an event, like an all-day one's UTC midnight in Tehran. */
     var matchShiftMs = 0L
+
+    /** Makes reads and writes fail, as a calendar provider that is busy or gone would. */
+    var broken = false
     private var nextId = 1L
 
     fun all(): List<Stored> = events.values.toList()
@@ -53,6 +56,7 @@ class FakeCalendarDataSource(
 
     override fun eventsBetween(from: Long, to: Long): Result<List<CalendarEvent>> {
         if (!granted) return Result.failure(IllegalStateException("Calendar permission is not granted"))
+        if (broken) return Result.failure(IllegalStateException("The calendar could not be read"))
         val now = nowMillis()
         return Result.success(
             events.values
@@ -74,6 +78,7 @@ class FakeCalendarDataSource(
         notes: String?,
     ): Result<Unit> {
         if (!granted) return Result.failure(IllegalStateException("Calendar permission is not granted"))
+        if (broken) return Result.failure(IllegalStateException("Event was not updated"))
         val id = CalendarWindows.deviceEventId(externalId)
         val existing = events[id] ?: events[externalId]
             ?: return Result.failure(IllegalStateException("Event was not updated"))
@@ -88,6 +93,7 @@ class FakeCalendarDataSource(
 
     override fun deleteEvent(externalId: String): Result<Unit> {
         if (!granted) return Result.failure(IllegalStateException("Calendar permission is not granted"))
+        if (broken) return Result.failure(IllegalStateException("Event was not deleted"))
         val id = CalendarWindows.deviceEventId(externalId)
         return if (events.remove(id) != null || events.remove(externalId) != null) {
             Result.success(Unit)

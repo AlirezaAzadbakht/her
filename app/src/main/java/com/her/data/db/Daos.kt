@@ -404,6 +404,15 @@ interface LogDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertUsage(entity: ApiUsageEntity)
 
+    @Query("DELETE FROM activity_log WHERE createdAt < :before")
+    suspend fun pruneActivity(before: Long)
+
+    @Query("DELETE FROM debug_events WHERE createdAt < :before")
+    suspend fun pruneDebug(before: Long)
+
+    @Query("DELETE FROM agent_runs WHERE startedAt < :before")
+    suspend fun pruneRuns(before: Long)
+
     @Query("SELECT * FROM activity_log ORDER BY createdAt DESC LIMIT :limit")
     fun observeActivity(limit: Int): Flow<List<ActivityLogEntity>>
 

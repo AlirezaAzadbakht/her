@@ -198,6 +198,8 @@ class AppSettingsStore(context: Context, prefsName: String = "her_app_settings")
         )
     }
 
+    /** Read, change and write back in one step, so the UI and background runs don't undo each other's changes. */
+    @Synchronized
     fun update(transform: (AppSettings) -> AppSettings) {
         val next = transform(read())
         prefs.edit {

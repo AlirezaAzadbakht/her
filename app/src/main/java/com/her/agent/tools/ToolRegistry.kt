@@ -124,6 +124,8 @@ open class ToolRegistry(
             ToolResult(name, payload.optBoolean("ok", true), payload.toString())
         } catch (e: ToolValidationException) {
             ToolResult(name, false, jsonObjectOf("ok" to false, "error" to e.message).toString())
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             ToolResult(name, false, jsonObjectOf("ok" to false, "error" to (e.message ?: "tool failed")).toString())
         }
