@@ -63,6 +63,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -158,11 +159,13 @@ fun SqlNavigatorScreen(vm: HerViewModel) {
     var lastSql by kept::lastSql
     var resultPage by kept::resultPage
     var reveal by remember { mutableIntStateOf(0) }
-    var expanded by remember { mutableStateOf<String?>(null) }
+    var expanded by remember { mutableStateOf<Detail?>(null) }
     var running by remember { mutableStateOf(false) }
     var errorShake by remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(Unit) {
+    // Read again after each of her replies, since that is when she learns things; the tab stays current while open.
+    val latest by vm.latestAssistant.collectAsState()
+    LaunchedEffect(latest?.id) {
         withContext(Dispatchers.IO) {
             counts = browser.memoryCounts()
             recent = browser.recentMemories(RecentMore)
@@ -220,7 +223,8 @@ fun SqlNavigatorScreen(vm: HerViewModel) {
         }
         item(key = "recent") {
             Column {
-                Label(stringResource(R.string.lately), Modifier.padding(bottom = 8.dp))
+                val lately = stringResource(R.string.lately)
+                Label(lately, Modifier.padding(bottom = 8.dp))
                 val items = recent
                 when {
                     items == null -> Spacer(Modifier.height(48.dp))
@@ -232,7 +236,7 @@ fun SqlNavigatorScreen(vm: HerViewModel) {
                     else -> Column(Modifier.glassCard(RoundedCornerShape(20.dp)).padding(vertical = 4.dp)) {
                         val now = nowMillis()
                         items.take(if (showAllRecent) RecentMore else RecentShown)
-                            .forEach { memory -> RecentRow(memory, now) { expanded = memory.content } }
+                            .forEach { memory -> RecentRow(memory, now) { expanded = Detail(lately, memory.content) } }
                         if (items.size > RecentShown) {
                             Text(
                                 stringResource(if (showAllRecent) R.string.show_less else R.string.show_more),
@@ -258,7 +262,7 @@ fun SqlNavigatorScreen(vm: HerViewModel) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         topics.forEach { topic ->
                             val open = openTopic == topic
-                            TopicChip(topic.name.replace('_', ' ').replaceFirstChar { it.uppercase() }, topic.items.size, open) {
+                            TopicChip(topicName(topic.name), topic.items.size, open) {
                                 openTopic = if (open) null else topic
                             }
                         }
@@ -274,7 +278,7 @@ fun SqlNavigatorScreen(vm: HerViewModel) {
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clickable { expanded = item }
+                                        .clickable { expanded = Detail(topicName(topic.name), item) }
                                         .padding(horizontal = 16.dp, vertical = 10.dp),
                                 )
                             }
@@ -289,7 +293,7 @@ fun SqlNavigatorScreen(vm: HerViewModel) {
                     Label(stringResource(R.string.people_she_knows), Modifier.padding(bottom = 8.dp))
                     Column(Modifier.glassCard(RoundedCornerShape(20.dp)).padding(vertical = 4.dp)) {
                         val now = nowMillis()
-                        people.forEach { person -> PersonRow(person, now) { expanded = person.details } }
+                        people.forEach { person -> PersonRow(person, now) { expanded = Detail(person.name, person.details) } }
                     }
                 }
             }
@@ -402,7 +406,7 @@ fun SqlNavigatorScreen(vm: HerViewModel) {
                 }
             } else {
                 item(key = "result-grid") {
-                    ResultGrid(current, Modifier.animateItem(), onCell = { expanded = it })
+                    ResultGrid(current, Modifier.animateItem(), onCell = { expanded = Detail(null, it) })
                 }
                 if (resultPage > 0 || current.truncated) {
                     item(key = "result-pager") {
@@ -420,7 +424,7 @@ fun SqlNavigatorScreen(vm: HerViewModel) {
         }
     }
 
-    expanded?.let { value ->
+    expanded?.let { detail ->
         ModalBottomSheet(
             onDismissRequest = { expanded = null },
             containerColor = scheme.surfaceContainerHigh,
@@ -433,10 +437,15 @@ fun SqlNavigatorScreen(vm: HerViewModel) {
                     .padding(horizontal = 22.dp)
                     .padding(bottom = 28.dp),
             ) {
-                Label(stringResource(R.string.value))
+                Label(detail.title ?: stringResource(R.string.value))
                 Spacer(Modifier.height(8.dp))
                 SelectionContainer {
-                    Text(value, color = scheme.onBackground, fontFamily = FontFamily.Monospace, fontSize = 13.sp, textAlign = TextAlign.Start)
+                    // A cell is data, in monospace; a memory reads as her words.
+                    if (detail.title == null) {
+                        Text(detail.value, color = scheme.onBackground, fontFamily = FontFamily.Monospace, fontSize = 13.sp, textAlign = TextAlign.Start)
+                    } else {
+                        Text(detail.value, color = scheme.onBackground, fontSize = 16.sp, lineHeight = 24.sp, textAlign = TextAlign.Start)
+                    }
                 }
             }
         }
@@ -467,9 +476,14 @@ private fun Label(text: String, modifier: Modifier = Modifier, color: Color? = n
         color = color ?: MaterialTheme.colorScheme.onSurfaceVariant,
         fontSize = 11.sp,
         letterSpacing = 1.6.sp,
-        modifier = modifier,
+        modifier = modifier.semantics { heading() },
     )
 }
+
+/** What the bottom sheet shows: a memory under its section's [title], or a query cell (no title) in monospace. */
+private data class Detail(val title: String?, val value: String)
+
+private fun topicName(key: String) = key.replace('_', ' ').replaceFirstChar { it.uppercase() }
 
 @Composable
 private fun RecentRow(memory: RecentMemory, now: Long, onClick: () -> Unit) {

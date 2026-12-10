@@ -14,6 +14,12 @@
     <string name="show_secret">نمایش</string>
     <string name="hide_secret">پنهان</string>
     <string name="item_deleted">«%1$s» حذف شد.</string>
+    <string name="share_remove_one">حذف %1$s</string>
+    <string name="show_all_done">نمایش همه (%1$d)</string>
+    <string name="show_fewer">نمایش کمتر</string>
+    <string name="set_time">تعیین ساعت</string>
+    <string name="weather_needs_location">آب‌وهوا برای دانستن جای تو به موقعیت مکانی نیاز دارد.</string>
+    <string name="set_screen_lock">تنظیم قفل صفحه</string>
     <string name="dismiss">باشه</string>
     <string name="save">ذخیره</string>
     <string name="load_qr_image">بارگذاری تصویر QR</string>
@@ -27,8 +33,6 @@
     <string name="reading_file">دارم فایل را می‌خوانم…</string>
     <string name="reading_count">%1$d از %2$d:</string>
     <string name="file_unreadable">نتوانستم این فایل را بخوانم. تصویر، PDF، فایل متنی و ورد (docx) را می‌خوانم.</string>
-    <string name="share_remove">حذف موارد هم‌رسانی‌شده</string>
-    <string name="shared_text">هم‌رسانی‌شده: %1$s</string>
     <string name="reading_image">دارم تصویر را می‌خوانم…</string>
     <string name="reading_pdf">دارم PDF را می‌خوانم…</string>
     <string name="reading_pdf_page">دارم صفحهٔ %1$d از %2$d را می‌خوانم…</string>

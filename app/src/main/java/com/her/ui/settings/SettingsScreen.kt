@@ -4,6 +4,7 @@ import android.app.AlarmManager
 import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
+import android.text.format.DateFormat
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
@@ -310,6 +311,14 @@ fun SettingsScreen(vm: HerViewModel) {
                     vm.updateSettings { it.copy(weatherEnabled = !it.weatherEnabled) }
                     if (!app.weatherEnabled && placeState == PlaceState.NO_PERMISSION) requestLocation()
                 }
+                // Without location the forecast can't know where they are: say so, as place reminders do.
+                if (app.weatherEnabled && placeState == PlaceState.NO_PERMISSION) {
+                    if (locationBlocked) BlockedPermission(stringResource(R.string.location)) else {
+                        Hint(stringResource(R.string.weather_needs_location))
+                        Spacer(Modifier.height(6.dp))
+                        HerButton(stringResource(R.string.allow_location), tone = HerButtonTone.Quiet, onClick = requestLocation)
+                    }
+                }
                 ToggleRow(
                     stringResource(R.string.web_search),
                     app.webSearchEnabled,
@@ -407,6 +416,13 @@ fun SettingsScreen(vm: HerViewModel) {
                         lockNeedsScreenLock = true
                     }
                 }
+                if (lockNeedsScreenLock) {
+                    HerButton(
+                        stringResource(R.string.set_screen_lock),
+                        tone = HerButtonTone.Quiet,
+                        onClick = { runCatching { context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) } },
+                    )
+                }
             }
         }
         item(key = "backup") {
@@ -427,31 +443,31 @@ fun SettingsScreen(vm: HerViewModel) {
                 }
             }
         }
-        item(key = "today") {
-            SectionCard(stringResource(R.string.usage_today), Modifier.animateItem().introRise(5, intro), stringResource(R.string.usage_today_desc)) {
-                val u = usage
-                if (u == null) {
-                    Hint(stringResource(R.string.no_requests))
-                } else {
-                    Row(Modifier.fillMaxWidth()) {
-                        Stat(stringResource(R.string.stat_requests), u.requests, Modifier.weight(1f))
-                        Stat(stringResource(R.string.stat_tokens_in), u.inputTokens, Modifier.weight(1f))
-                        Stat(stringResource(R.string.stat_tokens_out), u.outputTokens, Modifier.weight(1f))
-                    }
-                    Row(Modifier.fillMaxWidth()) {
-                        Stat(stringResource(R.string.stat_errors), u.errors, Modifier.weight(1f))
-                        Stat(stringResource(R.string.stat_avg_ms), if (u.requests == 0) 0 else u.totalLatencyMs / u.requests, Modifier.weight(1f))
-                        Stat(stringResource(R.string.stat_cached), if (u.inputTokens == 0L) 0 else u.cachedInputTokens * 100 / u.inputTokens, Modifier.weight(1f))
-                    }
-                    Hint(stringResource(R.string.usage_calls, u.chatCalls.toString(), u.hourlyCalls.toString(), u.nightlyCalls.toString()))
-                    Hint(stringResource(R.string.usage_background, u.backgroundTokens.toString()))
-                }
-            }
-        }
         item(key = "advanced-toggle") {
             AdvancedToggle(advanced, Modifier.animateItem().introRise(6, intro)) { advanced = !advanced }
         }
         if (advanced) {
+            item(key = "today") {
+                SectionCard(stringResource(R.string.usage_today), Modifier.animateItem(), stringResource(R.string.usage_today_desc)) {
+                    val u = usage
+                    if (u == null) {
+                        Hint(stringResource(R.string.no_requests))
+                    } else {
+                        Row(Modifier.fillMaxWidth()) {
+                            Stat(stringResource(R.string.stat_requests), u.requests, Modifier.weight(1f))
+                            Stat(stringResource(R.string.stat_tokens_in), u.inputTokens, Modifier.weight(1f))
+                            Stat(stringResource(R.string.stat_tokens_out), u.outputTokens, Modifier.weight(1f))
+                        }
+                        Row(Modifier.fillMaxWidth()) {
+                            Stat(stringResource(R.string.stat_errors), u.errors, Modifier.weight(1f))
+                            Stat(stringResource(R.string.stat_avg_ms), if (u.requests == 0) 0 else u.totalLatencyMs / u.requests, Modifier.weight(1f))
+                            Stat(stringResource(R.string.stat_cached), if (u.inputTokens == 0L) 0 else u.cachedInputTokens * 100 / u.inputTokens, Modifier.weight(1f))
+                        }
+                        Hint(stringResource(R.string.usage_calls, u.chatCalls.toString(), u.hourlyCalls.toString(), u.nightlyCalls.toString()))
+                        Hint(stringResource(R.string.usage_background, u.backgroundTokens.toString()))
+                    }
+                }
+            }
             item(key = "background") {
                 SectionCard(stringResource(R.string.background_thinking), Modifier.animateItem(), stringResource(R.string.background_thinking_desc)) {
                     HerTextField(stringResource(R.string.background_model), backgroundModel) {
@@ -649,7 +665,7 @@ private fun TimeChip(label: String, minutes: Int, modifier: Modifier = Modifier,
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun QuietTimeDialog(title: String, minutes: Int, onDismiss: () -> Unit, onConfirm: (Int) -> Unit) {
-    val state = rememberTimePickerState(initialHour = minutes / 60, initialMinute = minutes % 60, is24Hour = true)
+    val state = rememberTimePickerState(initialHour = minutes / 60, initialMinute = minutes % 60, is24Hour = DateFormat.is24HourFormat(LocalContext.current))
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onClick = { onConfirm(state.hour * 60 + state.minute) }) { Text(stringResource(R.string.save)) } },

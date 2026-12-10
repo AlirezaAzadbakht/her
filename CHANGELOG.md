@@ -5,6 +5,26 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 ## [Unreleased]
 
 ### Added
+- On the Lists tab you can set a time as well as a date, and done items fold down to the newest ten, with a button to show them all.
+- In Settings, a phone with no screen lock gets a button to set one up, so App lock can be turned on.
+
+### Changed
+- What you sent stays on screen under her while she thinks.
+- Stopping her now gives your message back to the box, with its attachments, so you can change it. Before, it went out quietly with your next message.
+- Each attachment has its own chip, so you can remove one without the others. Attaching more than five says so where you can see it.
+- A new install no longer asks for calendar, contacts and notifications all at once. It asks for notifications after her first reply. Calendar and contacts are asked when you turn them on in Settings.
+- Usage today moves under Settings → Advanced.
+- The quiet hours clock follows your phone's 12- or 24-hour setting.
+- On the Memory tab, a memory opens under its section's name in normal type, and the tab updates after each reply.
+
+### Fixed
+- Swiping away the edit sheet on the Lists tab now keeps your changes.
+- Naming a new list the same as an existing one now says so, instead of quietly adding to the old list.
+- With weather on but no location access, Settings now says so and offers to allow it.
+- On the name steps, Back on the second question goes back to the first, and the keyboard's Done key continues.
+- Due times on the Lists tab show Persian digits in Persian.
+
+### Added
 - Deleting something on the Lists tab now offers Undo for a few seconds.
 - API key fields have a show button, so you can check a pasted key for typos.
 

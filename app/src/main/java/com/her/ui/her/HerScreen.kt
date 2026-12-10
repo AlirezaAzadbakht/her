@@ -36,6 +36,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -102,6 +105,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.TextRange
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
@@ -154,7 +160,7 @@ private val ShortScreenOrb = 96.dp
 
 private sealed interface HerStatus {
     data class Offline(val count: Int) : HerStatus
-    data class Shared(val text: String) : HerStatus
+    data class Shared(val names: List<String>) : HerStatus
     data class Reading(val text: String) : HerStatus
 }
 
@@ -170,6 +176,16 @@ fun HerScreen(vm: HerViewModel, onOpenSettings: () -> Unit) {
     val appSettings by vm.settings.collectAsState()
     val feelingBlend by vm.feelingBlend.collectAsState()
     var draft by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue("")) }
+    // What they last sent, echoed above her until she starts answering.
+    var lastSent by rememberSaveable { mutableStateOf("") }
+    val withdrawn by vm.withdrawn.collectAsState()
+    LaunchedEffect(withdrawn) {
+        val back = withdrawn ?: return@LaunchedEffect
+        val text = if (draft.text.isBlank()) back else listOf(back, draft.text).filter { it.isNotBlank() }.joinToString("\n")
+        draft = TextFieldValue(text, TextRange(text.length))
+        lastSent = ""
+        vm.withdrawn.value = null
+    }
     val scroll = rememberScrollState()
     val resources = LocalContext.current.resources
     val responseStyle = remember {
@@ -304,6 +320,22 @@ fun HerScreen(vm: HerViewModel, onOpenSettings: () -> Unit) {
         Column(Modifier.weight(1f).fillMaxWidth()) {
             val palette = animatedPalette(feelingPalette(feelingBlend, Her.colors.feelingPalettes) ?: palettes[look.palette])
             PresenceSlot(visible = hasText, mood = mood, bump = bump, palette = palette)
+            AnimatedVisibility(
+                visible = awaitingFirstToken && lastSent.isNotBlank(),
+                enter = fadeIn(HerMotion.enter(delayMillis = 200)),
+                exit = fadeOut(HerMotion.exit()),
+            ) {
+                Text(
+                    lastSent,
+                    color = scheme.onSurfaceVariant,
+                    fontSize = 14.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                    style = LocalTextStyle.current.copy(textDirection = TextDirection.Content),
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                )
+            }
             ReplyStage(
                 hasText = hasText,
                 thinking = awaitingFirstToken,
@@ -360,7 +392,7 @@ fun HerScreen(vm: HerViewModel, onOpenSettings: () -> Unit) {
             val status: HerStatus? = when {
                 !online && pendingCount > 0 -> HerStatus.Offline(pendingCount)
                 readingText != null -> HerStatus.Reading(readingText)
-                share.isNotEmpty() -> HerStatus.Shared(share.joinToString { it.name ?: it.text.take(120).replace('\n', ' ') })
+                share.isNotEmpty() -> HerStatus.Shared(share.map { it.name ?: it.text.take(120).replace('\n', ' ') })
                 else -> null
             }
             AnimatedContent(
@@ -375,7 +407,11 @@ fun HerScreen(vm: HerViewModel, onOpenSettings: () -> Unit) {
             ) { current ->
                 if (current != null) {
                     Box(Modifier.fillMaxWidth().padding(bottom = 8.dp), contentAlignment = Alignment.Center) {
-                        StatusChip(current, onDismissShare = { vm.pendingShare.value = emptyList() }, onCancelReading = vm::cancelReading)
+                        if (current is HerStatus.Shared) {
+                            SharedChips(current.names, onRemove = vm::removeShared)
+                        } else {
+                            StatusChip(current, onCancelReading = vm::cancelReading)
+                        }
                     }
                 }
             }
@@ -456,6 +492,7 @@ fun HerScreen(vm: HerViewModel, onOpenSettings: () -> Unit) {
         fun sendDraft() {
             val text = draft.text
             if (canSend) {
+                lastSent = text.trim().ifEmpty { share.joinToString { it.name ?: it.text.take(60) } }
                 vm.send(text)
                 ghostText = text
                 ghostKey += 1
@@ -543,10 +580,11 @@ fun HerScreen(vm: HerViewModel, onOpenSettings: () -> Unit) {
                 }
             }
             if (ghost.value < 1f && ghostText.isNotEmpty()) {
+                // Where the field drew it: by the text's own script, whichever way the app is laid out.
                 val ghostAlign = if (firstStrongDirection(ghostText) == ContentDirection.Rtl) {
-                    Alignment.CenterEnd
+                    AbsoluteAlignment.CenterRight
                 } else {
-                    Alignment.CenterStart
+                    AbsoluteAlignment.CenterLeft
                 }
                 Text(
                     ghostText,
@@ -686,7 +724,7 @@ private fun ReplyStage(
 }
 
 @Composable
-private fun StatusChip(status: HerStatus, onDismissShare: () -> Unit, onCancelReading: () -> Unit) {
+private fun StatusChip(status: HerStatus, onCancelReading: () -> Unit) {
     val colors = Her.colors
     val scheme = MaterialTheme.colorScheme
     Row(
@@ -696,9 +734,8 @@ private fun StatusChip(status: HerStatus, onDismissShare: () -> Unit, onCancelRe
             .border(1.dp, colors.glassStroke, CircleShape)
             .then(
                 when (status) {
-                    is HerStatus.Shared -> Modifier.clickable(onClickLabel = stringResource(R.string.share_remove), onClick = onDismissShare)
                     is HerStatus.Reading -> Modifier.clickable(onClickLabel = stringResource(R.string.stop), onClick = onCancelReading)
-                    is HerStatus.Offline -> Modifier
+                    else -> Modifier
                 },
             )
             .padding(horizontal = 14.dp, vertical = 6.dp),
@@ -710,20 +747,45 @@ private fun StatusChip(status: HerStatus, onDismissShare: () -> Unit, onCancelRe
                 ThinkingOrb(OrbState.Weaving, size = OrbSize.Px20, displaySize = 16.dp)
                 Text(pluralStringResource(R.plurals.offline_waiting, status.count, status.count), color = scheme.onSurfaceVariant, fontSize = 13.sp)
             }
-            is HerStatus.Shared -> {
+            is HerStatus.Reading -> {
+                ThinkingOrb(OrbState.Weaving, size = OrbSize.Px20, displaySize = 16.dp)
+                Text(status.text, color = scheme.onSurfaceVariant, fontSize = 13.sp)
+                Text("✕", color = scheme.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.clearAndSetSemantics {})
+            }
+            is HerStatus.Shared -> Unit
+        }
+    }
+}
+
+/** One chip per thing going with the next message, each with its own ✕. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SharedChips(names: List<String>, onRemove: (Int) -> Unit) {
+    val colors = Her.colors
+    val scheme = MaterialTheme.colorScheme
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        names.forEachIndexed { index, name ->
+            Row(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(colors.glassFill)
+                    .border(1.dp, colors.glassStroke, CircleShape)
+                    .clickable(onClickLabel = stringResource(R.string.share_remove_one, name)) { onRemove(index) }
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 Text(
-                    stringResource(R.string.shared_text, status.text),
+                    name,
                     color = scheme.primary,
                     fontSize = 13.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
+                    modifier = Modifier.widthIn(max = 160.dp),
                 )
-                Text("✕", color = scheme.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.clearAndSetSemantics {})
-            }
-            is HerStatus.Reading -> {
-                ThinkingOrb(OrbState.Weaving, size = OrbSize.Px20, displaySize = 16.dp)
-                Text(status.text, color = scheme.onSurfaceVariant, fontSize = 13.sp)
                 Text("✕", color = scheme.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.clearAndSetSemantics {})
             }
         }

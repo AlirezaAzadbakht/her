@@ -56,7 +56,7 @@ An orb only shows while real work is in flight. Fast reads get a 150ms grace per
 
 ## First run
 
-1. `HerApp` asks **What should I call you?**, then **And what should I be called?** Names go on `UserProfile`. Each greeting inks in word by word beside the `shaping` orb, and the field eases up once the question has been said.
+1. `HerApp` asks **What should I call you?**, then **And what should I be called?** Names go on `UserProfile`. Back on the second question returns to the first; Done on the keyboard continues; names are cut at 40 characters. Each greeting inks in word by word beside the `shaping` orb, and the field eases up once the question has been said.
 2. On the first name screen they can instead tap **Restore from a backup** and pick a backup zip (see [Data and backup](Data-and-backup.md#backup)). If the file is checked and staged, the app restarts on the restored data; both names come back, so HerApp skips the rest of this step and opens the API form. A file that isn't a backup, is damaged, or comes from a newer version shows a message on that screen and changes nothing.
 3. Then `SetupScreen` until `apiConfiguredOnce` is true.
 4. Connect a model. `HerCloudConnect` (also in Settings → Her mind) comes first: a large **Scan QR code** card, then **Load QR image** and **Paste settings**, then a **Get credit on Her Cloud** link. Under it, the `Disclosure` row **Use my own API endpoint** folds away the OpenAI-compatible **Base URL**, **API key**, **Model** and **Continue**; it opens when tapped, or by itself when a check fails.
@@ -67,10 +67,8 @@ An orb only shows while real work is in flight. Fast reads get a 150ms grace per
    - Agent queue item: learn timezone and what matters — slowly, not as an interview.
    - If chat messages already came back from a backup, this seed is skipped.
 7. Her and Settings become available. Memory appears when the experimental flag is on.
-8. The first time that main UI appears, Android asks for calendar read/write, contacts (`READ_CONTACTS`), and notifications on API 33+, in one `RequestFirstRunPermissions` sequence.
-   - The ask is stored as `runtimePermissionsAsked` and `contactsPermissionAsked` so it does not repeat. An install from before contacts joined the ask has only the first flag set, so it gets just the contacts prompt once.
-   - If they grant calendar, `calendarEnabled` turns on; if they grant contacts, `contactsEnabled` turns on.
-   - Denial leaves the internal calendar only and contacts off; Settings → Calendar access / Contacts access can ask again.
+8. Nothing is asked up front. Once her first reply to them has landed, `RequestNotificationsAfterFirstReply` asks for notifications (API 33+) once, stored as `runtimePermissionsAsked`.
+   - Calendar and contacts are asked when they are switched on under Settings → What she can use. Until then she keeps the internal calendar, and when a request needs contacts she says the switch is off and where it is.
 
 Credentials stay in `SecureSettingsStore` (`her_secure_settings`, EncryptedSharedPreferences). They never go into Room or a backup file.
 
@@ -144,18 +142,18 @@ Settings is grouped into glass cards that rise in on first open. Each `SectionCa
 
 - **Her mind:** connection only: the model in use, then the same `HerCloudConnect` buttons as setup. LLM endpoint, key, and model sit under the folded **Endpoint details** row, which opens by itself when a check fails. **Save & test** shows the connecting orb, then a drawn check.
 - **What she can use:** calendar, contacts, web search, and embeddings. The custom search endpoint and key appear under web search only while it is on; the embedding model appears under embeddings only while that is on, and shows the model actually used (`her-embedding` on Her Cloud unless they chose another).
-- **Quiet hours & reminders:** two time chips that open a 24-hour time picker and save on confirm.
+- **Quiet hours & reminders:** two time chips that open a time picker (12- or 24-hour, as the phone is set) and save on confirm.
   - **Hourly during quiet hours** (default off).
   - **Allow background work** while the OS is still battery-optimizing the app.
   - **Allow exact alarms** on Android 12+ while exact alarms are not granted.
-- **Privacy:** **App lock** (default off, kept out of backups) turns on only when the phone has a screen lock (`KeyguardManager.isDeviceSecure`).
+- **Privacy:** **App lock** (default off, kept out of backups) turns on only when the phone has a screen lock (`KeyguardManager.isDeviceSecure`); without one, **Set a screen lock** opens the phone's security settings.
   - `MainActivity` then covers the app, keeping the open tab and an unsent draft underneath, and asks with the framework `BiometricPrompt`: fingerprint, face, or the phone's PIN or pattern. It locks again on every `onStop`, except while the prompt itself has the screen. A cancelled prompt leaves an **Unlock** button.
   - Recents shows a blank card (`setRecentsScreenshotEnabled`; before Android 13 `FLAG_SECURE`, which also blocks screenshots).
   - Widgets say "Open Her to read what she said." and drop her feeling note; **Write** still works. Notifications follow Android's own setting for sensitive content on the lock screen.
   - If the phone's screen lock is removed later, Her opens without asking rather than lock them out of their own data.
 - **Backup:** **Save backup** (system file picker, `her-backup-YYYY-MM-DD.zip`), **Share** (share sheet), **Import**, which asks "Import this backup?" before it replaces everything and restarts the app, and **Export as text**. The result or error shows under the buttons.
-- **Usage today:** API usage numbers that count up.
 - **Advanced:** expands with a turning chevron.
+  - **Usage today:** API usage numbers that count up.
   - **Background thinking:** background model and daily background token cap.
   - **Experimental:** **Memory navigator (SQL)** (default on) and **Show what she saved** (default on).
   - **Developer:** developer mode, and manual run hourly / nightly / briefing (a manual briefing runs even if today's was already written).
