@@ -45,6 +45,9 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - A notice about a file that wouldn't read or an undo that failed now has an OK button instead of a Try again that did nothing.
 - The Developer and Logs sections in Settings are now in Persian too.
 - A lookup Her runs in your records, or one you type on the Memory tab's query screen, can no longer change or delete anything, even when it is worded to slip past the read-only check.
+- If your phone's calendar can't be read for a moment, Her no longer forgets your events or tells you they were cancelled.
+- When Her can't move or delete an event in your phone's calendar, she now says so, instead of saying it's done while the phone keeps the old one.
+- Her no longer moves or deletes every occurrence of a repeating event when you ask about just one. She asks you to change it in your calendar app, where you can choose this one or all.
 
 ## [0.3.5] - 2026-12-10
 
