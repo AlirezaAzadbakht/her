@@ -16,6 +16,7 @@ import com.her.data.secure.AppSettingsStore
 import com.her.domain.DEFAULT_LIST
 import com.her.domain.GroceryStatus
 import com.her.domain.dueAgain
+import com.her.reminders.syncDueReminders
 import com.her.domain.TaskStatus
 import java.time.Instant
 import kotlinx.coroutines.flow.first
@@ -342,6 +343,37 @@ class ChecklistTest {
         assertTrue(bundle().contains("Usually bought, due again"))
         repo.addListItem(DEFAULT_LIST, "Milk")
         assertFalse("on the list again", items(DEFAULT_LIST).single().dueAgain(clock.peek()))
+    }
+
+    @Test
+    fun aDueTimeRingsUntilItIsDoneButADueDayDoesNot() = runBlocking {
+        val alarms = com.her.reminders.FakeReminderAlarms()
+        suspend fun sync() = alarms.syncDueReminders(repo)
+        val zone = repo.profileZone()
+        val at = clock.peek() + 3 * 60 * 60 * 1000L + 17 * 60 * 1000L
+        repo.addTask("Call the bank")
+        val task = repo.tasks().single().id
+        repo.editTask(task) { it.copy(dueAt = at) }
+        repo.addListItem("room", "Clear the desk")
+        val desk = id("room", "Clear the desk")
+        val tomorrow = java.time.Instant.ofEpochMilli(clock.peek()).atZone(zone).toLocalDate().plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+        repo.editListItem(desk) { it.copy(dueAt = tomorrow) }
+        sync()
+        assertEquals("a day with no time rings nothing", mapOf("due-$task" to at), alarms.armed)
+
+        repo.editListItem(desk) { it.copy(dueAt = at + DAY) }
+        repo.editTask(task) { it.copy(dueAt = at + 60_000) }
+        sync()
+        assertEquals(mapOf("due-$task" to at + 60_000, "due-$desk" to at + DAY), alarms.armed.toMap())
+        assertEquals("groceries", repo.getReminder("due-$desk")?.onlyIfEntityType)
+
+        repo.editTask(task) { it.copy(status = TaskStatus.DONE) }
+        repo.setListItemDone(desk, true)
+        sync()
+        assertTrue(alarms.armed.isEmpty())
+        assertEquals(com.her.domain.ReminderStatus.CANCELLED, repo.getReminder("due-$task")?.status)
+        sync()
+        assertTrue("nothing changes twice", alarms.armed.isEmpty())
     }
 
     @Test

@@ -286,4 +286,8 @@
     <string name="buy_again">دوباره بخرید؟</string>
     <string name="aisle">قفسه</string>
     <string name="aisle_other">بقیه</string>
+    <string name="upcoming">پیش رو</string>
+    <string name="overdue">عقب افتاده</string>
+    <string name="later">بعدتر</string>
+    <string name="upcoming_empty">هیچ چیز موعدی ندارد. با زدن روی یک کار یا مورد، موعد بگذارید.</string>
 </resources>

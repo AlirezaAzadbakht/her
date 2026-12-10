@@ -113,6 +113,9 @@ import androidx.compose.foundation.layout.fillMaxHeight
 /** Her tasks sit beside the named lists; no list can have a blank name. */
 private const val TASKS = ""
 
+/** Everything with a due date, from every list; a list name is trimmed, so none can start with a space. */
+private const val UPCOMING = " upcoming"
+
 /** A row on the tab: an item on a named list, or a task when [list] is [TASKS]. */
 private data class Todo(
     val id: String,
@@ -194,10 +197,14 @@ fun ListsScreen(vm: HerViewModel) {
         }
     }
 
-    val lists = listOf(TASKS, DEFAULT_LIST) + (loadedItems.map { it.list }.distinct() - DEFAULT_LIST).sorted()
+    val lists = listOf(UPCOMING, TASKS, DEFAULT_LIST) + (loadedItems.map { it.list }.distinct() - DEFAULT_LIST).sorted()
     // A list lives as long as its items do.
     val list = selected.takeIf { it in lists } ?: TASKS
-    val todos = if (list == TASKS) loadedTasks.map { it.todo() } else loadedItems.filter { it.list == list }.map { it.todo() }
+    val todos = when (list) {
+        UPCOMING -> (loadedTasks.map { it.todo() } + loadedItems.map { it.todo() }).filter { !it.done && it.dueAt != null }.sortedBy { it.dueAt }
+        TASKS -> loadedTasks.map { it.todo() }
+        else -> loadedItems.filter { it.list == list }.map { it.todo() }
+    }
     val (done, open) = todos.partition { it.done }
     // Groceries keep everything ever bought, so what was bought stays folded away until asked for.
     var showDone by rememberSaveable(list) { mutableStateOf(list != DEFAULT_LIST) }
@@ -206,7 +213,21 @@ fun ListsScreen(vm: HerViewModel) {
     var dragged by remember(list) { mutableStateOf<List<Todo>?>(null) }
     val shownOpen = dragged ?: open
     // Groceries with aisles are shown by aisle, which their order can't cross, so they aren't dragged.
-    val aisles = if (list == DEFAULT_LIST && open.any { it.category != null }) open.groupBy { it.category }.entries.sortedWith(compareBy({ it.key == null }, { it.key })) else null
+    val now = Instant.ofEpochMilli(nowMillis()).atZone(zone)
+    val sections: List<Pair<String, List<Todo>>>? = when {
+        list == UPCOMING -> open.groupBy { todo ->
+            val day = Instant.ofEpochMilli(todo.dueAt!!).atZone(zone).toLocalDate()
+            when {
+                BackgroundRunPolicy.deadlineState(todo.dueAt, now) == "overdue" -> R.string.overdue
+                day == now.toLocalDate() -> R.string.today
+                day == now.toLocalDate().plusDays(1) -> R.string.tomorrow
+                else -> R.string.later
+            }
+        }.map { (title, rows) -> stringResource(title) to rows }
+        list == DEFAULT_LIST && open.any { it.category != null } -> open.groupBy { it.category }.entries.sortedWith(compareBy({ it.key == null }, { it.key }))
+            .map { (aisle, rows) -> (aisle?.replaceFirstChar { it.uppercase() } ?: stringResource(R.string.aisle_other)) to rows }
+        else -> null
+    }
     val buyAgain = if (list == DEFAULT_LIST) loadedItems.filter { it.dueAgain(nowMillis()) }.sortedBy { it.doneAt } else emptyList()
     val listState = rememberLazyListState()
 
@@ -255,7 +276,7 @@ fun ListsScreen(vm: HerViewModel) {
         edit(onFail = { if (draft.isEmpty()) draft = lines.joinToString(" ") }) { lines.forEach { add(list, it) } }
     }
 
-    val menu = buildList<Pair<Int, () -> Unit>> {
+    val menu = if (list == UPCOMING) emptyList() else buildList<Pair<Int, () -> Unit>> {
         if (open.isNotEmpty()) add(R.string.share_list to {
             val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, shareText(title, open))
             context.startActivity(Intent.createChooser(send, null))
@@ -296,7 +317,7 @@ fun ListsScreen(vm: HerViewModel) {
                     Chip(stringResource(R.string.new_list), null) { creating = true }
                 }
             }
-            item(key = "add") {
+            if (list != UPCOMING) item(key = "add") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     HerTextField(
                         stringResource(if (list == TASKS) R.string.add_task else R.string.add_item),
@@ -319,7 +340,7 @@ fun ListsScreen(vm: HerViewModel) {
                 }
             }
             if (todos.isEmpty()) {
-                item(key = "empty") { Text(stringResource(R.string.list_empty), color = scheme.onSurfaceVariant, fontSize = 14.sp) }
+                item(key = "empty") { Text(stringResource(if (list == UPCOMING) R.string.upcoming_empty else R.string.list_empty), color = scheme.onSurfaceVariant, fontSize = 14.sp) }
             }
             if (buyAgain.isNotEmpty()) {
                 item(key = "buy-again") {
@@ -331,10 +352,10 @@ fun ListsScreen(vm: HerViewModel) {
                     }
                 }
             }
-            if (aisles != null) aisles.forEach { (aisle, rows) ->
-                item(key = "aisle:$aisle") {
+            if (sections != null) sections.forEach { (heading, rows) ->
+                item(key = "section:$heading") {
                     Text(
-                        aisle?.replaceFirstChar { it.uppercase() } ?: stringResource(R.string.aisle_other),
+                        heading,
                         color = scheme.onSurfaceVariant, fontSize = 13.sp,
                         modifier = Modifier.padding(start = 6.dp, top = 8.dp, bottom = 2.dp).semantics { heading() },
                     )
@@ -346,7 +367,7 @@ fun ListsScreen(vm: HerViewModel) {
                         onDelete = { undoable(context.getString(R.string.deleted_item, todo.name), listOf(todo)) { delete(todo) } },
                         modifier = Modifier.animateItem(),
                     ) {
-                        TodoRow(todo, zone, Modifier, onToggle = { edit { tick(todo, it) } }) { editingId = todo.id }
+                        TodoRow(todo, zone, Modifier, listLabel = if (list == UPCOMING) label(todo.list) else null, onToggle = { edit { tick(todo, it) } }) { editingId = todo.id }
                     }
                 }
             } else items(shownOpen, key = { it.id }) { todo ->
@@ -399,7 +420,7 @@ fun ListsScreen(vm: HerViewModel) {
 
     todos.firstOrNull { it.id == editingId }?.let { todo ->
         EditSheet(
-            todo, lists - TASKS, zone,
+            todo, lists - TASKS - UPCOMING, zone,
             onDelete = {
                 editingId = null
                 undoable(context.getString(R.string.deleted_item, todo.name), listOf(todo)) { delete(todo) }
@@ -455,6 +476,7 @@ private fun shareText(title: String, open: List<Todo>): String =
 @Composable
 private fun label(list: String): String = when (list) {
     TASKS -> stringResource(R.string.list_tasks)
+    UPCOMING -> stringResource(R.string.upcoming)
     DEFAULT_LIST -> stringResource(R.string.list_groceries)
     Identity.WATCH_LIST -> stringResource(R.string.list_watch)
     else -> list.replaceFirstChar { it.uppercase() }
@@ -487,6 +509,7 @@ private fun TodoRow(
     dragging: Boolean = false,
     handle: Modifier? = null,
     moves: List<CustomAccessibilityAction> = emptyList(),
+    listLabel: String? = null,
     onToggle: (Boolean) -> Unit,
     onEdit: () -> Unit,
 ) {
@@ -528,7 +551,7 @@ private fun TodoRow(
                 fontSize = 16.sp,
                 textDecoration = if (todo.done) TextDecoration.LineThrough else null,
             )
-            listOfNotNull(todo.quantity, todo.note).filter { it.isNotBlank() }.forEach {
+            listOfNotNull(listLabel, todo.quantity, todo.note).filter { it.isNotBlank() }.forEach {
                 Text(it, color = scheme.onSurfaceVariant, fontSize = 13.sp)
             }
             val date = if (todo.done) todo.doneAt else todo.dueAt

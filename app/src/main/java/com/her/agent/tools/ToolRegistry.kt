@@ -29,6 +29,7 @@ import com.her.domain.TaskItem
 import com.her.focus.FocusTimer
 import com.her.reminders.AlarmClockPort
 import com.her.reminders.ReminderAlarms
+import com.her.reminders.syncDueReminders
 import com.her.domain.TaskStatus
 import com.her.domain.ToolResult
 import com.her.domain.ToolSpec
@@ -118,6 +119,7 @@ open class ToolRegistry(
                 catch (_: Exception) { repo.logActivity("emotion", "Could not capture work evidence", null) }
             }
             if (name == "update_user_profile") reminderAlarms.rearmAll(repo)
+            if (name in DUE_DATE_WRITES) reminderAlarms.syncDueReminders(repo)
             repo.logActivity("tool", name, if (name in companionToolNames || name in wonderingToolNames || name in understandingToolNames || name in supportToolNames || name in emotionalToolNames) null else payload.toString().take(2000))
             ToolResult(name, payload.optBoolean("ok", true), payload.toString())
         } catch (e: ToolValidationException) {
@@ -329,9 +331,12 @@ open class ToolRegistry(
                     if (before == null) {
                         item.copy(status = GroceryStatus.DROPPED, deletedAt = now, updatedAt = now, version = item.version + 1)
                     } else {
+                        val status = GroceryStatus.valueOf(before.getString("status"))
                         item.copy(
                             name = before.getString("name"),
-                            status = GroceryStatus.valueOf(before.getString("status")),
+                            status = status,
+                            // Taking back her tick takes back the buy it counted.
+                            recurrenceScore = if (item.status == GroceryStatus.PURCHASED && status != GroceryStatus.PURCHASED) (item.recurrenceScore - 1).coerceAtLeast(0.0) else item.recurrenceScore,
                             notes = if (before.has("notes")) before.getString("notes") else null,
                             quantity = if (before.has("quantity")) before.getString("quantity") else null,
                             list = before.getString("list"),
@@ -345,6 +350,7 @@ open class ToolRegistry(
                 true
             }
         }
+        reminderAlarms.syncDueReminders(repo)
         repo.logActivity("undo", "lists: $restored of ${entries.length()}")
         return restored == entries.length()
     }
@@ -413,6 +419,11 @@ internal val USER_RECORD_WRITES = setOf(
     "set_reminder", "update_reminder", "cancel_reminder", "complete_reminder", "set_alarm",
     "create_calendar_event", "update_calendar_event", "log_expense", "update_expense", "set_spending_limit", "log_debt", "settle_debt", "split_bill", "start_focus", "stop_focus",
     "accept_daily_plan", "manage_occurrence",
+)
+
+/** Tools that can add, move or end a due date, after which the alarms for due times are brought in line. */
+internal val DUE_DATE_WRITES = setOf(
+    "create_task", "update_task", "add_grocery", "update_grocery", "remove_grocery", "clear_purchased_groceries", "add_list_items", "remove_list", "rename_list",
 )
 
 /** Filing feelings and writing episodes is the nightly review's work; chat and the other passes only feel (after the reply) and recall. */

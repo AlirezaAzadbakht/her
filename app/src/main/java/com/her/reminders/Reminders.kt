@@ -16,6 +16,7 @@ import com.her.core.newId
 import com.her.data.db.PlaceEntity
 import com.her.data.repository.HerRepository
 import com.her.domain.CommitmentStatus
+import com.her.domain.GroceryStatus
 import com.her.domain.MessageRole
 import com.her.domain.MessageStatus
 import com.her.domain.Reminder
@@ -24,6 +25,7 @@ import com.her.domain.ReminderStatus
 import com.her.domain.ReminderTrigger
 import com.her.domain.TaskStatus
 import com.her.notify.Notifier
+import com.her.work.BackgroundRunPolicy
 import java.time.Instant
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
@@ -55,6 +57,43 @@ interface ReminderAlarms {
  * are removed while the setting is off or location isn't allowed all the time. While location is switched off,
  * Android itself stops polling and keeps the alerts inactive until it is back on, so that costs no battery either.
  */
+/** The reminder that rings at a due time is named after its task or list item. */
+const val DUE_REMINDER_PREFIX = "due-"
+
+/**
+ * One alarm per open task or list item whose due date has a time (midnight means any time that day) still ahead:
+ * a new or moved time is armed, and one that is no longer wanted (ticked, deleted, date removed) is cancelled.
+ * Cheap enough to run after every change to tasks or lists.
+ */
+suspend fun ReminderAlarms.syncDueReminders(repo: HerRepository) {
+    val zone = repo.profileZone()
+    val now = repo.clock.nowMillis()
+    fun timed(dueAt: Long?) = dueAt?.takeIf { it > now && !BackgroundRunPolicy.isDateOnly(Instant.ofEpochMilli(it).atZone(zone)) }
+    // Reminder id to (record type, what it says, when).
+    val wanted = buildMap {
+        repo.tasks().filter { it.status == TaskStatus.OPEN }.forEach { t -> timed(t.dueAt)?.let { put(DUE_REMINDER_PREFIX + t.id, Triple("tasks" to t.id, t.title, it)) } }
+        repo.groceries().filter { it.status == GroceryStatus.ACTIVE }.forEach { g -> timed(g.dueAt)?.let { put(DUE_REMINDER_PREFIX + g.id, Triple("groceries" to g.id, g.name, it)) } }
+    }
+    val existing = repo.reminders().filter { it.id.startsWith(DUE_REMINDER_PREFIX) }.associateBy { it.id }
+    existing.values.filter { it.status == ReminderStatus.SCHEDULED && it.id !in wanted }.forEach {
+        repo.saveReminder(it.copy(status = ReminderStatus.CANCELLED, updatedAt = now, version = it.version + 1))
+        disarm(it.id)
+    }
+    wanted.forEach { (id, want) ->
+        val (record, message, fireAt) = want
+        val old = existing[id]
+        if (old != null && old.status == ReminderStatus.SCHEDULED && old.fireAt == fireAt && old.message == message) return@forEach
+        val reminder = Reminder(
+            id = id, message = message, trigger = ReminderTrigger.TIME, fireAt = fireAt, repeat = ReminderRepeat.NONE,
+            personId = null, place = null, onlyIfEntityType = record.first, onlyIfEntityId = record.second,
+            status = ReminderStatus.SCHEDULED, firedAt = null, sourceMessageId = null,
+            createdAt = old?.createdAt ?: now, updatedAt = now, deviceId = repo.deviceId, version = (old?.version ?: 0) + 1, deletedAt = null,
+        )
+        repo.saveReminder(reminder)
+        arm(reminder)
+    }
+}
+
 suspend fun ReminderAlarms.rearmAll(repo: HerRepository) {
     val watched = placesWatched()
     repo.reminders().filter { it.deviceId == repo.deviceId }.forEach {
@@ -167,6 +206,8 @@ class ReminderDelivery(
             "commitments" -> entityId?.let { repo.getCommitment(it) }
                 ?.takeIf { it.status == CommitmentStatus.OPEN || it.status == CommitmentStatus.MISSED }
                 ?.let { repo.saveCommitment(it.copy(status = CommitmentStatus.DONE, updatedAt = now, version = it.version + 1)) }
+            "groceries" -> entityId?.let { repo.getGrocery(it) }?.takeIf { it.deletedAt == null && it.status == GroceryStatus.ACTIVE }
+                ?.let { repo.setListItemDone(it.id, true) }
         }
         repo.logActivity("reminder", "Done from the notification: ${reminder.message.take(80)}")
     }
@@ -200,6 +241,7 @@ class ReminderDelivery(
             "commitments" -> repo.getCommitment(id)?.let {
                 it.deletedAt == null && (it.status == CommitmentStatus.OPEN || it.status == CommitmentStatus.MISSED)
             } ?: false
+            "groceries" -> repo.getGrocery(id)?.let { it.deletedAt == null && it.status == GroceryStatus.ACTIVE } ?: false
             else -> true
         }
     }

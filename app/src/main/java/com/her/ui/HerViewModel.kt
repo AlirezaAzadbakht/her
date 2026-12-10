@@ -1,5 +1,6 @@
 package com.her.ui
 
+import com.her.reminders.syncDueReminders
 import android.app.Application
 import android.content.Intent
 import android.net.Uri
@@ -220,6 +221,7 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.async(Dispatchers.IO) {
             try {
                 graph.repo.block()
+                graph.reminderAlarms.syncDueReminders(graph.repo)
                 true
             } catch (e: kotlin.coroutines.cancellation.CancellationException) {
                 throw e
@@ -234,6 +236,7 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 graph.repo.setListItemDone(id, done)
+                graph.reminderAlarms.syncDueReminders(graph.repo)
             } catch (e: kotlin.coroutines.cancellation.CancellationException) {
                 throw e
             } catch (e: Exception) {

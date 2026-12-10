@@ -287,4 +287,8 @@
     <string name="buy_again">Buy again?</string>
     <string name="aisle">Aisle</string>
     <string name="aisle_other">Other</string>
+    <string name="upcoming">Upcoming</string>
+    <string name="overdue">Overdue</string>
+    <string name="later">Later</string>
+    <string name="upcoming_empty">Nothing has a due date. Set one by tapping a task or item.</string>
 </resources>
