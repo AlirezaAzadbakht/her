@@ -37,6 +37,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.foundation.layout.height
@@ -138,8 +140,8 @@ private suspend fun HerRepository.delete(todo: Todo) =
 
 /** Puts a deleted item back as it was, ticked or not. */
 private suspend fun HerRepository.restore(todo: Todo) =
-    if (todo.list == TASKS) editTask(todo.id) { it.copy(status = if (todo.done) TaskStatus.DONE else TaskStatus.OPEN) }
-    else editListItem(todo.id) { it.copy(status = if (todo.done) GroceryStatus.PURCHASED else GroceryStatus.ACTIVE) }
+    if (todo.list == TASKS) restoreTask(todo.id, if (todo.done) TaskStatus.DONE else TaskStatus.OPEN)
+    else restoreListItem(todo.id, if (todo.done) GroceryStatus.PURCHASED else GroceryStatus.ACTIVE)
 
 /** Every list she keeps, as a to-do app: what changes here is what she reads on her next turn. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -580,10 +582,12 @@ private fun JalaliDateDialog(initial: LocalDate, locale: java.util.Locale, onDis
                     val previous = stringResource(R.string.previous_month)
                     val next = stringResource(R.string.next_month)
                     // Laid out right to left: the earlier month sits on the right, pointing right.
+                    // Arrows mirror in right-to-left text, so each is pinned left-to-right to point the way it is drawn.
+                    val arrow = LocalTextStyle.current.copy(fontSize = 20.sp, textDirection = TextDirection.Ltr)
                     TextButton(
                         onClick = { if (month == 1) { month = 12; year -= 1 } else month -= 1 },
                         modifier = Modifier.semantics { contentDescription = previous },
-                    ) { Text("›", fontSize = 20.sp) }
+                    ) { Text("›", style = arrow) }
                     Text(
                         "${JalaliDate.monthName(month)} ${localDigits(year.toString(), locale)}",
                         modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
@@ -592,7 +596,7 @@ private fun JalaliDateDialog(initial: LocalDate, locale: java.util.Locale, onDis
                     TextButton(
                         onClick = { if (month == 12) { month = 1; year += 1 } else month += 1 },
                         modifier = Modifier.semantics { contentDescription = next },
-                    ) { Text("‹", fontSize = 20.sp) }
+                    ) { Text("‹", style = arrow) }
                 }
                 Row {
                     listOf("ش", "ی", "د", "س", "چ", "پ", "ج").forEach {
