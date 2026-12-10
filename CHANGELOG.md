@@ -4,6 +4,17 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+### Added
+- Deleting something on the Lists tab now offers Undo for a few seconds.
+- API key fields have a show button, so you can check a pasted key for typos.
+
+### Fixed
+- With TalkBack on, Her now reads her reply aloud once she finishes, and the tabs at the bottom say which one is selected.
+- With TalkBack on, each switch in Settings is read as one control with its name and whether it's on, and text fields say what they're for.
+- With something typed while she's still replying, the button now sends it, as the keyboard does, instead of showing Stop.
+- A notice about a file that wouldn't read or an undo that failed now has an OK button instead of a Try again that did nothing.
+- The Developer and Logs sections in Settings are now in Persian too.
+
 ## [0.3.5] - 2026-12-10
 
 ### Changed

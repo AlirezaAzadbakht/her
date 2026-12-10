@@ -19,6 +19,10 @@
     <string name="api_key">API key</string>
     <string name="model">Model</string>
     <string name="cancel">Cancel</string>
+    <string name="show_secret">show</string>
+    <string name="hide_secret">hide</string>
+    <string name="item_deleted">Deleted “%1$s”.</string>
+    <string name="dismiss">OK</string>
     <string name="save">Save</string>
     <string name="load_qr_image">Load QR image</string>
     <string name="paste_settings">Paste settings</string>
@@ -75,6 +79,14 @@
     <string name="background_thinking">Background thinking</string>
     <string name="background_thinking_desc">The model and budget for work she does on her own</string>
     <string name="logs">Logs</string>
+    <string name="developer">Developer</string>
+    <string name="developer_mode">Developer mode</string>
+    <string name="run_hourly">Run hourly</string>
+    <string name="run_nightly">Run nightly</string>
+    <string name="run_briefing">Run briefing</string>
+    <string name="log_activity">Activity</string>
+    <string name="log_runs">Agent runs</string>
+    <string name="log_debug">Debug (keys redacted)</string>
     <string name="her_mind">Her mind</string>
     <string name="connected">Connected.</string>
     <string name="connected_model">Connected · %1$s</string>

@@ -37,6 +37,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,6 +58,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.her.R
@@ -85,10 +87,12 @@ import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** Her tasks sit beside the named lists; no list can have a blank name. */
 private const val TASKS = ""
+private const val UNDO_DELETE_MS = 6_000L
 
 /** A row on the tab: an item on a named list, or a task when [list] is [TASKS]. */
 private data class Todo(
@@ -121,6 +125,11 @@ private suspend fun HerRepository.delete(todo: Todo) =
     if (todo.list == TASKS) editTask(todo.id) { it.copy(status = TaskStatus.DROPPED) }
     else editListItem(todo.id) { it.copy(status = GroceryStatus.DROPPED) }
 
+/** Puts a deleted item back as it was, ticked or not. */
+private suspend fun HerRepository.restore(todo: Todo) =
+    if (todo.list == TASKS) editTask(todo.id) { it.copy(status = if (todo.done) TaskStatus.DONE else TaskStatus.OPEN) }
+    else editListItem(todo.id) { it.copy(status = if (todo.done) GroceryStatus.PURCHASED else GroceryStatus.ACTIVE) }
+
 /** Every list she keeps, as a to-do app: what changes here is what she reads on her next turn. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -136,6 +145,14 @@ fun ListsScreen(vm: HerViewModel) {
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
     var creating by rememberSaveable { mutableStateOf(false) }
     var error by remember { mutableStateOf<Int?>(null) }
+    // The last item deleted, offered back for a few seconds.
+    var deleted by remember { mutableStateOf<Todo?>(null) }
+    LaunchedEffect(deleted) {
+        if (deleted != null) {
+            delay(UNDO_DELETE_MS)
+            deleted = null
+        }
+    }
 
     /** [onFail] puts back what they typed. */
     fun edit(onFail: () -> Unit = {}, block: suspend HerRepository.() -> Unit) {
@@ -189,6 +206,24 @@ fun ListsScreen(vm: HerViewModel) {
                 if (list != TASKS) ListMenu(list, lists, todos, onRenamed = { selected = it }, edit = { edit(block = it) })
             }
         }
+        deleted?.let { gone ->
+            item(key = "deleted") {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(bottom = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                ) {
+                    Text(
+                        stringResource(R.string.item_deleted, gone.name),
+                        color = scheme.onSurfaceVariant,
+                        fontSize = 13.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    TextButton(onClick = { deleted = null; edit { restore(gone) } }) { Text(stringResource(R.string.undo)) }
+                }
+            }
+        }
         error?.let {
             item(key = "error") {
                 Text(
@@ -222,7 +257,7 @@ fun ListsScreen(vm: HerViewModel) {
         EditSheet(
             todo, lists - TASKS, zone, open.indexOfFirst { it.id == todo.id }, open.size,
             onMove = { by -> edit { moveListItem(todo.id, by) } },
-            onDelete = { editingId = null; edit { delete(todo) } },
+            onDelete = { editingId = null; deleted = todo; edit { delete(todo) } },
             onSave = { editingId = null; edit { save(it) } },
             onDismiss = { editingId = null },
         )

@@ -12,6 +12,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.her.R
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
@@ -73,18 +85,34 @@ fun HerTextField(
     Column(modifier.fillMaxWidth().padding(bottom = 18.dp).shake(shake)) {
         Text(label, color = labelColor, fontSize = 12.sp, letterSpacing = 1.2.sp)
         Spacer(Modifier.height(8.dp))
-        BasicTextField(
-            value = value,
-            onValueChange = onChange,
-            textStyle = MaterialTheme.typography.bodyLarge.copy(color = scheme.onBackground),
-            cursorBrush = SolidColor(scheme.primary),
-            visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
-            keyboardOptions = KeyboardOptions(keyboardType = keyboard, imeAction = if (onDone != null) ImeAction.Done else ImeAction.Unspecified),
-            keyboardActions = KeyboardActions(onDone = onDone?.let { done -> { done() } }),
-            singleLine = true,
-            interactionSource = interaction,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        // A pasted key can be checked for typos: the most common reason a connection fails.
+        var revealed by remember { mutableStateOf(false) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BasicTextField(
+                value = value,
+                onValueChange = onChange,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = scheme.onBackground),
+                cursorBrush = SolidColor(scheme.primary),
+                visualTransformation = if (secret && !revealed) PasswordVisualTransformation() else VisualTransformation.None,
+                keyboardOptions = KeyboardOptions(keyboardType = keyboard, imeAction = if (onDone != null) ImeAction.Done else ImeAction.Unspecified),
+                keyboardActions = KeyboardActions(onDone = onDone?.let { done -> { done() } }),
+                singleLine = true,
+                interactionSource = interaction,
+                // The label above is a separate Text; this ties it to the field for TalkBack.
+                modifier = Modifier.weight(1f).semantics { contentDescription = label },
+            )
+            if (secret) {
+                Text(
+                    stringResource(if (revealed) R.string.hide_secret else R.string.show_secret),
+                    color = scheme.primary,
+                    fontSize = 13.sp,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button) { revealed = !revealed }
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                )
+            }
+        }
         Spacer(Modifier.height(10.dp))
         Box(
             Modifier
