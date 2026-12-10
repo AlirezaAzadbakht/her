@@ -11,6 +11,10 @@
     <string name="api_key">کلید API</string>
     <string name="model">مدل</string>
     <string name="cancel">لغو</string>
+    <string name="show_secret">نمایش</string>
+    <string name="hide_secret">پنهان</string>
+    <string name="item_deleted">«%1$s» حذف شد.</string>
+    <string name="dismiss">باشه</string>
     <string name="save">ذخیره</string>
     <string name="load_qr_image">بارگذاری تصویر QR</string>
     <string name="paste_settings">چسباندن تنظیمات</string>
@@ -67,6 +71,14 @@
     <string name="background_thinking">فکر کردن در پس‌زمینه</string>
     <string name="background_thinking_desc">مدل و سقف کاری که خودش انجام می‌دهد</string>
     <string name="logs">گزارش‌ها</string>
+    <string name="developer">توسعه‌دهنده</string>
+    <string name="developer_mode">حالت توسعه‌دهنده</string>
+    <string name="run_hourly">اجرای ساعتی</string>
+    <string name="run_nightly">اجرای شبانه</string>
+    <string name="run_briefing">اجرای یادداشت صبح</string>
+    <string name="log_activity">فعالیت</string>
+    <string name="log_runs">اجراهای عامل</string>
+    <string name="log_debug">اشکال‌زدایی (کلیدها پنهان)</string>
     <string name="her_mind">ذهن او</string>
     <string name="connected">وصل شد.</string>
     <string name="connected_model">وصل شد · %1$s</string>

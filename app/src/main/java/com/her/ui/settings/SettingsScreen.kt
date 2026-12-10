@@ -22,6 +22,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -478,26 +480,26 @@ fun SettingsScreen(vm: HerViewModel) {
                 }
             }
             item(key = "developer") {
-                SectionCard("Developer", Modifier.animateItem()) {
-                    ToggleRow("Developer mode", app.developerMode) {
+                SectionCard(stringResource(R.string.developer), Modifier.animateItem()) {
+                    ToggleRow(stringResource(R.string.developer_mode), app.developerMode) {
                         vm.updateSettings { it.copy(developerMode = !it.developerMode) }
                     }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        HerButton("Run hourly", tone = HerButtonTone.Quiet, onClick = { vm.runHourly() })
-                        HerButton("Run nightly", tone = HerButtonTone.Quiet, onClick = { vm.runNightly() })
-                        HerButton("Run briefing", tone = HerButtonTone.Quiet, onClick = { vm.runBriefing() })
+                        HerButton(stringResource(R.string.run_hourly), tone = HerButtonTone.Quiet, onClick = { vm.runHourly() })
+                        HerButton(stringResource(R.string.run_nightly), tone = HerButtonTone.Quiet, onClick = { vm.runNightly() })
+                        HerButton(stringResource(R.string.run_briefing), tone = HerButtonTone.Quiet, onClick = { vm.runBriefing() })
                     }
                 }
             }
             item(key = "logs") {
                 SectionCard(stringResource(R.string.logs), Modifier.animateItem()) {
-                    Disclosure("Activity", open = logsOpen == "activity", onToggle = { logsOpen = if (logsOpen == "activity") null else "activity" }) {
+                    Disclosure(stringResource(R.string.log_activity), open = logsOpen == "activity", onToggle = { logsOpen = if (logsOpen == "activity") null else "activity" }) {
                         activity.take(30).forEach { entry -> LogCard("${entry.category}: ${entry.message}") }
                     }
-                    Disclosure("Agent runs", open = logsOpen == "runs", onToggle = { logsOpen = if (logsOpen == "runs") null else "runs" }) {
+                    Disclosure(stringResource(R.string.log_runs), open = logsOpen == "runs", onToggle = { logsOpen = if (logsOpen == "runs") null else "runs" }) {
                         runs.take(20).forEach { run -> LogCard("${run.type} ${run.status} calls=${run.callsUsed} ${run.error ?: ""}") }
                     }
-                    Disclosure("Debug (keys redacted)", open = logsOpen == "debug", onToggle = { logsOpen = if (logsOpen == "debug") null else "debug" }) {
+                    Disclosure(stringResource(R.string.log_debug), open = logsOpen == "debug", onToggle = { logsOpen = if (logsOpen == "debug") null else "debug" }) {
                         debug.take(20).forEach { event -> LogCard("${event.kind}\n${event.payload.take(500)}", muted = true) }
                     }
                 }
@@ -606,8 +608,9 @@ private fun ToggleRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .clickable(interactionSource = null, indication = null) {
-                haptics.toggle(!checked)
+            // One control for TalkBack: the label, its state and the switch role.
+            .toggleable(value = checked, interactionSource = null, indication = null, role = Role.Switch) {
+                haptics.toggle(it)
                 onToggle()
             }
             .padding(vertical = 8.dp),
@@ -617,7 +620,7 @@ private fun ToggleRow(
             Text(label, color = scheme.onBackground, style = MaterialTheme.typography.bodyLarge)
             if (description != null) Hint(description, Modifier.padding(top = 2.dp))
         }
-        HerSwitch(checked = checked, onCheckedChange = { onToggle() })
+        HerSwitch(checked = checked, onCheckedChange = null)
     }
 }
 

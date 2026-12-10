@@ -93,6 +93,9 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
+import com.her.ui.markdown.markdownToPlain
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
@@ -251,6 +254,25 @@ fun HerScreen(vm: HerViewModel, onOpenSettings: () -> Unit) {
         }
     }
 
+    // TalkBack reads her reply once, when a turn you started ends with a new message, never per streamed word.
+    val view = LocalView.current
+    var announceAfter by remember { mutableStateOf<String?>(null) }
+    var announceArmed by remember { mutableStateOf(false) }
+    LaunchedEffect(busy) {
+        if (busy && !announceArmed) {
+            announceArmed = true
+            announceAfter = latest?.id
+        }
+    }
+    LaunchedEffect(announceArmed, busy, nextHeld.isBlank(), latest?.id) {
+        val reply = latest
+        if (announceArmed && !busy && nextHeld.isBlank() && reply != null && reply.id != announceAfter) {
+            announceArmed = false
+            @Suppress("DEPRECATION") // No live region fits: the reply re-renders every few ms while it streams.
+            view.announceForAccessibility(markdownToPlain(reply.content))
+        }
+    }
+
     val palettes = Her.colors.palettes
     var look by remember { mutableStateOf(PresenceLook(OrbState.Breathing, 0)) }
     var sendsLeft by remember { mutableIntStateOf(Random.nextInt(2, 4)) }
@@ -402,11 +424,17 @@ fun HerScreen(vm: HerViewModel, onOpenSettings: () -> Unit) {
                             else -> Unit
                         }
                         val hasOwnFix = failure == TurnFailure.OutOfCredit || failure == TurnFailure.BadKey || failure == TurnFailure.BadSettings
-                        HerButton(
-                            stringResource(R.string.try_again),
-                            tone = if (hasOwnFix) HerButtonTone.Quiet else HerButtonTone.Primary,
-                            onClick = vm::retry,
-                        )
+                        // Try again only redoes a turn or a list tick; a file that wouldn't read or an undo that failed just goes away.
+                        val canRetry = failure != null || shown?.notice == stringResource(R.string.list_save_failed)
+                        if (canRetry) {
+                            HerButton(
+                                stringResource(R.string.try_again),
+                                tone = if (hasOwnFix) HerButtonTone.Quiet else HerButtonTone.Primary,
+                                onClick = vm::retry,
+                            )
+                        } else {
+                            HerButton(stringResource(R.string.dismiss), tone = HerButtonTone.Quiet, onClick = vm::dismissNotice)
+                        }
                     }
                 }
             }
@@ -508,8 +536,9 @@ fun HerScreen(vm: HerViewModel, onOpenSettings: () -> Unit) {
                     }
                     SendButton(
                         visible = canSend || busy,
-                        stop = busy,
-                        onClick = { if (busy) vm.cancelTurn() else sendDraft() },
+                        // Typed words send, as the keyboard does (a send replaces her running turn); with nothing typed it stops her.
+                        stop = busy && !canSend,
+                        onClick = { if (canSend) sendDraft() else vm.cancelTurn() },
                     )
                 }
             }
@@ -690,12 +719,12 @@ private fun StatusChip(status: HerStatus, onDismissShare: () -> Unit, onCancelRe
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
-                Text("✕", color = scheme.onSurfaceVariant, fontSize = 13.sp)
+                Text("✕", color = scheme.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.clearAndSetSemantics {})
             }
             is HerStatus.Reading -> {
                 ThinkingOrb(OrbState.Weaving, size = OrbSize.Px20, displaySize = 16.dp)
                 Text(status.text, color = scheme.onSurfaceVariant, fontSize = 13.sp)
-                Text("✕", color = scheme.onSurfaceVariant, fontSize = 13.sp)
+                Text("✕", color = scheme.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.clearAndSetSemantics {})
             }
         }
     }

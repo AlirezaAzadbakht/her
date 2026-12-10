@@ -204,6 +204,10 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
         runPending {}
     }
 
+    fun dismissNotice() {
+        notice.value = null
+    }
+
     /** A tick that did not save, so Try again can save it. */
     private var failedTick: Pair<String, Boolean>? = null
 
