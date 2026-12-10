@@ -13,7 +13,9 @@ import com.her.data.remote.WebSearchClient
 import com.her.data.repository.HerRepository
 import com.her.data.retrieval.HybridRanker
 import com.her.data.secure.AppSettingsStore
+import com.her.domain.DEFAULT_LIST
 import com.her.domain.GroceryStatus
+import com.her.domain.dueAgain
 import com.her.domain.TaskStatus
 import java.time.Instant
 import kotlinx.coroutines.flow.first
@@ -313,6 +315,33 @@ class ChecklistTest {
         repo.restoreTasks(listOf(task))
         assertEquals(before.map { it.name }, names("room"))
         assertEquals(listOf("Call the bank"), repo.tasks().map { it.title })
+    }
+
+    @Test
+    fun milkBoughtWeeklyComesBackAsBuyAgainAfterAWeek() = runBlocking {
+        suspend fun buyMilk() {
+            repo.addListItem(DEFAULT_LIST, "Milk")
+            clock.advance(7 * DAY)
+            repo.setListItemDone(id(DEFAULT_LIST, "Milk"), true)
+        }
+        suspend fun bundle() = ContextBuilder(repo, HybridRanker(repo), settings, CalendarDataSource(context)).build("hi").systemBundle
+        buyMilk()
+        clock.advance(30 * DAY)
+        assertFalse("bought once is not a habit", items(DEFAULT_LIST).single().dueAgain(clock.peek()))
+        buyMilk()
+        val milk = items(DEFAULT_LIST).single()
+        assertEquals(2.0, milk.recurrenceScore, 0.0)
+        repo.editListItem(milk.id) { it.copy(notes = "oat") }
+        assertEquals("an edit is not a buy", 2.0, items(DEFAULT_LIST).single().recurrenceScore, 0.0)
+        // First added 44 days before the second buy, so about every 22 days.
+        clock.advance(21 * DAY)
+        assertFalse(items(DEFAULT_LIST).single().dueAgain(clock.peek()))
+        assertFalse(bundle().contains("due again"))
+        clock.advance(DAY)
+        assertTrue(items(DEFAULT_LIST).single().dueAgain(clock.peek()))
+        assertTrue(bundle().contains("Usually bought, due again"))
+        repo.addListItem(DEFAULT_LIST, "Milk")
+        assertFalse("on the list again", items(DEFAULT_LIST).single().dueAgain(clock.peek()))
     }
 
     @Test

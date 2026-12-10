@@ -405,7 +405,10 @@ class HerRepository(
     suspend fun groceries() = db.groceryDao().allActive().map { it.toDomain() }
     suspend fun getGrocery(id: String) = db.groceryDao().get(id)?.toDomain()
     suspend fun saveGrocery(item: GroceryItem) {
-        db.groceryDao().upsert(item.copy(doneAt = if (item.status == GroceryStatus.PURCHASED) item.doneAt ?: nowMillis() else null).toEntity())
+        val bought = item.status == GroceryStatus.PURCHASED
+        // A fresh tick (no doneAt yet) is one more buy, which is what "buy again" learns from.
+        val buys = if (bought && item.doneAt == null) item.recurrenceScore + 1 else item.recurrenceScore
+        db.groceryDao().upsert(item.copy(doneAt = if (bought) item.doneAt ?: nowMillis() else null, recurrenceScore = buys).toEntity())
     }
 
     fun observeList(list: String): Flow<List<GroceryItem>> =

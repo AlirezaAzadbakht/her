@@ -79,6 +79,7 @@ import com.her.domain.GroceryStatus
 import com.her.domain.MAX_ITEM_LENGTH
 import com.her.domain.TaskItem
 import com.her.domain.TaskStatus
+import com.her.domain.dueAgain
 import com.her.domain.listName
 import com.her.ui.HerViewModel
 import com.her.ui.components.HerTextField
@@ -122,9 +123,11 @@ private data class Todo(
     val done: Boolean,
     val dueAt: Long?,
     val doneAt: Long?,
+    /** The aisle, for groceries. */
+    val category: String? = null,
 )
 
-private fun GroceryItem.todo() = Todo(id, list, name, quantity, notes, status == GroceryStatus.PURCHASED, dueAt, doneAt)
+private fun GroceryItem.todo() = Todo(id, list, name, quantity, notes, status == GroceryStatus.PURCHASED, dueAt, doneAt, category?.trim()?.lowercase()?.ifBlank { null })
 private fun TaskItem.todo() = Todo(id, TASKS, title, null, description, status == TaskStatus.DONE, dueAt, doneAt)
 
 private suspend fun HerRepository.add(list: String, name: String) = if (list == TASKS) addTask(name) else addListItem(list, name)
@@ -132,7 +135,7 @@ private suspend fun HerRepository.add(list: String, name: String) = if (list == 
 private suspend fun HerRepository.save(todo: Todo) = if (todo.list == TASKS) {
     editTask(todo.id) { it.copy(title = todo.name, description = todo.note, dueAt = todo.dueAt) }
 } else {
-    editListItem(todo.id) { it.copy(name = todo.name, quantity = todo.quantity, notes = todo.note, dueAt = todo.dueAt, list = todo.list) }
+    editListItem(todo.id) { it.copy(name = todo.name, quantity = todo.quantity, notes = todo.note, dueAt = todo.dueAt, list = todo.list, category = todo.category) }
 }
 
 private suspend fun HerRepository.tick(todo: Todo, done: Boolean) =
@@ -202,6 +205,9 @@ fun ListsScreen(vm: HerViewModel) {
     // While a row is dragged, the order on screen runs ahead of the saved one.
     var dragged by remember(list) { mutableStateOf<List<Todo>?>(null) }
     val shownOpen = dragged ?: open
+    // Groceries with aisles are shown by aisle, which their order can't cross, so they aren't dragged.
+    val aisles = if (list == DEFAULT_LIST && open.any { it.category != null }) open.groupBy { it.category }.entries.sortedWith(compareBy({ it.key == null }, { it.key })) else null
+    val buyAgain = if (list == DEFAULT_LIST) loadedItems.filter { it.dueAgain(nowMillis()) }.sortedBy { it.doneAt } else emptyList()
     val listState = rememberLazyListState()
 
     fun saveOrder(order: List<Todo>) {
@@ -315,7 +321,35 @@ fun ListsScreen(vm: HerViewModel) {
             if (todos.isEmpty()) {
                 item(key = "empty") { Text(stringResource(R.string.list_empty), color = scheme.onSurfaceVariant, fontSize = 14.sp) }
             }
-            items(shownOpen, key = { it.id }) { todo ->
+            if (buyAgain.isNotEmpty()) {
+                item(key = "buy-again") {
+                    Column(Modifier.padding(bottom = 12.dp)) {
+                        Text(stringResource(R.string.buy_again), color = scheme.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.padding(start = 6.dp, bottom = 8.dp).semantics { heading() })
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            buyAgain.forEach { item -> Chip("+ ${item.name}", null) { edit { addListItem(DEFAULT_LIST, item.name) } } }
+                        }
+                    }
+                }
+            }
+            if (aisles != null) aisles.forEach { (aisle, rows) ->
+                item(key = "aisle:$aisle") {
+                    Text(
+                        aisle?.replaceFirstChar { it.uppercase() } ?: stringResource(R.string.aisle_other),
+                        color = scheme.onSurfaceVariant, fontSize = 13.sp,
+                        modifier = Modifier.padding(start = 6.dp, top = 8.dp, bottom = 2.dp).semantics { heading() },
+                    )
+                }
+                items(rows, key = { it.id }) { todo ->
+                    Swipeable(
+                        todo.done,
+                        onTick = { edit { tick(todo, true) } },
+                        onDelete = { undoable(context.getString(R.string.deleted_item, todo.name), listOf(todo)) { delete(todo) } },
+                        modifier = Modifier.animateItem(),
+                    ) {
+                        TodoRow(todo, zone, Modifier, onToggle = { edit { tick(todo, it) } }) { editingId = todo.id }
+                    }
+                }
+            } else items(shownOpen, key = { it.id }) { todo ->
                 ReorderableItem(reorder, key = todo.id) { dragging ->
                     val place = shownOpen.indexOf(todo)
                     val moves = listOfNotNull(
@@ -650,6 +684,7 @@ private fun EditSheet(
     val scheme = MaterialTheme.colorScheme
     var name by rememberSaveable(todo.id) { mutableStateOf(todo.name) }
     var quantity by rememberSaveable(todo.id) { mutableStateOf(todo.quantity.orEmpty()) }
+    var category by rememberSaveable(todo.id) { mutableStateOf(todo.category.orEmpty()) }
     var note by rememberSaveable(todo.id) { mutableStateOf(todo.note.orEmpty()) }
     var dueAt by rememberSaveable(todo.id) { mutableStateOf(todo.dueAt) }
     var list by rememberSaveable(todo.id) { mutableStateOf(todo.list) }
@@ -663,6 +698,7 @@ private fun EditSheet(
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp).padding(bottom = 20.dp)) {
             HerTextField(stringResource(R.string.item_name), name, keyboard = KeyboardType.Text) { name = it }
             if (todo.list != TASKS) HerTextField(stringResource(R.string.quantity), quantity, keyboard = KeyboardType.Text) { quantity = it }
+            if (list == DEFAULT_LIST) HerTextField(stringResource(R.string.aisle), category, keyboard = KeyboardType.Text) { category = it }
             HerTextField(stringResource(R.string.note), note, keyboard = KeyboardType.Text) { note = it }
 
             Text(stringResource(R.string.due_date), color = scheme.onSurfaceVariant, fontSize = 12.sp)
@@ -683,7 +719,7 @@ private fun EditSheet(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 TextButton(onClick = onDelete) { Text(stringResource(R.string.delete), color = scheme.error) }
                 TextButton(enabled = name.isNotBlank(), onClick = {
-                    onSave(todo.copy(name = name.trim().take(MAX_ITEM_LENGTH), quantity = quantity.trim().ifBlank { null }, note = note.trim().ifBlank { null }, dueAt = dueAt, list = list))
+                    onSave(todo.copy(name = name.trim().take(MAX_ITEM_LENGTH), quantity = quantity.trim().ifBlank { null }, note = note.trim().ifBlank { null }, dueAt = dueAt, list = list, category = category.trim().lowercase().ifBlank { null }))
                 }) { Text(stringResource(R.string.save)) }
             }
         }

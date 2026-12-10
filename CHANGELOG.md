@@ -9,6 +9,8 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - Deleting something in the **Lists** tab, ticking everything, or deleting a whole list shows **Undo** for a few seconds.
 - Ask Her to rename a list ("call the room list bedroom").
 - Reorder anything in the **Lists** tab, tasks too, by dragging the ⠿ handle. Swipe a row toward the end to tick it, or toward the start to delete it. With TalkBack, each row has Move up and Move down actions.
+- Groceries sort themselves by aisle (dairy, produce…) once items have one. Set it when editing an item, or Her fills it in.
+- **Buy again?** Things you buy regularly show up above your groceries when it's about time, one tap to add. Her may offer them too when you talk about shopping.
 
 ### Changed
 - In the **Lists** tab, what's done folds away under its heading. On Groceries it starts folded, so what you bought doesn't bury what you still need.

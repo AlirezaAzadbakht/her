@@ -284,4 +284,7 @@
     <string name="no_time">No time</string>
     <string name="mark_done">Done</string>
     <string name="mark_not_done">Not done</string>
+    <string name="buy_again">Buy again?</string>
+    <string name="aisle">Aisle</string>
+    <string name="aisle_other">Other</string>
 </resources>

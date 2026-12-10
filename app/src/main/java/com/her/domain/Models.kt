@@ -245,6 +245,18 @@ const val MAX_ITEM_LENGTH = 200
 /** The list an item lands on when none is named. */
 const val DEFAULT_LIST = "groceries"
 
+/**
+ * A grocery they have bought at least twice and last bought about as long ago as they usually go between buys.
+ * [GroceryItem.recurrenceScore] counts the buys.
+ */
+// ponytail: the gap is the average from first added to last bought; keep each purchase's date if it guesses badly.
+fun GroceryItem.dueAgain(now: Long): Boolean {
+    val bought = doneAt ?: return false
+    if (list != DEFAULT_LIST || status != GroceryStatus.PURCHASED || deletedAt != null || recurrenceScore < 2) return false
+    val gap = maxOf((bought - createdAt) / recurrenceScore.toLong(), 2 * 24 * 60 * 60 * 1000L)
+    return now - bought >= gap
+}
+
 /** "Packing " and "packing" are one list; blank means groceries. */
 fun listName(raw: String?): String = raw?.trim()?.lowercase()?.ifBlank { null } ?: DEFAULT_LIST
 
