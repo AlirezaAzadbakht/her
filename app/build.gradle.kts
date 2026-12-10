@@ -85,12 +85,23 @@ android {
         }
     }
 
+    // MigrationTestHelper reads each version's schema from the assets Robolectric sees, which are the debug build's.
+    // ponytail: adds the schemas' size to the debug APK only; a File-based helper if that ever matters.
+    sourceSets.getByName("debug").assets.srcDir("$projectDir/schemas")
+
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
 }
+
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
+// KSP writes a new version's schema; merge assets after it, so MigrationTest sees the file on the bump's first run.
+tasks.matching { it.name == "mergeDebugAssets" }.configureEach { dependsOn("kspDebugKotlin") }
 
 kotlin {
     compilerOptions {
