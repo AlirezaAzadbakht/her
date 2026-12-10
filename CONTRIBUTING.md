@@ -49,12 +49,12 @@ Android is the product. Other clients (iOS, macOS, desktop) are welcome as exper
 source scripts/env.sh
 make apk       # build the debug APK
 make emulate   # boot the emulator, install, launch
-make test      # offline unit tests
+make test      # offline unit tests and lint
 ```
 
 ## Making the change
 
-- Branch from `main`. Keep one change per pull request.
+- Branch from `dev` and open the pull request into `dev`. Keep one change per pull request.
 - **Changing how she behaves** (the prompt in `Identity.kt`, tools, classification): add or update a scenario and run it live with `make scenario ID=<id>`. That needs your own model and key in a repo-root `.env`; see [Scenario engine](wiki/Scenario-engine.md). If you change a tool schema, re-record the affected `ci-core` cassettes with `make scenario-record ID=<id>` and commit them with the change. No key? Say so in the pull request and the maintainer will run them.
 - **Changing the UI:** check light and dark themes, and right-to-left with Persian text. Add screenshots to the pull request.
 - Never commit `.env`, `local.properties`, `.toolchain/`, `*.jks` or APKs.

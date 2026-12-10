@@ -15,7 +15,7 @@ help:
 	@echo "make emulate  - boot the her AVD, install the debug APK, launch the app"
 	@echo "make apk      - assemble the debug APK (always rebuilds)"
 	@echo "make stop     - stop the running emulator"
-	@echo "make test     - run the offline unit tests"
+	@echo "make test     - run the offline unit tests and lint (as CI does)"
 	@echo "make scenarios - run the scenario pool against the live LLM from .env"
 	@echo "make scenario ID=system-calendar-create-event - run one scenario"
 	@echo "make scenarios-record - run live and save passing attempts as cassettes"
@@ -25,7 +25,7 @@ help:
 
 test:
 	source "$(ROOT)/scripts/env.sh"
-	gradle :app:testDebugUnitTest
+	gradle :app:testDebugUnitTest :app:lintDebug
 
 scenarios-record:
 	source "$(ROOT)/scripts/env.sh"
