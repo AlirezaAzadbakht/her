@@ -1,6 +1,7 @@
 package com.her.di
 
 import android.content.Context
+import android.util.Log
 import com.her.agent.prompt.ContextBuilder
 import com.her.agent.runner.AgentOrchestrator
 import com.her.agent.tools.ToolRegistry
@@ -31,7 +32,10 @@ import java.util.concurrent.Executors
 
 class AppGraph(context: Context) {
     val appContext: Context = context.applicationContext
-    val io = Executors.newSingleThreadExecutor()
+    /** Broadcast and widget work. A task that throws is logged, not allowed to take the whole app down. */
+    val io = Executors.newSingleThreadExecutor { task ->
+        Thread(task, "her-io").apply { setUncaughtExceptionHandler { _, e -> Log.e("Her", "Background task failed", e) } }
+    }
 
     val settings = AppSettingsStore(appContext)
     val secure = SecureSettingsStore(appContext)

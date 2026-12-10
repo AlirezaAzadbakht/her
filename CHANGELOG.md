@@ -48,6 +48,9 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - If your phone's calendar can't be read for a moment, Her no longer forgets your events or tells you they were cancelled.
 - When Her can't move or delete an event in your phone's calendar, she now says so, instead of saying it's done while the phone keeps the old one.
 - Her no longer moves or deletes every occurrence of a repeating event when you ask about just one. She asks you to change it in your calendar app, where you can choose this one or all.
+- Opening Her and restarting your phone no longer risks an "app isn't responding" pause while she sets up her background work.
+- A change you make in Settings is no longer occasionally undone by Her's background check-in saving its own settings at the same moment. Usage counts no longer skip calls made at the same time.
+- A failure in a reminder, notification button or widget update no longer closes the whole app.
 
 ## [0.3.5] - 2026-12-10
 

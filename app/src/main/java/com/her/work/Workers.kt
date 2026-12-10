@@ -339,11 +339,11 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action !in REARM_ACTIONS) return
         val app = context.applicationContext as? HerApplication ?: return
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED) app.graph.scheduler.enqueueAll()
         // Alarms and place alerts do not survive a reboot or an update, and a clock or timezone change moves when they should ring.
         val pending = goAsync()
         app.graph.io.execute {
             try {
+                if (intent.action == Intent.ACTION_BOOT_COMPLETED) runCatching { app.graph.scheduler.enqueueAll() }
                 runBlocking { runCatching { app.graph.reminderAlarms.rearmAll(app.graph.repo) } }
                 runCatching { app.graph.focus.rearm() }
             } finally {

@@ -728,6 +728,19 @@ class HerRepository(
         cachedInputTokens: Int = 0,
     ) {
         val day = today().toString()
+        // Chat, background runs and image reads record at once; without the transaction one count overwrites another.
+        db.withTransaction { addUsage(day, type, inputTokens, outputTokens, latencyMs, error, cachedInputTokens) }
+    }
+
+    private suspend fun addUsage(
+        day: String,
+        type: AgentRunType,
+        inputTokens: Int,
+        outputTokens: Int,
+        latencyMs: Long,
+        error: Boolean,
+        cachedInputTokens: Int,
+    ) {
         val current = db.logDao().usage(day) ?: ApiUsageEntity(day, 0, 0, 0, 0, 0, 0, 0, 0, 0)
         val next = current.copy(
             requests = current.requests + 1,
