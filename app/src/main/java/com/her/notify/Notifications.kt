@@ -408,8 +408,12 @@ class NotificationActionReceiver : BroadcastReceiver() {
                                 graph.settings.update { it.copy(swipedNudges = it.swipedNudges + 1) }
                                 com.her.companion.noteUnanswered(graph.repo, swiped = true)
                             }
-                            is NotificationAction.ReminderDone -> graph.reminderDelivery.done(decision.id)
+                            is NotificationAction.ReminderDone -> {
+                                AlarmActivity.close(decision.id)
+                                graph.reminderDelivery.done(decision.id)
+                            }
                             is NotificationAction.ReminderSnooze -> {
+                                AlarmActivity.close(decision.id)
                                 graph.reminderDelivery.snooze(decision.id)
                                 graph.reminderAlarms.rearmAll(graph.repo)
                             }

@@ -51,6 +51,8 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - Opening Her and restarting your phone no longer risks an "app isn't responding" pause while she sets up her background work.
 - A change you make in Settings is no longer occasionally undone by Her's background check-in saving its own settings at the same moment. Usage counts no longer skip calls made at the same time.
 - A failure in a reminder, notification button or widget update no longer closes the whole app.
+- When a second alarm rings while the first is still on screen, the alarm screen now shows the new one. Stopping or snoozing an alarm from its notification now closes the alarm screen too.
+- Her's logs (Settings → Advanced → Logs) now keep two weeks. Words you asked her to forget no longer stay in them.
 
 ## [0.3.5] - 2026-12-10
 
