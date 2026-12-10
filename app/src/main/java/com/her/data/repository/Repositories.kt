@@ -94,6 +94,8 @@ import org.json.JSONObject
 /** Long-term memory category for Her's dated notes of past days, weeks and months. */
 const val EPISODE_CATEGORY = "episode"
 
+private const val LOG_KEEP_MS = 14L * 24 * 60 * 60 * 1000
+
 class HerRepository(
     val db: HerDatabase,
     private val settings: AppSettingsStore,
@@ -713,6 +715,17 @@ class HerRepository(
 
     suspend fun saveRun(run: AgentRun) {
         db.logDao().upsertRun(run.toEntity())
+    }
+
+    /**
+     * Logs copy tool arguments and results, so text they forget would otherwise outlive the memory. Settings shows
+     * only the latest rows, so two weeks is plenty.
+     */
+    suspend fun pruneLogs(now: Long = clock.nowMillis()) {
+        val before = now - LOG_KEEP_MS
+        db.logDao().pruneActivity(before)
+        db.logDao().pruneDebug(before)
+        db.logDao().pruneRuns(before)
     }
 
     fun observeActivity(limit: Int = 80) = db.logDao().observeActivity(limit).map { it.map { e -> e.toDomain() } }

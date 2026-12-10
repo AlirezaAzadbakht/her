@@ -80,6 +80,8 @@ class NightlyWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         var scheduleNext = !manual
         try {
             if (!manual) {
+                // Before the run is gated on a model or battery, so old logs go even on nights she doesn't run.
+                runCatching { graph.repo.pruneLogs() }
                 val app = graph.settings.read()
                 val verdict = BackgroundRunPolicy.decideNightly(
                     llmConfigured = graph.secure.read().isConfigured,
