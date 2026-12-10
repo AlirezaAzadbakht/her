@@ -22,6 +22,7 @@
     <string name="show_secret">show</string>
     <string name="hide_secret">hide</string>
     <string name="item_deleted">Deleted “%1$s”.</string>
+    <string name="share_remove_one">Remove %1$s</string>
     <string name="dismiss">OK</string>
     <string name="save">Save</string>
     <string name="load_qr_image">Load QR image</string>
@@ -35,8 +36,6 @@
     <string name="reading_file">Reading the file…</string>
     <string name="reading_count">%1$d of %2$d:</string>
     <string name="file_unreadable">Couldn\'t read that file. Images, PDFs, text and Word (.docx) files work.</string>
-    <string name="share_remove">Remove what\'s shared</string>
-    <string name="shared_text">Shared: %1$s</string>
     <string name="reading_image">Reading the image…</string>
     <string name="reading_pdf">Reading the PDF…</string>
     <string name="reading_pdf_page">Reading page %1$d of %2$d…</string>
