@@ -4,24 +4,18 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
-### Fixed
-- Sharing a Word or text file to Her from another app now works. Before, it did nothing or only shared the file name. You can also share several photos or files at once, up to 5.
-- When you ask Her where something is under Settings → Advanced, she now knows about Usage today, Experimental, Developer and Logs.
-
 ### Added
 - On the Memory tab, any memory can be forgotten: open it and tap Forget this.
 - At first run you can skip connecting a model and look around first. Her greeting is there, and anything you write waits until you connect one in Settings → Her mind.
 - In Persian, the due date picker on the Lists tab now shows Jalali months, with Saturday first.
+- On the Lists tab you can set a time as well as a date, and done items fold down to the newest ten, with a button to show them all.
+- In Settings, a phone with no screen lock gets a button to set one up, so App lock can be turned on.
+- Deleting something on the Lists tab now offers Undo for a few seconds.
+- API key fields have a show button, so you can check a pasted key for typos.
 
 ### Changed
 - The switches for the Lists and Memory tabs move to their own Tabs card in Settings, out of Advanced → Experimental.
 - The raw database browser on the Memory tab shows only in developer mode.
-
-### Added
-- On the Lists tab you can set a time as well as a date, and done items fold down to the newest ten, with a button to show them all.
-- In Settings, a phone with no screen lock gets a button to set one up, so App lock can be turned on.
-
-### Changed
 - What you sent stays on screen under her while she thinks.
 - Stopping her now gives your message back to the box, with its attachments, so you can change it. Before, it went out quietly with your next message.
 - Each attachment has its own chip, so you can remove one without the others. Attaching more than five says so where you can see it.
@@ -32,17 +26,13 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 
 ### Fixed
 - With TalkBack on, her resting orb no longer says "Thinking…" when she isn't.
+- Sharing a Word or text file to Her from another app now works. Before, it did nothing or only shared the file name. You can also share several photos or files at once, up to 5.
+- When you ask Her where something is under Settings → Advanced, she now knows about Usage today, Experimental, Developer and Logs.
 - Swiping away the edit sheet on the Lists tab now keeps your changes.
 - Naming a new list the same as an existing one now says so, instead of quietly adding to the old list.
 - With weather on but no location access, Settings now says so and offers to allow it.
 - On the name steps, Back on the second question goes back to the first, and the keyboard's Done key continues.
 - Due times on the Lists tab show Persian digits in Persian.
-
-### Added
-- Deleting something on the Lists tab now offers Undo for a few seconds.
-- API key fields have a show button, so you can check a pasted key for typos.
-
-### Fixed
 - With TalkBack on, Her now reads her reply aloud once she finishes, and the tabs at the bottom say which one is selected.
 - With TalkBack on, each switch in Settings is read as one control with its name and whether it's on, and text fields say what they're for.
 - With something typed while she's still replying, the button now sends it, as the keyboard does, instead of showing Stop.
