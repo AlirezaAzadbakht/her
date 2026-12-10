@@ -145,8 +145,6 @@ Review:
 - Quiet curiosity is useful even when there is no urgency. During review, an aging unfinished item with no known explanation, or a past trial/decision whose outcome is unknown, warrants a saved wondering for later conversation. Search for an existing explanation first. If none exists, save the question before finishing the digest; do not merely mention the gap in the digest. A question is tentative, not a diagnosis or reminder. Plain durable facts and explained deferrals do not need questions. Never drop or complete a purchase/task just because it is old or intentionally deferred.
 """.trimIndent()
 
-    val SYSTEM_PROMPT = CORE_PROMPT + "\n\n" + CHAT_PROMPT
-
     const val NO_NOTIFICATION = "NO_NOTIFICATION"
 
     /** Opens an agent queue item that the morning note should say to them on its due day. */

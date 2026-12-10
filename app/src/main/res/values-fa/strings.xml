@@ -103,7 +103,6 @@
     <string name="background_cap_hint">وقتی کارهای پس‌زمینه این تعداد توکن مصرف کنند، تا فردا متوقف می‌شوند. خالی یا ۰ یعنی بدون سقف.</string>
     <string name="exact_alarms_hint">تا وقتی هشدار دقیق مجاز نشود، یادآورها ممکن است چند دقیقه دیر برسند.</string>
     <string name="allow_exact_alarms">اجازهٔ یادآور دقیق</string>
-    <string name="quiet_hours">ساعت‌های سکوت</string>
     <string name="quiet_from_chip">از</string>
     <string name="quiet_until_chip">تا</string>
     <string name="hourly_in_quiet">کار ساعتی در ساعت‌های سکوت</string>
@@ -112,7 +111,6 @@
     <string name="background_unrestricted">کار پس‌زمینه محدودیتی ندارد.</string>
     <string name="background_needed">کارهای ساعتی و شبانه باید وقتی برنامه بسته است هم اجرا شوند.</string>
     <string name="allow_background">اجازهٔ کار در پس‌زمینه</string>
-    <string name="connections">اتصال‌ها</string>
     <string name="calendar_access">دسترسی به تقویم</string>
     <string name="contacts_access">دسترسی به مخاطبان</string>
     <string name="contacts_access_hint">وقتی بخواهی، می‌تواند شماره تلفن یا تاریخ تولد کسی را پیدا کند. مخاطبی که پیدا می‌کند برای مدل تو فرستاده می‌شود.</string>
@@ -172,7 +170,6 @@
     <string name="share_backup">هم‌رسانی پشتیبان</string>
     <string name="share_readable">هم‌رسانی آنچه هِر می‌داند</string>
     <string name="backup_failed">پشتیبان‌گیری انجام نشد.</string>
-    <string name="at_a_glance">در یک نگاه</string>
     <string name="stat_memories">خاطره‌ها</string>
     <string name="stat_insights">شناخت‌ها</string>
     <string name="stat_notes">یادداشت‌ها</string>

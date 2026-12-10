@@ -21,7 +21,6 @@ android {
         targetSdk = 36
         versionCode = envOrProp("VERSION_CODE")?.toIntOrNull() ?: 1
         versionName = envOrProp("VERSION_NAME") ?: "0.1.0"
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     val releaseStoreFilePath = envOrProp("RELEASE_STORE_FILE")
@@ -107,7 +106,6 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
-    implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
     implementation(libs.androidx.core.splashscreen)
 
@@ -156,12 +154,8 @@ tasks.withType<Test>().configureEach {
 }
 
 afterEvaluate {
+    // testOptions.unitTests already keeps ScenarioEngineTest out of testDebugUnitTest.
     val unitTest = tasks.named<Test>("testDebugUnitTest")
-    unitTest.configure {
-        filter {
-            excludeTestsMatching("com.her.scenario.ScenarioEngineTest")
-        }
-    }
 
     tasks.register<Test>("scenarioTest") {
         group = "verification"

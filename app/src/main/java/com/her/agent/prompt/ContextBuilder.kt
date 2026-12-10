@@ -55,7 +55,6 @@ class ContextBuilder(
     private val ranker: MemoryRanker,
     private val settings: AppSettingsStore,
     private val calendar: CalendarDataSource,
-    private val extraSystem: String? = null,
     private val systemCalendar: SystemCalendar = SystemCalendar(repo, calendar, settings),
     /** Next alarm and low battery, only when worth saying (see com.her.data.device.phoneLines). */
     private val phone: (ZonedDateTime) -> List<String> = { emptyList() },
@@ -290,10 +289,6 @@ class ContextBuilder(
             )
             appendSection("Agent state", state.map { "${it.id} | ${it.kind}: ${it.content}" }, hidden["Agent state"] ?: 0)
             appendSection("Agent queue", queue.map { "${it.id} | ${it.description} [${it.status}]${due(it.dueAt, now, zone)}" }, hidden["Agent queue"] ?: 0)
-            extraSystem?.let {
-                appendLine()
-                appendLine(it)
-            }
         }
 
         val messages = buildList {

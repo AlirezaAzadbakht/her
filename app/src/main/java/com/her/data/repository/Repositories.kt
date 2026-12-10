@@ -672,7 +672,6 @@ class HerRepository(
         .map { rows -> TRAITS.mapNotNull { trait -> rows.firstOrNull { it.trait == trait } } }
 
     suspend fun recentFeelings(limit: Int = 10) = db.feelingDao().recent(limit).map { it.toDomain() }
-    suspend fun getFeeling(id: String) = db.feelingDao().get(id)?.toDomain()
     suspend fun openDueAts(): List<Long> =
         tasks().filter { it.status == TaskStatus.OPEN }.mapNotNull { it.dueAt } +
             commitments().filter { it.status == CommitmentStatus.OPEN }.mapNotNull { it.dueAt }

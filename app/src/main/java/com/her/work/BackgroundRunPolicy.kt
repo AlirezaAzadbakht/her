@@ -42,7 +42,6 @@ object BackgroundRunPolicy {
 
     const val LOW_BATTERY_PERCENT = 15
     const val HOURLY_MIN_GAP_MS = 20 * 60 * 1000L
-    const val CATCH_UP_GAP_MS = 3 * 60 * 60 * 1000L
     const val SCHEDULE_VERSION = "v3"
     const val DAY_MS = 24 * 60 * 60 * 1000L
     const val HOURLY_EVENT_HORIZON_MS = 2 * 60 * 60 * 1000L
@@ -96,9 +95,6 @@ object BackgroundRunPolicy {
         }
         return RunVerdict(RunDecision.RUN, "run")
     }
-
-    fun isCatchUp(lastSuccessAt: Long, nowMs: Long): Boolean =
-        lastSuccessAt > 0 && nowMs - lastSuccessAt > CATCH_UP_GAP_MS
 
     /** A bare date ("today", "2026-11-04") parses to local midnight, meaning some time that day. */
     // ponytail: a deadline really set for 00:00 reads as date-only, and one saved in another timezone reads as timed; store a date-only flag if either matters.
