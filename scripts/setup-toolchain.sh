@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Downloads a workspace-local JDK 17 + Android SDK 36 under .toolchain/.
-# Uses a public AndroidSDK mirror because dl.google.com is not always reachable.
+# Downloads a workspace-local JDK 17, Gradle 9.6.0 and Android SDK 36 under .toolchain/, the paths scripts/env.sh expects.
+# Uses a public AndroidSDK mirror because dl.google.com is not always reachable. Linux x64 only.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SDK="$ROOT/.toolchain/android-sdk"
@@ -15,6 +15,19 @@ download() {
     mv "$DL/$name.part" "$DL/$name"
   fi
 }
+
+TC="$ROOT/.toolchain"
+if [ ! -x "$TC/jdk-17/bin/java" ]; then
+  curl -L --fail --retry 3 -o "$DL/jdk-17.tar.gz" "${JDK_URL:-https://api.adoptium.net/v3/binary/latest/17/ga/linux/x64/jdk/hotspot/normal/eclipse}"
+  rm -rf "$TC/jdk-17" "$TC/jdk-tmp" && mkdir -p "$TC/jdk-tmp"
+  tar -xzf "$DL/jdk-17.tar.gz" -C "$TC/jdk-tmp"
+  mv "$(find "$TC/jdk-tmp" -mindepth 1 -maxdepth 1 -type d | head -1)" "$TC/jdk-17"
+  rm -rf "$TC/jdk-tmp"
+fi
+if [ ! -x "$TC/gradle-9.6.0/bin/gradle" ]; then
+  curl -L --fail --retry 3 -o "$DL/gradle-9.6.0-bin.zip" "${GRADLE_URL:-https://services.gradle.org/distributions/gradle-9.6.0-bin.zip}"
+  unzip -qo "$DL/gradle-9.6.0-bin.zip" -d "$TC"
+fi
 
 download "commandlinetools-linux-11076708_latest.zip"
 download "platform-36_r02.zip"
@@ -43,9 +56,11 @@ unzip -qo "$DL/platform-tools_r37.0.1-linux.zip" -d "$SDK"
 printf '24333f8a63b6825ea9c5514f83c2829b004d1dc0\n' > "$SDK/licenses/android-sdk-license"
 printf '84831b9409646166d9d7f90e883e4b65d86bbf3b\n' > "$SDK/licenses/android-sdk-preview-license"
 
-cat > "$ROOT/local.properties" <<EOF
-sdk.dir=$SDK
-EOF
+if [ -f "$ROOT/local.properties" ] && ! grep -qx "sdk.dir=$SDK" "$ROOT/local.properties"; then
+  echo "local.properties already exists; left as is. Set sdk.dir=$SDK in it."
+else
+  echo "sdk.dir=$SDK" > "$ROOT/local.properties"
+fi
 
 echo "SDK ready at $SDK"
-echo "Next: source scripts/env.sh && ./gradlew assembleDebug"
+echo "Next (in bash): source scripts/env.sh && gradle assembleDebug"
