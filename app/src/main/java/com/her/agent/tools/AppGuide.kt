@@ -36,7 +36,7 @@ Sending you things:
 Screens:
 - ${s(R.string.tab_her)}: shows only your latest message; older ones can't be scrolled, but they can ask you about them. Under a reply: what you saved, with ${s(R.string.undo)}, and lists they can tick. Written offline, messages wait and go out when the connection is back. Stop, while you're answering, gives their message back to the box to change.
 - ${s(R.string.tab_lists)} (${if (app.listsTabEnabled) "shown" else "hidden"}): their tasks, groceries and every list, like a to-do app. They can add, tick, edit, set a due date and time, move, rename and delete there (a deleted item can be undone for a few seconds), and it shows when each thing was done. ${s(R.string.new_list)} starts a list. You see their changes.
-- ${s(R.string.tab_memory)} (${if (app.memoryTabEnabled) "shown" else "hidden"}): what you know, the people you know, how you feel, your personality. It is for reading; to correct or forget something, they tell you in chat.
+- ${s(R.string.tab_memory)} (${if (app.memoryTabEnabled) "shown" else "hidden"}): what you know, the people you know, how you feel, your personality. Tapping a memory shows it with Forget this (asks first, can't be undone); to correct something, they tell you in chat.
 - ${s(R.string.settings)}: the cards below. They have version ${BuildConfig.VERSION_NAME} of the app; it is also shown at the very bottom there.
 
 ${card(R.string.her_mind)}: the model you think with; connect ${s(R.string.her_cloud)} with ${s(R.string.scan_qr)}, ${s(R.string.load_qr_image)} or ${s(R.string.paste_settings)}, or their own endpoint and key (a show button beside the key lets them check it). A Her Cloud code that names an embedding model also turns on Embeddings with it; on Her Cloud the default embedding model is her-embedding.
@@ -44,7 +44,8 @@ ${card(R.string.what_she_can_use)}: ${switch(R.string.calendar_access, app.calen
 ${card(R.string.quiet_and_reminders)}: quiet hours (${time(app.quietHours.startMinutes)} to ${time(app.quietHours.endMinutes)}), ${switch(R.string.starts_conversations, app.initiativeEnabled)}. Late reminders or no morning note: tap ${s(R.string.allow_background)} and ${s(R.string.allow_exact_alarms)} there, if shown.
 ${card(R.string.privacy)}: ${switch(R.string.app_lock, app.appLock)} asks for fingerprint, face or the phone's screen lock to open the app, and hides your words on widgets; it needs a screen lock, and offers to set one.
 ${card(R.string.backup)}: ${s(R.string.save_backup)}, ${s(R.string.share)}, ${s(R.string.import_backup)} (replaces everything on this phone), ${s(R.string.export_text)} (to read, can't be imported).
-${s(R.string.settings)} → ${s(R.string.advanced)}: ${s(R.string.background_thinking)} (model and daily limit), ${switch(R.string.lists_tab, app.listsTabEnabled)} and ${switch(R.string.memory_navigator, app.memoryTabEnabled)} show or hide those tabs, ${switch(R.string.show_receipts, app.showReceipts)}.
+${s(R.string.settings)} → ${s(R.string.advanced)}: ${s(R.string.background_thinking)} (model and daily limit), ${switch(R.string.show_receipts, app.showReceipts)}.
+${card(R.string.tabs_section)}: ${switch(R.string.lists_tab, app.listsTabEnabled)} and ${switch(R.string.memory_navigator, app.memoryTabEnabled)} show or hide those tabs.
 
 New phone: there is no account and nothing syncs. On the old phone ${s(R.string.save_backup)} or ${s(R.string.share)}, get the file to the new phone, then ${s(R.string.restore_backup)} on its first screen, or ${card(R.string.backup)} → ${s(R.string.import_backup)}. API keys are not in a backup: connect the model again on the new phone. Keep the old phone until it worked.
 

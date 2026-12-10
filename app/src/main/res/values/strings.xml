@@ -28,6 +28,16 @@
     <string name="set_time">Set a time</string>
     <string name="weather_needs_location">Weather needs your location to know where you are.</string>
     <string name="set_screen_lock">Set a screen lock</string>
+    <string name="forget_this">Forget this</string>
+    <string name="forget_this_title">Forget this?</string>
+    <string name="forget_this_text">She won\'t remember it any more, nor what she worked out from it. This can\'t be undone.</string>
+    <string name="forget">Forget</string>
+    <string name="tabs_section">Tabs</string>
+    <string name="tabs_section_desc">Which tabs show at the bottom.</string>
+    <string name="skip_for_now">Skip for now</string>
+    <string name="no_model_yet">Connect a model in Settings → Her mind so I can answer. Your message will wait.</string>
+    <string name="previous_month">Previous month</string>
+    <string name="next_month">Next month</string>
     <string name="dismiss">OK</string>
     <string name="save">Save</string>
     <string name="load_qr_image">Load QR image</string>
@@ -155,7 +165,7 @@
     <string name="usage_calls">chat %1$s · hourly %2$s · nightly %3$s</string>
     <string name="usage_background">background %1$s tokens</string>
     <string name="experimental">Experimental</string>
-    <string name="memory_navigator">Memory navigator (SQL)</string>
+    <string name="memory_navigator">Memory tab</string>
     <string name="show_receipts">Show what she saved</string>
     <string name="replace">Replace</string>
     <string name="import_title">Import this backup?</string>

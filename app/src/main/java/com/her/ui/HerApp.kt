@@ -128,7 +128,7 @@ fun HerApp(vm: HerViewModel) {
         // Wait for the profile row so first-run name steps do not flash the LLM form.
         profile == null -> Stage.Loading
         !named -> Stage.Names
-        !settings.apiConfiguredOnce -> Stage.Setup
+        !settings.apiConfiguredOnce && !settings.setupSkipped -> Stage.Setup
         else -> Stage.Main
     }
     var dest by rememberSaveable { mutableStateOf(Dest.Her) }
@@ -178,6 +178,7 @@ fun HerApp(vm: HerViewModel) {
                                 details = connectionDetail,
                                 checking = checkingConnection,
                                 onSave = { next: LlmSettings -> vm.saveAndTest(next) },
+                                onSkip = vm::skipSetup,
                             )
                             Stage.Main -> MainStage(vm, dest) { dest = it }
                         }

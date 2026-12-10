@@ -5,6 +5,15 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 ## [Unreleased]
 
 ### Added
+- On the Memory tab, any memory can be forgotten: open it and tap Forget this.
+- At first run you can skip connecting a model and look around first. Her greeting is there, and anything you write waits until you connect one in Settings → Her mind.
+- In Persian, the due date picker on the Lists tab now shows Jalali months, with Saturday first.
+
+### Changed
+- The switches for the Lists and Memory tabs move to their own Tabs card in Settings, out of Advanced → Experimental.
+- The raw database browser on the Memory tab shows only in developer mode.
+
+### Added
 - On the Lists tab you can set a time as well as a date, and done items fold down to the newest ten, with a button to show them all.
 - In Settings, a phone with no screen lock gets a button to set one up, so App lock can be turned on.
 

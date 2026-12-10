@@ -12,6 +12,7 @@ import com.her.R
 import com.her.agent.runner.AgentOrchestrator
 import com.her.agent.runner.Receipt
 import com.her.agent.runner.Receipts
+import com.her.agent.runner.TurnFailure
 import com.her.agent.runner.TurnResult
 import com.her.agent.runner.TurnState
 import com.her.core.redactSecrets
@@ -168,8 +169,8 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
                     }
                     connectionMessage.value = app.getString(R.string.connected)
                     connectionOk.value = true
-                    // A message stuck on the old settings can go now.
-                    if (notice.value != null) retry()
+                    // A message stuck on the old settings, or written before any model was connected, can go now.
+                    if (notice.value != null || pendingCount.value > 0) retry()
                 },
                 onFailure = {
                     connectionMessage.value = AgentOrchestrator.failureOf(it).let { f -> if (persianUi()) f.persian else f.english }
@@ -201,6 +202,25 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         runPending {}
+    }
+
+    /** Forgets one memory picked on the Memory tab, the same way as when they ask her to; [onDone] runs after. */
+    fun forgetMemory(id: String, onDone: () -> Unit) {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                graph.repo.forgetKnowledge(id)
+                graph.repo.logActivity("memory", "Forgotten from the Memory tab: $id")
+            }
+            onDone()
+        }
+    }
+
+    /** Into the app with no model yet: her greeting is there, and messages wait until one is connected. */
+    fun skipSetup() {
+        viewModelScope.launch(Dispatchers.IO) {
+            graph.settings.update { it.copy(setupSkipped = true) }
+            runCatching { graph.orchestrator.seedOnboardingIfNeeded() }
+        }
     }
 
     fun dismissNotice() {
@@ -248,6 +268,14 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun runPending(before: suspend () -> Unit) {
         notice.value = null
+        if (!graph.settings.state.value.apiConfiguredOnce) {
+            // Nothing to answer with yet: keep the message and say where to connect a model.
+            viewModelScope.launch(Dispatchers.IO) {
+                before()
+                notice.value = TurnResult(null, failed = true, error = null, callsUsed = 0, runId = "", notice = app.getString(R.string.no_model_yet), failure = TurnFailure.BadSettings)
+            }
+            return
+        }
         turnJob?.cancel()
         turnJob = viewModelScope.launch {
             withContext(Dispatchers.IO) {

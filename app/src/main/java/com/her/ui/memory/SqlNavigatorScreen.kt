@@ -34,6 +34,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -151,6 +153,7 @@ fun SqlNavigatorScreen(vm: HerViewModel) {
     var openTopic by remember { mutableStateOf<Topic?>(null) }
     var people by remember { mutableStateOf<List<PersonSummary>>(emptyList()) }
     var advancedOpen by rememberSaveable { mutableStateOf(false) }
+    val appSettings by vm.settings.collectAsState()
     var query by kept::query
     var tables by remember { mutableStateOf<List<TableInfo>>(emptyList()) }
     var tablesLoaded by remember { mutableStateOf(false) }
@@ -160,12 +163,14 @@ fun SqlNavigatorScreen(vm: HerViewModel) {
     var resultPage by kept::resultPage
     var reveal by remember { mutableIntStateOf(0) }
     var expanded by remember { mutableStateOf<Detail?>(null) }
+    var forgetting by remember { mutableStateOf<Detail?>(null) }
     var running by remember { mutableStateOf(false) }
     var errorShake by remember { mutableIntStateOf(0) }
 
     // Read again after each of her replies, since that is when she learns things; the tab stays current while open.
     val latest by vm.latestAssistant.collectAsState()
-    LaunchedEffect(latest?.id) {
+    var reload by remember { mutableIntStateOf(0) }
+    LaunchedEffect(latest?.id, reload) {
         withContext(Dispatchers.IO) {
             counts = browser.memoryCounts()
             recent = browser.recentMemories(RecentMore)
@@ -236,7 +241,7 @@ fun SqlNavigatorScreen(vm: HerViewModel) {
                     else -> Column(Modifier.glassCard(RoundedCornerShape(20.dp)).padding(vertical = 4.dp)) {
                         val now = nowMillis()
                         items.take(if (showAllRecent) RecentMore else RecentShown)
-                            .forEach { memory -> RecentRow(memory, now) { expanded = Detail(lately, memory.content) } }
+                            .forEach { memory -> RecentRow(memory, now) { expanded = Detail(lately, memory.content, memory.id) } }
                         if (items.size > RecentShown) {
                             Text(
                                 stringResource(if (showAllRecent) R.string.show_less else R.string.show_more),
@@ -269,7 +274,7 @@ fun SqlNavigatorScreen(vm: HerViewModel) {
                     }
                     openTopic?.let { topic ->
                         Column(Modifier.padding(top = 10.dp).glassCard(RoundedCornerShape(16.dp)).padding(vertical = 4.dp)) {
-                            topic.items.forEach { item ->
+                            topic.items.forEachIndexed { index, item ->
                                 Text(
                                     item,
                                     color = scheme.onBackground,
@@ -278,7 +283,7 @@ fun SqlNavigatorScreen(vm: HerViewModel) {
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clickable { expanded = Detail(topicName(topic.name), item) }
+                                        .clickable { expanded = Detail(topicName(topic.name), item, topic.ids.getOrNull(index)) }
                                         .padding(horizontal = 16.dp, vertical = 10.dp),
                                 )
                             }
@@ -298,6 +303,8 @@ fun SqlNavigatorScreen(vm: HerViewModel) {
                 }
             }
         }
+        // The raw tables are for whoever builds or debugs her, not for everyday reading.
+        if (!appSettings.developerMode) return@LazyColumn
         item(key = "advanced") {
             AdvancedHeader(advancedOpen) { advancedOpen = !advancedOpen }
         }
@@ -424,6 +431,24 @@ fun SqlNavigatorScreen(vm: HerViewModel) {
         }
     }
 
+    forgetting?.let { detail ->
+        AlertDialog(
+            onDismissRequest = { forgetting = null },
+            title = { Text(stringResource(R.string.forget_this_title)) },
+            text = { Text(stringResource(R.string.forget_this_text)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    val id = detail.forgetId ?: return@TextButton
+                    forgetting = null
+                    expanded = null
+                    haptics.confirm()
+                    vm.forgetMemory(id) { reload += 1 }
+                }) { Text(stringResource(R.string.forget)) }
+            },
+            dismissButton = { TextButton(onClick = { forgetting = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+
     expanded?.let { detail ->
         ModalBottomSheet(
             onDismissRequest = { expanded = null },
@@ -446,6 +471,11 @@ fun SqlNavigatorScreen(vm: HerViewModel) {
                     } else {
                         Text(detail.value, color = scheme.onBackground, fontSize = 16.sp, lineHeight = 24.sp, textAlign = TextAlign.Start)
                     }
+                }
+                // Wrong or not theirs to keep: forgetting here is the same as asking her to forget it.
+                if (detail.forgetId != null) {
+                    Spacer(Modifier.height(12.dp))
+                    TextButton(onClick = { forgetting = detail }) { Text(stringResource(R.string.forget_this), color = scheme.error) }
                 }
             }
         }
@@ -481,7 +511,7 @@ private fun Label(text: String, modifier: Modifier = Modifier, color: Color? = n
 }
 
 /** What the bottom sheet shows: a memory under its section's [title], or a query cell (no title) in monospace. */
-private data class Detail(val title: String?, val value: String)
+private data class Detail(val title: String?, val value: String, val forgetId: String? = null)
 
 private fun topicName(key: String) = key.replace('_', ' ').replaceFirstChar { it.uppercase() }
 
