@@ -525,7 +525,7 @@ class ChecklistTest {
             it.execSQL("ALTER TABLE old RENAME TO groceries")
             it.version = 15
         }
-        db = Room.databaseBuilder(context, HerDatabase::class.java, dbName).addMigrations(HerDatabase.MIGRATION_15_16, HerDatabase.MIGRATION_16_17).allowMainThreadQueries().build()
+        db = Room.databaseBuilder(context, HerDatabase::class.java, dbName).addMigrations(*HerDatabase.ALL_MIGRATIONS).allowMainThreadQueries().build()
         repo = HerRepository(db, settings, clock)
         val rows = items("room")
         assertEquals(3, rows.size)
@@ -547,7 +547,7 @@ class ChecklistTest {
             it.execSQL("INSERT INTO groceries VALUES ('p1','passport',NULL,NULL,'PURCHASED',NULL,0.0,NULL,NULL,1,1,'dev',1,NULL,'packing')")
             it.version = 14
         }
-        db = Room.databaseBuilder(context, HerDatabase::class.java, dbName).addMigrations(HerDatabase.MIGRATION_14_15, HerDatabase.MIGRATION_15_16, HerDatabase.MIGRATION_16_17).allowMainThreadQueries().build()
+        db = Room.databaseBuilder(context, HerDatabase::class.java, dbName).addMigrations(*HerDatabase.ALL_MIGRATIONS).allowMainThreadQueries().build()
         repo = HerRepository(db, settings, clock)
         assertEquals(listOf("passport", "socks"), repo.observeList("packing").first().map { it.name })
         assertNull(repo.getGrocery("p1")?.userEditedAt)
