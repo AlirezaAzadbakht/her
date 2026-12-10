@@ -4,6 +4,10 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+### Fixed
+- Sharing a Word or text file to Her from another app now works. Before, it did nothing or only shared the file name. You can also share several photos or files at once, up to 5.
+- When you ask Her where something is under Settings → Advanced, she now knows about Usage today, Experimental, Developer and Logs.
+
 ### Added
 - On the Memory tab, any memory can be forgotten: open it and tap Forget this.
 - At first run you can skip connecting a model and look around first. Her greeting is there, and anything you write waits until you connect one in Settings → Her mind.
