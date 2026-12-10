@@ -113,7 +113,6 @@
     <string name="background_cap_hint">Background passes stop for the day once they use this many tokens. Blank or 0 means no limit.</string>
     <string name="exact_alarms_hint">Reminders can arrive a few minutes late until exact alarms are allowed.</string>
     <string name="allow_exact_alarms">Allow exact reminders</string>
-    <string name="quiet_hours">Quiet hours</string>
     <string name="quiet_from_chip">From</string>
     <string name="quiet_until_chip">Until</string>
     <string name="hourly_in_quiet">Hourly during quiet hours</string>
@@ -122,7 +121,6 @@
     <string name="background_unrestricted">Background work is unrestricted.</string>
     <string name="background_needed">Hourly and nightly need to run when the app is closed.</string>
     <string name="allow_background">Allow background work</string>
-    <string name="connections">Connections</string>
     <string name="calendar_access">Calendar access</string>
     <string name="contacts_access">Contacts access</string>
     <string name="contacts_access_hint">Lets her look up a phone number or birthday when you ask. The contact she finds is sent to your model.</string>
@@ -182,7 +180,6 @@
     <string name="share_backup">Share backup</string>
     <string name="share_readable">Share what Her knows</string>
     <string name="backup_failed">Backup failed.</string>
-    <string name="at_a_glance">At a glance</string>
     <string name="stat_memories">Memories</string>
     <string name="stat_insights">Insights</string>
     <string name="stat_notes">Notes</string>
