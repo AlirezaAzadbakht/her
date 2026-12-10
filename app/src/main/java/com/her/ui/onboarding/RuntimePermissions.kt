@@ -20,13 +20,6 @@ object RuntimePermissions {
         Manifest.permission.WRITE_CALENDAR,
     )
 
-    fun firstRun(): Array<String> = buildList {
-        addAll(calendar())
-        if (Build.VERSION.SDK_INT >= 33) {
-            add(Manifest.permission.POST_NOTIFICATIONS)
-        }
-    }.toTypedArray()
-
     fun hasCalendar(context: Context): Boolean =
         calendar().all { permission ->
             ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
@@ -37,27 +30,16 @@ object RuntimePermissions {
 }
 
 /**
- * Asks once at launch for whatever has not been asked yet: calendar, notifications and contacts on a new install.
- * An install from before contacts was asked here gets only the contacts prompt.
+ * Asks once, after her first reply has landed, to show notifications, so reminders and her morning note can reach them.
+ * Calendar and contacts are not asked up front: they are switched on in Settings, which asks then, and she says
+ * so when a request needs them. [onFinished] runs once the ask is done or not needed.
  */
 @Composable
-fun RequestFirstRunPermissions(
-    asked: Boolean,
-    contactsAsked: Boolean,
-    onFinished: (calendarGranted: Boolean, contactsGranted: Boolean) -> Unit,
-) {
-    val launcher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions(),
-    ) { result ->
-        onFinished(RuntimePermissions.calendarGranted(result), result[Manifest.permission.READ_CONTACTS] == true)
-    }
-    LaunchedEffect(asked, contactsAsked) {
-        if (asked && contactsAsked) return@LaunchedEffect
-        val wanted = buildList {
-            if (!asked) addAll(RuntimePermissions.firstRun())
-            if (!contactsAsked) add(Manifest.permission.READ_CONTACTS)
-        }
-        launcher.launch(wanted.toTypedArray())
+fun RequestNotificationsAfterFirstReply(asked: Boolean, ready: Boolean, onFinished: () -> Unit) {
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { onFinished() }
+    LaunchedEffect(asked, ready) {
+        if (asked || !ready) return@LaunchedEffect
+        if (Build.VERSION.SDK_INT >= 33) launcher.launch(Manifest.permission.POST_NOTIFICATIONS) else onFinished()
     }
 }
 

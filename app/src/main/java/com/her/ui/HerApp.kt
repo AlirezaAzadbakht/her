@@ -26,7 +26,8 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -91,7 +92,8 @@ import com.her.ui.her.HerScreen
 import com.her.ui.lists.ListsScreen
 import com.her.ui.memory.SqlNavigatorScreen
 import com.her.ui.onboarding.NameOnboarding
-import com.her.ui.onboarding.RequestFirstRunPermissions
+import com.her.ui.onboarding.RequestNotificationsAfterFirstReply
+import com.her.agent.runner.TurnState
 import com.her.ui.onboarding.SetupScreen
 import com.her.ui.orbs.HerPresence
 import com.her.ui.orbs.OrbState
@@ -126,7 +128,7 @@ fun HerApp(vm: HerViewModel) {
         // Wait for the profile row so first-run name steps do not flash the LLM form.
         profile == null -> Stage.Loading
         !named -> Stage.Names
-        !settings.apiConfiguredOnce -> Stage.Setup
+        !settings.apiConfiguredOnce && !settings.setupSkipped -> Stage.Setup
         else -> Stage.Main
     }
     var dest by rememberSaveable { mutableStateOf(Dest.Her) }
@@ -176,6 +178,7 @@ fun HerApp(vm: HerViewModel) {
                                 details = connectionDetail,
                                 checking = checkingConnection,
                                 onSave = { next: LlmSettings -> vm.saveAndTest(next) },
+                                onSkip = vm::skipSetup,
                             )
                             Stage.Main -> MainStage(vm, dest) { dest = it }
                         }
@@ -223,18 +226,15 @@ private fun LoadingStage() {
 @Composable
 private fun MainStage(vm: HerViewModel, dest: Dest, onDest: (Dest) -> Unit) {
     val settings by vm.settings.collectAsState()
-    RequestFirstRunPermissions(
+    // Notifications are asked for once she has answered something, when it is clear what they are for.
+    val turn by vm.turnState.collectAsState()
+    var hadTurn by remember { mutableStateOf(false) }
+    LaunchedEffect(turn) { if (turn !is TurnState.Idle) hadTurn = true }
+    RequestNotificationsAfterFirstReply(
         asked = settings.runtimePermissionsAsked,
-        contactsAsked = settings.contactsPermissionAsked,
-    ) { calendarGranted, contactsGranted ->
-        vm.updateSettings { current ->
-            current.copy(
-                runtimePermissionsAsked = true,
-                contactsPermissionAsked = true,
-                calendarEnabled = current.calendarEnabled || calendarGranted,
-                contactsEnabled = current.contactsEnabled || contactsGranted,
-            )
-        }
+        ready = hadTurn && turn is TurnState.Idle,
+    ) {
+        vm.updateSettings { it.copy(runtimePermissionsAsked = true, contactsPermissionAsked = true) }
     }
     val tabs = buildList {
         add(Dest.Her)
@@ -344,7 +344,7 @@ private fun FloatingNav(dest: Dest, tabs: List<Dest>, onSelect: (Dest) -> Unit) 
                         }
                     },
             ) {
-                Row {
+                Row(Modifier.selectableGroup()) {
                     tabs.forEach { item ->
                         val selected = item == dest
                         val color by animateColorAsState(
@@ -360,14 +360,14 @@ private fun FloatingNav(dest: Dest, tabs: List<Dest>, onSelect: (Dest) -> Unit) 
                                     bounds[item] = coords.positionInParent().x to coords.size.width.toFloat()
                                 }
                                 .clip(CircleShape)
-                                .clickable(interactionSource = null, indication = null, role = Role.Tab) {
+                                .selectable(selected, interactionSource = null, indication = null, role = Role.Tab) {
                                     if (item != dest) {
                                         haptics.tick()
                                         onSelect(item)
                                     }
                                 }
                                 // Four tabs still fit a narrow phone.
-                                .padding(horizontal = if (tabs.size > 3) 10.dp else 20.dp, vertical = 10.dp)
+                                .padding(horizontal = if (tabs.size > 3) 10.dp else 20.dp, vertical = 14.dp)
                                 .graphicsLayer {
                                     scaleX = scale
                                     scaleY = scale

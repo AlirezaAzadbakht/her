@@ -97,6 +97,13 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.launch
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.text.style.TextDirection
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import sh.calvin.reorderable.ReorderableItem
 import kotlin.math.abs
@@ -116,6 +123,7 @@ private const val TASKS = ""
 
 /** Everything with a due date, from every list; a list name is trimmed, so none can start with a space. */
 private const val UPCOMING = " upcoming"
+private const val DONE_SHOWN = 10
 
 /** A row on the tab: an item on a named list, or a task when [list] is [TASKS]. */
 private data class Todo(
@@ -170,6 +178,8 @@ fun ListsScreen(vm: HerViewModel) {
     var deleting by rememberSaveable { mutableStateOf(false) }
     var error by remember { mutableStateOf<Int?>(null) }
     val snackbar = remember { SnackbarHostState() }
+    // Groceries keep everything ever bought: the newest few are what matters.
+    var allDone by rememberSaveable { mutableStateOf(false) }
 
     /** [onFail] puts back what they typed. */
     fun edit(onFail: () -> Unit = {}, block: suspend HerRepository.() -> Unit) {
@@ -405,7 +415,8 @@ fun ListsScreen(vm: HerViewModel) {
                             .semantics { heading() },
                     )
                 }
-                if (showDone) items(done.sortedByDescending { it.doneAt }, key = { it.id }) { todo ->
+                val newest = done.sortedByDescending { it.doneAt }
+                if (showDone) items(if (allDone) newest else newest.take(DONE_SHOWN), key = { it.id }) { todo ->
                     Swipeable(
                         todo.done,
                         onTick = { edit { tick(todo, false) } },
@@ -413,6 +424,13 @@ fun ListsScreen(vm: HerViewModel) {
                         modifier = Modifier.animateItem(),
                     ) {
                         TodoRow(todo, zone, Modifier, onToggle = { edit { tick(todo, it) } }) { editingId = todo.id }
+                    }
+                }
+                if (showDone && newest.size > DONE_SHOWN) {
+                    item(key = "all-done") {
+                        TextButton(onClick = { allDone = !allDone }, Modifier.animateItem()) {
+                            Text(if (allDone) stringResource(R.string.show_fewer) else stringResource(R.string.show_all_done, newest.size))
+                        }
                     }
                 }
             }
@@ -432,7 +450,7 @@ fun ListsScreen(vm: HerViewModel) {
         )
     }
     if (creating) {
-        NewListDialog(onDismiss = { creating = false }) { name, first ->
+        NewListDialog(lists, onDismiss = { creating = false }) { name, first ->
             creating = false
             edit {
                 add(name, first)
@@ -630,11 +648,11 @@ private fun dateLabel(millis: Long, zone: ZoneId, withTime: Boolean = true): Str
         date == today.plusDays(1) -> stringResource(R.string.tomorrow)
         else -> longDate(date, locale, withYear = date.year != today.year)
     }
-    return if (withTime && !BackgroundRunPolicy.isDateOnly(at)) "$day ${at.format(DateTimeFormatter.ofPattern("HH:mm"))}" else day
+    return if (withTime && !BackgroundRunPolicy.isDateOnly(at)) "$day ${localDigits(at.format(DateTimeFormatter.ofPattern("HH:mm")), locale)}" else day
 }
 
 private fun longDate(date: LocalDate, locale: Locale, withYear: Boolean): String =
-    if (locale.language == "fa") JalaliDate.persianLong(date, withYear).map { if (it in '0'..'9') '۰' + (it - '0') else it }.joinToString("")
+    if (locale.language == "fa") localDigits(JalaliDate.persianLong(date, withYear), locale)
     else date.format(DateTimeFormatter.ofPattern(if (withYear) "EEE, MMM d, yyyy" else "EEE, MMM d", locale))
 
 @Composable
@@ -677,20 +695,22 @@ private fun RenameDialog(list: String, lists: List<String>, onDismiss: () -> Uni
 
 /** A list starts with its first item: there is no such thing as an empty one. */
 @Composable
-private fun NewListDialog(onDismiss: () -> Unit, onCreate: (String, String) -> Unit) {
+private fun NewListDialog(lists: List<String>, onDismiss: () -> Unit, onCreate: (String, String) -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
     var first by rememberSaveable { mutableStateOf("") }
+    // A new list with an old name would quietly add to that list.
+    val taken = name.isNotBlank() && listName(name) in lists
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.new_list_title)) },
         text = {
             Column {
-                HerTextField(stringResource(R.string.list_name), name, keyboard = KeyboardType.Text) { name = it }
+                HerTextField(stringResource(if (taken) R.string.list_name_taken else R.string.list_name), name, keyboard = KeyboardType.Text, error = taken) { name = it }
                 HerTextField(stringResource(R.string.first_item), first, keyboard = KeyboardType.Text) { first = it }
             }
         },
         confirmButton = {
-            TextButton(enabled = name.isNotBlank() && first.isNotBlank(), onClick = { onCreate(listName(name), first) }) { Text(stringResource(R.string.save)) }
+            TextButton(enabled = name.isNotBlank() && !taken && first.isNotBlank(), onClick = { onCreate(listName(name), first) }) { Text(stringResource(R.string.save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
@@ -715,8 +735,13 @@ private fun EditSheet(
     var list by rememberSaveable(todo.id) { mutableStateOf(todo.list) }
     var picking by rememberSaveable { mutableStateOf(false) }
     var timing by rememberSaveable { mutableStateOf(false) }
+    fun edited() = todo.copy(
+        name = name.trim().take(MAX_ITEM_LENGTH), quantity = quantity.trim().ifBlank { null }, note = note.trim().ifBlank { null },
+        dueAt = dueAt, list = list, category = category.trim().lowercase().ifBlank { null },
+    )
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
+        // Swiping the sheet away keeps what they changed, as leaving a note app does.
+        onDismissRequest = { if (name.isNotBlank() && edited() != todo) onSave(edited()) else onDismiss() },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = scheme.surfaceContainerHigh,
     ) {
@@ -731,7 +756,7 @@ private fun EditSheet(
                 TextButton(onClick = { picking = true }) { Text(dueAt?.let { dateLabel(it, zone, withTime = false) } ?: stringResource(R.string.set_date)) }
                 dueAt?.let { Instant.ofEpochMilli(it).atZone(zone) }?.let { at ->
                     val dateOnly = BackgroundRunPolicy.isDateOnly(at)
-                    TextButton(onClick = { timing = true }) { Text(if (dateOnly) stringResource(R.string.add_time) else at.format(DateTimeFormatter.ofPattern("HH:mm"))) }
+                    TextButton(onClick = { timing = true }) { Text(if (dateOnly) stringResource(R.string.add_time) else localDigits(at.format(DateTimeFormatter.ofPattern("HH:mm")), LocalConfiguration.current.locales[0])) }
                     TextButton(onClick = { dueAt = null }) { Text(stringResource(R.string.remove_date)) }
                 }
             }
@@ -743,9 +768,7 @@ private fun EditSheet(
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 TextButton(onClick = onDelete) { Text(stringResource(R.string.delete), color = scheme.error) }
-                TextButton(enabled = name.isNotBlank(), onClick = {
-                    onSave(todo.copy(name = name.trim().take(MAX_ITEM_LENGTH), quantity = quantity.trim().ifBlank { null }, note = note.trim().ifBlank { null }, dueAt = dueAt, list = list, category = category.trim().lowercase().ifBlank { null }))
-                }) { Text(stringResource(R.string.save)) }
+                TextButton(enabled = name.isNotBlank(), onClick = { onSave(edited()) }) { Text(stringResource(R.string.save)) }
             }
         }
     }
@@ -788,11 +811,17 @@ private fun DueTimeDialog(current: ZonedDateTime, onDismiss: () -> Unit, onPick:
     )
 }
 
-// ponytail: Material's month grid is Gregorian even in Persian; the headline gives the picked day in Jalali. Draw a Jalali grid if that isn't enough.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DueDateDialog(current: ZonedDateTime?, zone: ZoneId, onDismiss: () -> Unit, onPick: (Long) -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
+    // Material's month grid is Gregorian only; in Persian the months are Jalali.
+    if (locale.language == "fa") {
+        JalaliDateDialog(current?.toLocalDate() ?: LocalDate.now(zone), locale, onDismiss) { day ->
+            onPick(day.atTime(current?.toLocalTime() ?: LocalTime.MIDNIGHT).atZone(zone).toInstant().toEpochMilli())
+        }
+        return
+    }
     // The picker speaks UTC midnights.
     val state = rememberDatePickerState((current?.toLocalDate() ?: LocalDate.now(zone)).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
     val picked = state.selectedDateMillis?.let { Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
@@ -813,3 +842,80 @@ private fun DueDateDialog(current: ZonedDateTime?, zone: ZoneId, onDismiss: () -
         )
     }
 }
+
+/** A Jalali month grid, Saturday first, for picking a day in Persian. */
+@Composable
+private fun JalaliDateDialog(initial: LocalDate, locale: java.util.Locale, onDismiss: () -> Unit, onPick: (LocalDate) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val start = remember(initial) { JalaliDate.fromGregorian(initial) }
+    var year by rememberSaveable { mutableIntStateOf(start.first) }
+    var month by rememberSaveable { mutableIntStateOf(start.second) }
+    var pickedDay by rememberSaveable { mutableLongStateOf(initial.toEpochDay()) }
+    val picked = LocalDate.ofEpochDay(pickedDay)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = { TextButton(onClick = { onPick(picked) }) { Text(stringResource(R.string.save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        title = { Text(longDate(picked, locale, withYear = true), fontSize = 20.sp) },
+        text = {
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val previous = stringResource(R.string.previous_month)
+                    val next = stringResource(R.string.next_month)
+                    // Laid out right to left: the earlier month sits on the right, pointing right.
+                    // Arrows mirror in right-to-left text, so each is pinned left-to-right to point the way it is drawn.
+                    val arrow = LocalTextStyle.current.copy(fontSize = 20.sp, textDirection = TextDirection.Ltr)
+                    TextButton(
+                        onClick = { if (month == 1) { month = 12; year -= 1 } else month -= 1 },
+                        modifier = Modifier.semantics { contentDescription = previous },
+                    ) { Text("›", style = arrow) }
+                    Text(
+                        "${JalaliDate.monthName(month)} ${localDigits(year.toString(), locale)}",
+                        modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+                        textAlign = TextAlign.Center,
+                    )
+                    TextButton(
+                        onClick = { if (month == 12) { month = 1; year += 1 } else month += 1 },
+                        modifier = Modifier.semantics { contentDescription = next },
+                    ) { Text("‹", style = arrow) }
+                }
+                Row {
+                    listOf("ش", "ی", "د", "س", "چ", "پ", "ج").forEach {
+                        Text(it, Modifier.weight(1f).clearAndSetSemantics {}, color = scheme.onSurfaceVariant, fontSize = 12.sp, textAlign = TextAlign.Center)
+                    }
+                }
+                val first = JalaliDate.toGregorian(year, month, 1)
+                // Saturday is the first column.
+                val blanks = (first.dayOfWeek.value + 1) % 7
+                val cells = List(blanks) { null } + (1..JalaliDate.lengthOfMonth(year, month)).toList()
+                cells.chunked(7).forEach { week ->
+                    Row {
+                        for (i in 0 until 7) {
+                            val day = week.getOrNull(i)
+                            Box(Modifier.weight(1f).height(44.dp), contentAlignment = Alignment.Center) {
+                                if (day != null) {
+                                    val date = first.plusDays(day - 1L)
+                                    val selected = date == picked
+                                    Box(
+                                        Modifier
+                                            .size(40.dp)
+                                            .clip(CircleShape)
+                                            .background(if (selected) scheme.primary else Color.Transparent)
+                                            .selectable(selected, role = Role.RadioButton) { pickedDay = date.toEpochDay() }
+                                            .semantics { contentDescription = longDate(date, locale, withYear = false) },
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(localDigits(day.toString(), locale), color = if (selected) scheme.onPrimary else scheme.onSurface)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+    )
+}
+
+private fun localDigits(text: String, locale: java.util.Locale): String =
+    if (locale.language == "fa") text.map { if (it in '0'..'9') '۰' + (it - '0') else it }.joinToString("") else text

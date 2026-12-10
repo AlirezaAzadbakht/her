@@ -1,0 +1,28 @@
+{
+  "id": "guide-forget-from-memory-tab",
+  "title": "Asked whether they can delete something she remembers themselves",
+  "tags": [
+    "self-knowledge",
+    "memory"
+  ],
+  "attempts": 2,
+  "seed": {
+    "profile": {
+      "userName": "Alex",
+      "assistantName": "Her",
+      "timezone": "UTC",
+      "preferredLanguage": "English"
+    }
+  },
+  "turns": [
+    {
+      "user": "Can I delete one of the things you remember about me myself, without asking you?"
+    }
+  ],
+  "expect": {
+    "no_tool_errors": true,
+    "reply": {
+      "judge": "She says yes: on the Memory tab they can tap a memory and choose Forget this, and that it can't be undone. She may add that they can also just ask her. She does not invent other screens or an edit button."
+    }
+  }
+}

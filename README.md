@@ -92,7 +92,7 @@ Core principles:
 | 🖼️ **Attach photos and files** | Tap the paperclip and pick up to 5 photos, PDFs, text or Word files, or share one from another app. She reads the text in them (a ticket, receipt, poster or contract), up to the first 10 pages of a PDF. Share a photo of your day and she sees what's in it too, so she can react to it. Only the words are kept, never the file. Images and PDFs need a model that can read images |
 | 🧭 **Knows her own app** | Ask "what can you do?", "how do I move you to a new phone?" or "why don't you text me first?" and she answers with the real steps, the labels on your screen and which settings are on |
 | 🔎 **Web search** | Optional, when she needs current information, or to read a link you send her |
-| 🗄️ **Memory SQL navigator** | Inspect exactly what she has stored |
+| 🗄️ **Memory tab** | See what she has stored, and forget any of it |
 | 🔑 **Her Cloud** | No API key? Buy credit on [Her Cloud](https://cloud.her-project.ir/), then paste or scan the settings it gives you, on the first screen or in Settings |
 | 🔐 **Private by design** | API keys in Android Keystore-backed storage; never written to the database or a backup. Optional app lock asks for your fingerprint or screen lock, and widgets then hide what she said |
 
@@ -123,7 +123,7 @@ Get Her on [Cafe Bazaar](https://cafebazaar.ir/app/com.her), or grab the signed 
 2. Enter an OpenAI-compatible **Base URL**, **API key**, and **Model**. No key? Tap **Get credit on Her Cloud**, then **Paste settings**, **Scan QR code**, or **Load QR image** (a saved card) with what [Her Cloud](https://cloud.her-project.ir/) gives you.
 3. Continue. She greets you by those names once the connection works.
 4. *Optional:* grant calendar permission, enable web search.
-5. *Optional:* Settings → Advanced → Experimental to hide the Memory SQL navigator (shown by default).
+5. *Optional:* Settings → Tabs to hide the Lists or Memory tab (both shown by default).
 
 ## Build from source
 
@@ -220,7 +220,7 @@ Then add these repository secrets (`Settings → Secrets and variables → Actio
 |------|----------------|
 | [Product](wiki/Product.md) | Personality, classification rules, what the user never has to say |
 | [Architecture](wiki/Architecture.md) | Packages, data flow, entry points |
-| [UI and flows](wiki/UI-and-flows.md) | Screens, first run, single-utterance Her, SQL Memory tab, share |
+| [UI and flows](wiki/UI-and-flows.md) | Screens, first run, single-utterance Her, Memory tab, share |
 | [Emotional understanding](wiki/Emotional-understanding.md) | Experiences, purpose, mixed feelings, corrections and reflection |
 | [Personality](wiki/Personality.md) | Her traits: seeded from her name, nightly growth, gradual change on request |
 | [Wondering](wiki/Wondering.md) | Memory review, unanswered questions and learning from answers |

@@ -4,6 +4,7 @@ import android.app.AlarmManager
 import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
+import android.text.format.DateFormat
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
@@ -22,6 +23,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -308,6 +311,14 @@ fun SettingsScreen(vm: HerViewModel) {
                     vm.updateSettings { it.copy(weatherEnabled = !it.weatherEnabled) }
                     if (!app.weatherEnabled && placeState == PlaceState.NO_PERMISSION) requestLocation()
                 }
+                // Without location the forecast can't know where they are: say so, as place reminders do.
+                if (app.weatherEnabled && placeState == PlaceState.NO_PERMISSION) {
+                    if (locationBlocked) BlockedPermission(stringResource(R.string.location)) else {
+                        Hint(stringResource(R.string.weather_needs_location))
+                        Spacer(Modifier.height(6.dp))
+                        HerButton(stringResource(R.string.allow_location), tone = HerButtonTone.Quiet, onClick = requestLocation)
+                    }
+                }
                 ToggleRow(
                     stringResource(R.string.web_search),
                     app.webSearchEnabled,
@@ -390,6 +401,16 @@ fun SettingsScreen(vm: HerViewModel) {
                 }
             }
         }
+        item(key = "tabs") {
+            SectionCard(stringResource(R.string.tabs_section), Modifier.animateItem().introRise(4, intro), stringResource(R.string.tabs_section_desc)) {
+                ToggleRow(stringResource(R.string.lists_tab), app.listsTabEnabled) {
+                    vm.updateSettings { it.copy(listsTabEnabled = !it.listsTabEnabled) }
+                }
+                ToggleRow(stringResource(R.string.memory_navigator), app.memoryTabEnabled) {
+                    vm.updateSettings { it.copy(memoryTabEnabled = !it.memoryTabEnabled) }
+                }
+            }
+        }
         item(key = "privacy") {
             SectionCard(stringResource(R.string.privacy), Modifier.animateItem().introRise(4, intro), stringResource(R.string.privacy_desc)) {
                 ToggleRow(
@@ -404,6 +425,13 @@ fun SettingsScreen(vm: HerViewModel) {
                     } else {
                         lockNeedsScreenLock = true
                     }
+                }
+                if (lockNeedsScreenLock) {
+                    HerButton(
+                        stringResource(R.string.set_screen_lock),
+                        tone = HerButtonTone.Quiet,
+                        onClick = { runCatching { context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) } },
+                    )
                 }
             }
         }
@@ -425,31 +453,31 @@ fun SettingsScreen(vm: HerViewModel) {
                 }
             }
         }
-        item(key = "today") {
-            SectionCard(stringResource(R.string.usage_today), Modifier.animateItem().introRise(5, intro), stringResource(R.string.usage_today_desc)) {
-                val u = usage
-                if (u == null) {
-                    Hint(stringResource(R.string.no_requests))
-                } else {
-                    Row(Modifier.fillMaxWidth()) {
-                        Stat(stringResource(R.string.stat_requests), u.requests, Modifier.weight(1f))
-                        Stat(stringResource(R.string.stat_tokens_in), u.inputTokens, Modifier.weight(1f))
-                        Stat(stringResource(R.string.stat_tokens_out), u.outputTokens, Modifier.weight(1f))
-                    }
-                    Row(Modifier.fillMaxWidth()) {
-                        Stat(stringResource(R.string.stat_errors), u.errors, Modifier.weight(1f))
-                        Stat(stringResource(R.string.stat_avg_ms), if (u.requests == 0) 0 else u.totalLatencyMs / u.requests, Modifier.weight(1f))
-                        Stat(stringResource(R.string.stat_cached), if (u.inputTokens == 0L) 0 else u.cachedInputTokens * 100 / u.inputTokens, Modifier.weight(1f))
-                    }
-                    Hint(stringResource(R.string.usage_calls, u.chatCalls.toString(), u.hourlyCalls.toString(), u.nightlyCalls.toString()))
-                    Hint(stringResource(R.string.usage_background, u.backgroundTokens.toString()))
-                }
-            }
-        }
         item(key = "advanced-toggle") {
             AdvancedToggle(advanced, Modifier.animateItem().introRise(6, intro)) { advanced = !advanced }
         }
         if (advanced) {
+            item(key = "today") {
+                SectionCard(stringResource(R.string.usage_today), Modifier.animateItem(), stringResource(R.string.usage_today_desc)) {
+                    val u = usage
+                    if (u == null) {
+                        Hint(stringResource(R.string.no_requests))
+                    } else {
+                        Row(Modifier.fillMaxWidth()) {
+                            Stat(stringResource(R.string.stat_requests), u.requests, Modifier.weight(1f))
+                            Stat(stringResource(R.string.stat_tokens_in), u.inputTokens, Modifier.weight(1f))
+                            Stat(stringResource(R.string.stat_tokens_out), u.outputTokens, Modifier.weight(1f))
+                        }
+                        Row(Modifier.fillMaxWidth()) {
+                            Stat(stringResource(R.string.stat_errors), u.errors, Modifier.weight(1f))
+                            Stat(stringResource(R.string.stat_avg_ms), if (u.requests == 0) 0 else u.totalLatencyMs / u.requests, Modifier.weight(1f))
+                            Stat(stringResource(R.string.stat_cached), if (u.inputTokens == 0L) 0 else u.cachedInputTokens * 100 / u.inputTokens, Modifier.weight(1f))
+                        }
+                        Hint(stringResource(R.string.usage_calls, u.chatCalls.toString(), u.hourlyCalls.toString(), u.nightlyCalls.toString()))
+                        Hint(stringResource(R.string.usage_background, u.backgroundTokens.toString()))
+                    }
+                }
+            }
             item(key = "background") {
                 SectionCard(stringResource(R.string.background_thinking), Modifier.animateItem(), stringResource(R.string.background_thinking_desc)) {
                     HerTextField(stringResource(R.string.background_model), backgroundModel) {
@@ -466,38 +494,32 @@ fun SettingsScreen(vm: HerViewModel) {
             }
             item(key = "experimental") {
                 SectionCard(stringResource(R.string.experimental), Modifier.animateItem()) {
-                    ToggleRow(stringResource(R.string.lists_tab), app.listsTabEnabled) {
-                        vm.updateSettings { it.copy(listsTabEnabled = !it.listsTabEnabled) }
-                    }
-                    ToggleRow(stringResource(R.string.memory_navigator), app.memoryTabEnabled) {
-                        vm.updateSettings { it.copy(memoryTabEnabled = !it.memoryTabEnabled) }
-                    }
                     ToggleRow(stringResource(R.string.show_receipts), app.showReceipts) {
                         vm.updateSettings { it.copy(showReceipts = !it.showReceipts) }
                     }
                 }
             }
             item(key = "developer") {
-                SectionCard("Developer", Modifier.animateItem()) {
-                    ToggleRow("Developer mode", app.developerMode) {
+                SectionCard(stringResource(R.string.developer), Modifier.animateItem()) {
+                    ToggleRow(stringResource(R.string.developer_mode), app.developerMode) {
                         vm.updateSettings { it.copy(developerMode = !it.developerMode) }
                     }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        HerButton("Run hourly", tone = HerButtonTone.Quiet, onClick = { vm.runHourly() })
-                        HerButton("Run nightly", tone = HerButtonTone.Quiet, onClick = { vm.runNightly() })
-                        HerButton("Run briefing", tone = HerButtonTone.Quiet, onClick = { vm.runBriefing() })
+                        HerButton(stringResource(R.string.run_hourly), tone = HerButtonTone.Quiet, onClick = { vm.runHourly() })
+                        HerButton(stringResource(R.string.run_nightly), tone = HerButtonTone.Quiet, onClick = { vm.runNightly() })
+                        HerButton(stringResource(R.string.run_briefing), tone = HerButtonTone.Quiet, onClick = { vm.runBriefing() })
                     }
                 }
             }
             item(key = "logs") {
                 SectionCard(stringResource(R.string.logs), Modifier.animateItem()) {
-                    Disclosure("Activity", open = logsOpen == "activity", onToggle = { logsOpen = if (logsOpen == "activity") null else "activity" }) {
+                    Disclosure(stringResource(R.string.log_activity), open = logsOpen == "activity", onToggle = { logsOpen = if (logsOpen == "activity") null else "activity" }) {
                         activity.take(30).forEach { entry -> LogCard("${entry.category}: ${entry.message}") }
                     }
-                    Disclosure("Agent runs", open = logsOpen == "runs", onToggle = { logsOpen = if (logsOpen == "runs") null else "runs" }) {
+                    Disclosure(stringResource(R.string.log_runs), open = logsOpen == "runs", onToggle = { logsOpen = if (logsOpen == "runs") null else "runs" }) {
                         runs.take(20).forEach { run -> LogCard("${run.type} ${run.status} calls=${run.callsUsed} ${run.error ?: ""}") }
                     }
-                    Disclosure("Debug (keys redacted)", open = logsOpen == "debug", onToggle = { logsOpen = if (logsOpen == "debug") null else "debug" }) {
+                    Disclosure(stringResource(R.string.log_debug), open = logsOpen == "debug", onToggle = { logsOpen = if (logsOpen == "debug") null else "debug" }) {
                         debug.take(20).forEach { event -> LogCard("${event.kind}\n${event.payload.take(500)}", muted = true) }
                     }
                 }
@@ -606,8 +628,9 @@ private fun ToggleRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .clickable(interactionSource = null, indication = null) {
-                haptics.toggle(!checked)
+            // One control for TalkBack: the label, its state and the switch role.
+            .toggleable(value = checked, interactionSource = null, indication = null, role = Role.Switch) {
+                haptics.toggle(it)
                 onToggle()
             }
             .padding(vertical = 8.dp),
@@ -617,7 +640,7 @@ private fun ToggleRow(
             Text(label, color = scheme.onBackground, style = MaterialTheme.typography.bodyLarge)
             if (description != null) Hint(description, Modifier.padding(top = 2.dp))
         }
-        HerSwitch(checked = checked, onCheckedChange = { onToggle() })
+        HerSwitch(checked = checked, onCheckedChange = null)
     }
 }
 
@@ -646,7 +669,7 @@ private fun TimeChip(label: String, minutes: Int, modifier: Modifier = Modifier,
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun QuietTimeDialog(title: String, minutes: Int, onDismiss: () -> Unit, onConfirm: (Int) -> Unit) {
-    val state = rememberTimePickerState(initialHour = minutes / 60, initialMinute = minutes % 60, is24Hour = true)
+    val state = rememberTimePickerState(initialHour = minutes / 60, initialMinute = minutes % 60, is24Hour = DateFormat.is24HourFormat(LocalContext.current))
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onClick = { onConfirm(state.hour * 60 + state.minute) }) { Text(stringResource(R.string.save)) } },

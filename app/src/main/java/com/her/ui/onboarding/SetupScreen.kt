@@ -7,6 +7,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -107,6 +108,13 @@ fun NameOnboarding(
     var step by rememberSaveable { mutableStateOf(if (userName.isNullOrBlank()) 0 else 1) }
     var yours by rememberSaveable { mutableStateOf(userName.orEmpty()) }
     var hers by rememberSaveable { mutableStateOf("") }
+    // Back from her name goes to theirs, to fix a typo or reach Restore, instead of leaving the app.
+    BackHandler(enabled = step == 1) { step = 0 }
+    fun saveYours() {
+        if (yours.isBlank()) return
+        onSaveUserName(yours)
+        step = 1
+    }
     val scheme = MaterialTheme.colorScheme
     val haptics = rememberHerHaptics()
     var pulse by remember { mutableStateOf(false) }
@@ -135,14 +143,11 @@ fun NameOnboarding(
         ) { current ->
             if (current == 0) {
                 OnboardingStep(greeting = stringResource(R.string.onboarding_hi), question = stringResource(R.string.onboarding_ask_your_name)) {
-                    HerTextField(stringResource(R.string.your_name), yours, keyboard = KeyboardType.Text) { yours = it }
+                    HerTextField(stringResource(R.string.your_name), yours, keyboard = KeyboardType.Text, onDone = { saveYours() }) { yours = it.take(MAX_NAME) }
                     Spacer(Modifier.height(8.dp))
                     HerButton(
                         stringResource(R.string.action_continue),
-                        onClick = {
-                            onSaveUserName(yours)
-                            step = 1
-                        },
+                        onClick = { saveYours() },
                         enabled = yours.isNotBlank(),
                     )
                     Spacer(Modifier.height(8.dp))
@@ -172,7 +177,17 @@ fun NameOnboarding(
                     greeting = if (greeting.isBlank()) stringResource(R.string.onboarding_thanks) else stringResource(R.string.onboarding_thanks_name, greeting),
                     question = stringResource(R.string.onboarding_ask_her_name),
                 ) {
-                    HerTextField(stringResource(R.string.my_name), hers, keyboard = KeyboardType.Text) { hers = it }
+                    HerTextField(
+                        stringResource(R.string.my_name),
+                        hers,
+                        keyboard = KeyboardType.Text,
+                        onDone = {
+                            if (hers.isNotBlank()) {
+                                haptics.confirm()
+                                onSaveAssistantName(hers)
+                            }
+                        },
+                    ) { hers = it.take(MAX_NAME) }
                     Spacer(Modifier.height(8.dp))
                     HerButton(
                         stringResource(R.string.action_continue),
@@ -196,6 +211,7 @@ fun SetupScreen(
     details: String? = null,
     checking: Boolean = false,
     onSave: (LlmSettings) -> Unit,
+    onSkip: () -> Unit = {},
 ) {
     var base by rememberSaveable { mutableStateOf(initial.baseUrl) }
     var key by remember { mutableStateOf(initial.apiKey) } // Not saveable: a key must not go into the plain-text saved-state bundle.
@@ -278,6 +294,11 @@ fun SetupScreen(
                     color = if (failed) scheme.error else scheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 14.dp),
                 )
+            }
+            // No key or credit yet: they can look around and connect later from Settings → Her mind.
+            if (!connected) {
+                Spacer(Modifier.height(12.dp))
+                HerButton(stringResource(R.string.skip_for_now), tone = HerButtonTone.Quiet, onClick = onSkip, enabled = !checking)
             }
         }
     }
@@ -505,3 +526,6 @@ private fun OnboardingStep(
         )
     }
 }
+
+/** Names are said aloud in every reply; a sentence pasted by mistake shouldn't become one. */
+private const val MAX_NAME = 40

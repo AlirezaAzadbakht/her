@@ -5,8 +5,8 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 ## [Unreleased]
 
 ### Added
-- In the **Lists** tab: share a list with someone (⋮ → Share list), clear what's done from tasks and lists, and paste several lines at once to add them as separate items. Due dates can have a time now, not only a day.
-- Deleting something in the **Lists** tab, ticking everything, or deleting a whole list shows **Undo** for a few seconds.
+- In the **Lists** tab: share a list with someone (⋮ → Share list), clear what's done from tasks and lists, and paste several lines at once to add them as separate items.
+- Ticking everything, clearing what's done, or deleting a whole list in the **Lists** tab can be undone too, from the bar that appears for a few seconds.
 - Ask Her to rename a list ("call the room list bedroom").
 - Reorder anything in the **Lists** tab, tasks too, by dragging the ⠿ handle. Swipe a row toward the end to tick it, or toward the start to delete it. With TalkBack, each row has Move up and Move down actions.
 - Groceries sort themselves by aisle (dairy, produce…) once items have one. Set it when editing an item, or Her fills it in.
@@ -15,7 +15,48 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - **Upcoming**, the first chip in the **Lists** tab, shows everything with a due date from every list: overdue, today, tomorrow and later.
 
 ### Changed
-- In the **Lists** tab, what's done folds away under its heading. On Groceries it starts folded, so what you bought doesn't bury what you still need.
+- In the **Lists** tab, what's done also folds away under its heading. On Groceries it starts folded, so what you bought doesn't bury what you still need.
+
+### Added
+- On the Memory tab, any memory can be forgotten: open it and tap Forget this.
+- At first run you can skip connecting a model and look around first. Her greeting is there, and anything you write waits until you connect one in Settings → Her mind.
+- In Persian, the due date picker on the Lists tab now shows Jalali months, with Saturday first.
+
+### Changed
+- The switches for the Lists and Memory tabs move to their own Tabs card in Settings, out of Advanced → Experimental.
+- The raw database browser on the Memory tab shows only in developer mode.
+
+### Added
+- On the Lists tab you can set a time as well as a date, and done items fold down to the newest ten, with a button to show them all.
+- In Settings, a phone with no screen lock gets a button to set one up, so App lock can be turned on.
+
+### Changed
+- What you sent stays on screen under her while she thinks.
+- Stopping her now gives your message back to the box, with its attachments, so you can change it. Before, it went out quietly with your next message.
+- Each attachment has its own chip, so you can remove one without the others. Attaching more than five says so where you can see it.
+- A new install no longer asks for calendar, contacts and notifications all at once. It asks for notifications after her first reply. Calendar and contacts are asked when you turn them on in Settings.
+- Usage today moves under Settings → Advanced.
+- The quiet hours clock follows your phone's 12- or 24-hour setting.
+- On the Memory tab, a memory opens under its section's name in normal type, and the tab updates after each reply.
+
+### Fixed
+- With TalkBack on, her resting orb no longer says "Thinking…" when she isn't.
+- Swiping away the edit sheet on the Lists tab now keeps your changes.
+- Naming a new list the same as an existing one now says so, instead of quietly adding to the old list.
+- With weather on but no location access, Settings now says so and offers to allow it.
+- On the name steps, Back on the second question goes back to the first, and the keyboard's Done key continues.
+- Due times on the Lists tab show Persian digits in Persian.
+
+### Added
+- Deleting something on the Lists tab now offers Undo for a few seconds.
+- API key fields have a show button, so you can check a pasted key for typos.
+
+### Fixed
+- With TalkBack on, Her now reads her reply aloud once she finishes, and the tabs at the bottom say which one is selected.
+- With TalkBack on, each switch in Settings is read as one control with its name and whether it's on, and text fields say what they're for.
+- With something typed while she's still replying, the button now sends it, as the keyboard does, instead of showing Stop.
+- A notice about a file that wouldn't read or an undo that failed now has an OK button instead of a Try again that did nothing.
+- The Developer and Logs sections in Settings are now in Persian too.
 
 ## [0.3.5] - 2026-12-10
 

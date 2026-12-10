@@ -5,7 +5,6 @@ import android.app.Application
 import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
-import android.widget.Toast
 import androidx.core.content.FileProvider
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -14,6 +13,7 @@ import com.her.R
 import com.her.agent.runner.AgentOrchestrator
 import com.her.agent.runner.Receipt
 import com.her.agent.runner.Receipts
+import com.her.agent.runner.TurnFailure
 import com.her.agent.runner.TurnResult
 import com.her.agent.runner.TurnState
 import com.her.core.redactSecrets
@@ -170,8 +170,8 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
                     }
                     connectionMessage.value = app.getString(R.string.connected)
                     connectionOk.value = true
-                    // A message stuck on the old settings can go now.
-                    if (notice.value != null) retry()
+                    // A message stuck on the old settings, or written before any model was connected, can go now.
+                    if (notice.value != null || pendingCount.value > 0) retry()
                 },
                 onFailure = {
                     connectionMessage.value = AgentOrchestrator.failureOf(it).let { f -> if (persianUi()) f.persian else f.english }
@@ -185,7 +185,7 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
     fun send(text: String) {
         // Taken now, so a second tap can't send the same files again.
         val shared = pendingShare.value.sharedText()
-        val trimmed = text.trim().ifEmpty { if (shared == null) return else "📎" }
+        val trimmed = text.trim().ifEmpty { if (shared == null) return else ATTACHMENT_ONLY }
         pendingShare.value = emptyList()
         runPending {
             graph.orchestrator.enqueueUserMessage(trimmed, shared?.let { JSONObject().put("shared", it).toString() })
@@ -203,6 +203,29 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         runPending {}
+    }
+
+    /** Forgets one memory picked on the Memory tab, the same way as when they ask her to; [onDone] runs after. */
+    fun forgetMemory(id: String, onDone: () -> Unit) {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                graph.repo.forgetKnowledge(id)
+                graph.repo.logActivity("memory", "Forgotten from the Memory tab: $id")
+            }
+            onDone()
+        }
+    }
+
+    /** Into the app with no model yet: her greeting is there, and messages wait until one is connected. */
+    fun skipSetup() {
+        viewModelScope.launch(Dispatchers.IO) {
+            graph.settings.update { it.copy(setupSkipped = true) }
+            runCatching { graph.orchestrator.seedOnboardingIfNeeded() }
+        }
+    }
+
+    fun dismissNotice() {
+        notice.value = null
     }
 
     /** A tick that did not save, so Try again can save it. */
@@ -248,6 +271,14 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun runPending(before: suspend () -> Unit) {
         notice.value = null
+        if (!graph.settings.state.value.apiConfiguredOnce) {
+            // Nothing to answer with yet: keep the message and say where to connect a model.
+            viewModelScope.launch(Dispatchers.IO) {
+                before()
+                notice.value = TurnResult(null, failed = true, error = null, callsUsed = 0, runId = "", notice = app.getString(R.string.no_model_yet), failure = TurnFailure.BadSettings)
+            }
+            return
+        }
         turnJob?.cancel()
         turnJob = viewModelScope.launch {
             withContext(Dispatchers.IO) {
@@ -261,8 +292,30 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Words Stop took back, for the composer to put back; null once it has. */
+    val withdrawn = MutableStateFlow<String?>(null)
+
+    /**
+     * Stops her. Messages she hadn't answered yet are taken back, words to the composer and files to the chip,
+     * so they can be changed, and don't go out silently with the next message.
+     */
     fun cancelTurn() {
-        turnJob?.cancel()
+        val job = turnJob ?: return
+        job.cancel()
+        viewModelScope.launch(Dispatchers.IO) {
+            job.join()
+            val pending = graph.repo.pendingUserMessages()
+            if (pending.isEmpty()) return@launch
+            // She already answered them, and only marking them sent was cut short: leave them.
+            if ((latestAssistant.value?.createdAt ?: 0L) >= pending.first().createdAt) return@launch
+            val now = nowMillis()
+            pending.forEach { graph.repo.saveMessage(it.copy(deletedAt = now, updatedAt = now)) }
+            val files = pending.mapNotNull { message ->
+                message.metadataJson?.let { runCatching { JSONObject(it).optString("shared") }.getOrNull() }?.takeIf { it.isNotEmpty() }
+            }
+            if (files.isNotEmpty()) pendingShare.value = (pendingShare.value + files.map { SharedItem(null, it) }).take(MAX_SHARED)
+            withdrawn.value = pending.map { it.content }.filter { it != ATTACHMENT_ONLY }.joinToString("\n\n")
+        }
     }
 
     fun undoReceipts(messageId: String, receipts: List<Receipt>) {
@@ -308,7 +361,13 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
         if (pendingShare.value.size < MAX_SHARED) pendingShare.value += SharedItem(null, shared) else sayFull()
     }
 
-    private fun sayFull() = Toast.makeText(app, app.getString(R.string.attach_limit, MAX_SHARED), Toast.LENGTH_LONG).show()
+    private fun sayFull() {
+        notice.value = TurnResult(null, failed = true, error = null, callsUsed = 0, runId = "", notice = app.getString(R.string.attach_limit, MAX_SHARED))
+    }
+
+    fun removeShared(index: Int) {
+        pendingShare.value = pendingShare.value.filterIndexed { i, _ -> i != index }
+    }
 
     /**
      * Turns files into text for the next message, one after another and up to [MAX_SHARED] in all; only the text is kept.
@@ -321,8 +380,8 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
         readJobs += viewModelScope.launch {
             readTurn.withLock {
                 val fits = uris.take(MAX_SHARED - pendingShare.value.size)
-                if (fits.size < uris.size) sayFull()
                 val problems = linkedSetOf<String>()
+                if (fits.size < uris.size) problems += app.getString(R.string.attach_limit, MAX_SHARED)
                 try {
                     for ((i, uri) in fits.withIndex()) {
                         val which = if (fits.size > 1) app.getString(R.string.reading_count, i + 1, fits.size) + " " else ""
@@ -487,3 +546,6 @@ val BACKUP_TYPES = arrayOf("application/zip", "application/x-zip-compressed", "a
 
 /** What she can read when it is attached. */
 val ATTACH_TYPES = arrayOf("image/*", "application/pdf", "text/*", "application/json", DOCX_TYPE)
+
+/** The text of a message that is only files: the model reads the files, so it needs no words. */
+private const val ATTACHMENT_ONLY = "📎"

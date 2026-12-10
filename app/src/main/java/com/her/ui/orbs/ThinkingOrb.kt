@@ -147,7 +147,8 @@ fun ThinkingOrb(
     val preset = remember(state, size) { resolvePreset(state, size) }
     val label = stringResource(state.label)
     val design = size.value.toDouble()
-    Canvas(modifier.size(displaySize).semantics { contentDescription = label }) {
+    // A paused orb is resting, not working: saying "Thinking…" then would mislead a screen reader.
+    Canvas(modifier.size(displaySize).then(if (paused) Modifier else Modifier.semantics { contentDescription = label })) {
         val seconds = if (live) clock.seconds else 0.0
         val t = (if (live) seconds else OrbSpec.REDUCED_MOTION_T) * preset.speed * speed
         val frame = orbFrame(preset, design, t)

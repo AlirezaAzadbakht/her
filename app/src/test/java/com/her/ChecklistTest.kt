@@ -224,6 +224,26 @@ class ChecklistTest {
     }
 
     @Test
+    fun undoOnTheListsTabBringsBackADeletedItemOrTask() = runBlocking {
+        room()
+        val desk = id("room", "Clear the desk")
+        repo.setListItemDone(desk, true)
+        val ticked = repo.getGrocery(desk)!!
+        repo.editListItem(desk) { it.copy(status = GroceryStatus.DROPPED) }
+        assertEquals(2, items("room").size)
+        repo.restoreListItems(listOf(ticked))
+        assertEquals(GroceryStatus.PURCHASED, items("room").single { it.name == "Clear the desk" }.status)
+
+        repo.addTask("Buy stamps")
+        val stamps = repo.observeTasks().first().single { it.title == "Buy stamps" }
+        val task = stamps.id
+        repo.editTask(task) { it.copy(status = com.her.domain.TaskStatus.DROPPED) }
+        assertTrue(repo.observeTasks().first().none { it.id == task })
+        repo.restoreTasks(listOf(stamps))
+        assertEquals(com.her.domain.TaskStatus.OPEN, repo.observeTasks().first().single { it.id == task }.status)
+    }
+
+    @Test
     fun addingATickedStepAgainReopensItInsteadOfCopyingIt() = runBlocking {
         room()
         repo.setListItemDone(id("room", "Clear the desk"), true)
