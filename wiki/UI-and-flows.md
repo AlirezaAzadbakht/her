@@ -56,7 +56,7 @@ An orb only shows while real work is in flight. Fast reads get a 150ms grace per
 
 ## First run
 
-1. `HerApp` asks **What should I call you?**, then **And what should I be called?** Names go on `UserProfile`. Each greeting inks in word by word beside the `shaping` orb, and the field eases up once the question has been said.
+1. `HerApp` asks **What should I call you?**, then **And what should I be called?** Names go on `UserProfile`. Back on the second question returns to the first; Done on the keyboard continues; names are cut at 40 characters. Each greeting inks in word by word beside the `shaping` orb, and the field eases up once the question has been said.
 2. On the first name screen they can instead tap **Restore from a backup** and pick a backup zip (see [Data and backup](Data-and-backup.md#backup)). If the file is checked and staged, the app restarts on the restored data; both names come back, so HerApp skips the rest of this step and opens the API form. A file that isn't a backup, is damaged, or comes from a newer version shows a message on that screen and changes nothing.
 3. Then `SetupScreen` until `apiConfiguredOnce` is true.
 4. Connect a model. `HerCloudConnect` (also in Settings → Her mind) comes first: a large **Scan QR code** card, then **Load QR image** and **Paste settings**, then a **Get credit on Her Cloud** link. Under it, the `Disclosure` row **Use my own API endpoint** folds away the OpenAI-compatible **Base URL**, **API key**, **Model** and **Continue**; it opens when tapped, or by itself when a check fails.
@@ -67,10 +67,8 @@ An orb only shows while real work is in flight. Fast reads get a 150ms grace per
    - Agent queue item: learn timezone and what matters — slowly, not as an interview.
    - If chat messages already came back from a backup, this seed is skipped.
 7. Her and Settings become available. Memory appears when the experimental flag is on.
-8. The first time that main UI appears, Android asks for calendar read/write, contacts (`READ_CONTACTS`), and notifications on API 33+, in one `RequestFirstRunPermissions` sequence.
-   - The ask is stored as `runtimePermissionsAsked` and `contactsPermissionAsked` so it does not repeat. An install from before contacts joined the ask has only the first flag set, so it gets just the contacts prompt once.
-   - If they grant calendar, `calendarEnabled` turns on; if they grant contacts, `contactsEnabled` turns on.
-   - Denial leaves the internal calendar only and contacts off; Settings → Calendar access / Contacts access can ask again.
+8. Nothing is asked up front. Once her first reply to them has landed, `RequestNotificationsAfterFirstReply` asks for notifications (API 33+) once, stored as `runtimePermissionsAsked`.
+   - Calendar and contacts are asked when they are switched on under Settings → What she can use. Until then she keeps the internal calendar, and when a request needs contacts she says the switch is off and where it is.
 
 Credentials stay in `SecureSettingsStore` (`her_secure_settings`, EncryptedSharedPreferences). They never go into Room or a backup file.
 

@@ -92,7 +92,8 @@ import com.her.ui.her.HerScreen
 import com.her.ui.lists.ListsScreen
 import com.her.ui.memory.SqlNavigatorScreen
 import com.her.ui.onboarding.NameOnboarding
-import com.her.ui.onboarding.RequestFirstRunPermissions
+import com.her.ui.onboarding.RequestNotificationsAfterFirstReply
+import com.her.agent.runner.TurnState
 import com.her.ui.onboarding.SetupScreen
 import com.her.ui.orbs.HerPresence
 import com.her.ui.orbs.OrbState
@@ -224,18 +225,15 @@ private fun LoadingStage() {
 @Composable
 private fun MainStage(vm: HerViewModel, dest: Dest, onDest: (Dest) -> Unit) {
     val settings by vm.settings.collectAsState()
-    RequestFirstRunPermissions(
+    // Notifications are asked for once she has answered something, when it is clear what they are for.
+    val turn by vm.turnState.collectAsState()
+    var hadTurn by remember { mutableStateOf(false) }
+    LaunchedEffect(turn) { if (turn !is TurnState.Idle) hadTurn = true }
+    RequestNotificationsAfterFirstReply(
         asked = settings.runtimePermissionsAsked,
-        contactsAsked = settings.contactsPermissionAsked,
-    ) { calendarGranted, contactsGranted ->
-        vm.updateSettings { current ->
-            current.copy(
-                runtimePermissionsAsked = true,
-                contactsPermissionAsked = true,
-                calendarEnabled = current.calendarEnabled || calendarGranted,
-                contactsEnabled = current.contactsEnabled || contactsGranted,
-            )
-        }
+        ready = hadTurn && turn is TurnState.Idle,
+    ) {
+        vm.updateSettings { it.copy(runtimePermissionsAsked = true, contactsPermissionAsked = true) }
     }
     val tabs = buildList {
         add(Dest.Her)
