@@ -6,8 +6,8 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "17f641dd62084e1a",
-          "summary": "tools=119 [user(https:\/\/bakery.example.o)]",
+          "fingerprint": "55c8d970198f3476",
+          "summary": "tools=120 [user(https:\/\/bakery.example.o)]",
           "response": {
             "role": "assistant",
             "content": null,
@@ -26,8 +26,8 @@
           }
         },
         {
-          "fingerprint": "2c525282f7cf5b05",
-          "summary": "tools=119 [user(https:\/\/bakery.example.o) assistant->fetch_url tool:fetch_url]",
+          "fingerprint": "dc6d94a6984aed88",
+          "summary": "tools=120 [user(https:\/\/bakery.example.o) assistant->fetch_url tool:fetch_url]",
           "response": {
             "role": "assistant",
             "content": "It's a sourdough guide: feed the starter twice a day and bake on day seven.",
@@ -39,7 +39,7 @@
           }
         },
         {
-          "fingerprint": "d810ebc08c8c5d99",
+          "fingerprint": "88521265609eb023",
           "summary": "tools=1 [user({\"earlier\":[],\"latest\":\")]",
           "response": {
             "role": "assistant",

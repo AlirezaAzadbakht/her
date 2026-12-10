@@ -6,8 +6,8 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "71f6c9f2674ce3a5",
-          "summary": "tools=117 [user(What's on the shopping l)]",
+          "fingerprint": "7583d9b54a3f6393",
+          "summary": "tools=118 [user(What's on the shopping l)]",
           "response": {
             "role": "assistant",
             "content": "Coffee, rice, and eggs.",
@@ -19,7 +19,7 @@
           }
         },
         {
-          "fingerprint": "a3115e5ac0045bd1",
+          "fingerprint": "79b0399313a92792",
           "summary": "tools=1 [user({\"earlier\":[],\"latest\":\")]",
           "response": {
             "role": "assistant",

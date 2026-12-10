@@ -6,8 +6,8 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "ee79f8a49230489e",
-          "summary": "tools=117 [user(We're out of coffee. Als)]",
+          "fingerprint": "1cb9f1e8c098b32d",
+          "summary": "tools=118 [user(We're out of coffee. Als)]",
           "response": {
             "role": "assistant",
             "content": null,
@@ -31,8 +31,8 @@
           }
         },
         {
-          "fingerprint": "d58ea486eab7dd8d",
-          "summary": "tools=117 [user(We're out of coffee. Als) assistant->add_grocery+add_grocery tool:add_grocery tool:add_grocery]",
+          "fingerprint": "08e5143362683373",
+          "summary": "tools=118 [user(We're out of coffee. Als) assistant->add_grocery+add_grocery tool:add_grocery tool:add_grocery]",
           "response": {
             "role": "assistant",
             "content": "Eggs stay on the list.",
@@ -44,7 +44,7 @@
           }
         },
         {
-          "fingerprint": "008045ddcf6e0655",
+          "fingerprint": "267fbeec1457dd65",
           "summary": "tools=1 [user({\"earlier\":[],\"latest\":\")]",
           "response": {
             "role": "assistant",
@@ -64,8 +64,8 @@
           }
         },
         {
-          "fingerprint": "e92454a7b8a57d8c",
-          "summary": "tools=117 [user(We're out of coffee. Als) assistant user([after her last reply: s)]",
+          "fingerprint": "99d3f154cff62820",
+          "summary": "tools=118 [user(We're out of coffee. Als) assistant user([after her last reply: s)]",
           "response": {
             "role": "assistant",
             "content": null,
@@ -89,8 +89,8 @@
           }
         },
         {
-          "fingerprint": "ecce0afbea6f73ae",
-          "summary": "tools=117 [user(We're out of coffee. Als) assistant user([after her last reply: s) assistant->add_grocery+clear_purchased_groceries tool:add_grocery tool:clear_purchased_groceries]",
+          "fingerprint": "90a6072ba7152ecb",
+          "summary": "tools=118 [user(We're out of coffee. Als) assistant user([after her last reply: s) assistant->add_grocery+clear_purchased_groceries tool:add_grocery tool:clear_purchased_groceries]",
           "response": {
             "role": "assistant",
             "content": "Eggs stay on the list.",
@@ -102,7 +102,7 @@
           }
         },
         {
-          "fingerprint": "3db0050c08ff9b9f",
+          "fingerprint": "aa9d0fa811f1f613",
           "summary": "tools=1 [user({\"earlier\":[{\"role\":\"use)]",
           "response": {
             "role": "assistant",
