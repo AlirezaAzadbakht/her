@@ -142,18 +142,18 @@ Settings is grouped into glass cards that rise in on first open. Each `SectionCa
 
 - **Her mind:** connection only: the model in use, then the same `HerCloudConnect` buttons as setup. LLM endpoint, key, and model sit under the folded **Endpoint details** row, which opens by itself when a check fails. **Save & test** shows the connecting orb, then a drawn check.
 - **What she can use:** calendar, contacts, web search, and embeddings. The custom search endpoint and key appear under web search only while it is on; the embedding model appears under embeddings only while that is on, and shows the model actually used (`her-embedding` on Her Cloud unless they chose another).
-- **Quiet hours & reminders:** two time chips that open a 24-hour time picker and save on confirm.
+- **Quiet hours & reminders:** two time chips that open a time picker (12- or 24-hour, as the phone is set) and save on confirm.
   - **Hourly during quiet hours** (default off).
   - **Allow background work** while the OS is still battery-optimizing the app.
   - **Allow exact alarms** on Android 12+ while exact alarms are not granted.
-- **Privacy:** **App lock** (default off, kept out of backups) turns on only when the phone has a screen lock (`KeyguardManager.isDeviceSecure`).
+- **Privacy:** **App lock** (default off, kept out of backups) turns on only when the phone has a screen lock (`KeyguardManager.isDeviceSecure`); without one, **Set a screen lock** opens the phone's security settings.
   - `MainActivity` then covers the app, keeping the open tab and an unsent draft underneath, and asks with the framework `BiometricPrompt`: fingerprint, face, or the phone's PIN or pattern. It locks again on every `onStop`, except while the prompt itself has the screen. A cancelled prompt leaves an **Unlock** button.
   - Recents shows a blank card (`setRecentsScreenshotEnabled`; before Android 13 `FLAG_SECURE`, which also blocks screenshots).
   - Widgets say "Open Her to read what she said." and drop her feeling note; **Write** still works. Notifications follow Android's own setting for sensitive content on the lock screen.
   - If the phone's screen lock is removed later, Her opens without asking rather than lock them out of their own data.
 - **Backup:** **Save backup** (system file picker, `her-backup-YYYY-MM-DD.zip`), **Share** (share sheet), **Import**, which asks "Import this backup?" before it replaces everything and restarts the app, and **Export as text**. The result or error shows under the buttons.
-- **Usage today:** API usage numbers that count up.
 - **Advanced:** expands with a turning chevron.
+  - **Usage today:** API usage numbers that count up.
   - **Background thinking:** background model and daily background token cap.
   - **Experimental:** **Memory navigator (SQL)** (default on) and **Show what she saved** (default on).
   - **Developer:** developer mode, and manual run hourly / nightly / briefing (a manual briefing runs even if today's was already written).

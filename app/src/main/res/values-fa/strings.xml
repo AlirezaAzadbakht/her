@@ -18,6 +18,8 @@
     <string name="show_all_done">نمایش همه (%1$d)</string>
     <string name="show_fewer">نمایش کمتر</string>
     <string name="set_time">تعیین ساعت</string>
+    <string name="weather_needs_location">آب‌وهوا برای دانستن جای تو به موقعیت مکانی نیاز دارد.</string>
+    <string name="set_screen_lock">تنظیم قفل صفحه</string>
     <string name="dismiss">باشه</string>
     <string name="save">ذخیره</string>
     <string name="load_qr_image">بارگذاری تصویر QR</string>

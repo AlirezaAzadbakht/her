@@ -26,6 +26,8 @@
     <string name="show_all_done">Show all (%1$d)</string>
     <string name="show_fewer">Show fewer</string>
     <string name="set_time">Set a time</string>
+    <string name="weather_needs_location">Weather needs your location to know where you are.</string>
+    <string name="set_screen_lock">Set a screen lock</string>
     <string name="dismiss">OK</string>
     <string name="save">Save</string>
     <string name="load_qr_image">Load QR image</string>
