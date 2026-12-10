@@ -15,6 +15,9 @@
     <string name="hide_secret">پنهان</string>
     <string name="item_deleted">«%1$s» حذف شد.</string>
     <string name="share_remove_one">حذف %1$s</string>
+    <string name="show_all_done">نمایش همه (%1$d)</string>
+    <string name="show_fewer">نمایش کمتر</string>
+    <string name="set_time">تعیین ساعت</string>
     <string name="dismiss">باشه</string>
     <string name="save">ذخیره</string>
     <string name="load_qr_image">بارگذاری تصویر QR</string>

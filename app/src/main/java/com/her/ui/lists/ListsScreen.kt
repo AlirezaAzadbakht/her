@@ -37,6 +37,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.material3.TimePicker
+import android.text.format.DateFormat
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -93,6 +97,7 @@ import kotlinx.coroutines.launch
 /** Her tasks sit beside the named lists; no list can have a blank name. */
 private const val TASKS = ""
 private const val UNDO_DELETE_MS = 6_000L
+private const val DONE_SHOWN = 10
 
 /** A row on the tab: an item on a named list, or a task when [list] is [TASKS]. */
 private data class Todo(
@@ -145,6 +150,8 @@ fun ListsScreen(vm: HerViewModel) {
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
     var creating by rememberSaveable { mutableStateOf(false) }
     var error by remember { mutableStateOf<Int?>(null) }
+    // Groceries keep everything ever bought: the newest few are what matters.
+    var allDone by rememberSaveable { mutableStateOf(false) }
     // The last item deleted, offered back for a few seconds.
     var deleted by remember { mutableStateOf<Todo?>(null) }
     LaunchedEffect(deleted) {
@@ -247,8 +254,16 @@ fun ListsScreen(vm: HerViewModel) {
                     modifier = Modifier.padding(start = 6.dp, top = 20.dp, bottom = 4.dp).semantics { heading() },
                 )
             }
-            items(done.sortedByDescending { it.doneAt }, key = { it.id }) { todo ->
+            val newest = done.sortedByDescending { it.doneAt }
+            items(if (allDone) newest else newest.take(DONE_SHOWN), key = { it.id }) { todo ->
                 TodoRow(todo, zone, Modifier.animateItem(), onToggle = { edit { tick(todo, it) } }) { editingId = todo.id }
+            }
+            if (newest.size > DONE_SHOWN) {
+                item(key = "all-done") {
+                    TextButton(onClick = { allDone = !allDone }, Modifier.animateItem()) {
+                        Text(if (allDone) stringResource(R.string.show_fewer) else stringResource(R.string.show_all_done, newest.size))
+                    }
+                }
             }
         }
     }
@@ -263,7 +278,7 @@ fun ListsScreen(vm: HerViewModel) {
         )
     }
     if (creating) {
-        NewListDialog(onDismiss = { creating = false }) { name, first ->
+        NewListDialog(lists, onDismiss = { creating = false }) { name, first ->
             creating = false
             edit {
                 add(name, first)
@@ -363,11 +378,11 @@ private fun dateLabel(millis: Long, zone: ZoneId, withTime: Boolean = true): Str
         date == today.plusDays(1) -> stringResource(R.string.tomorrow)
         else -> longDate(date, locale, withYear = date.year != today.year)
     }
-    return if (withTime && !BackgroundRunPolicy.isDateOnly(at)) "$day ${at.format(DateTimeFormatter.ofPattern("HH:mm"))}" else day
+    return if (withTime && !BackgroundRunPolicy.isDateOnly(at)) "$day ${localDigits(at.format(DateTimeFormatter.ofPattern("HH:mm")), locale)}" else day
 }
 
 private fun longDate(date: LocalDate, locale: Locale, withYear: Boolean): String =
-    if (locale.language == "fa") JalaliDate.persianLong(date, withYear).map { if (it in '0'..'9') '۰' + (it - '0') else it }.joinToString("")
+    if (locale.language == "fa") localDigits(JalaliDate.persianLong(date, withYear), locale)
     else date.format(DateTimeFormatter.ofPattern(if (withYear) "EEE, MMM d, yyyy" else "EEE, MMM d", locale))
 
 @Composable
@@ -444,20 +459,22 @@ private fun ListMenu(
 
 /** A list starts with its first item: there is no such thing as an empty one. */
 @Composable
-private fun NewListDialog(onDismiss: () -> Unit, onCreate: (String, String) -> Unit) {
+private fun NewListDialog(lists: List<String>, onDismiss: () -> Unit, onCreate: (String, String) -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
     var first by rememberSaveable { mutableStateOf("") }
+    // A new list with an old name would quietly add to that list.
+    val taken = name.isNotBlank() && listName(name) in lists
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.new_list_title)) },
         text = {
             Column {
-                HerTextField(stringResource(R.string.list_name), name, keyboard = KeyboardType.Text) { name = it }
+                HerTextField(stringResource(if (taken) R.string.list_name_taken else R.string.list_name), name, keyboard = KeyboardType.Text, error = taken) { name = it }
                 HerTextField(stringResource(R.string.first_item), first, keyboard = KeyboardType.Text) { first = it }
             }
         },
         confirmButton = {
-            TextButton(enabled = name.isNotBlank() && first.isNotBlank(), onClick = { onCreate(listName(name), first) }) { Text(stringResource(R.string.save)) }
+            TextButton(enabled = name.isNotBlank() && !taken && first.isNotBlank(), onClick = { onCreate(listName(name), first) }) { Text(stringResource(R.string.save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
@@ -483,8 +500,11 @@ private fun EditSheet(
     var dueAt by rememberSaveable(todo.id) { mutableStateOf(todo.dueAt) }
     var list by rememberSaveable(todo.id) { mutableStateOf(todo.list) }
     var picking by rememberSaveable { mutableStateOf(false) }
+    var pickingTime by rememberSaveable { mutableStateOf(false) }
+    fun edited() = todo.copy(name = name.trim().take(MAX_ITEM_LENGTH), quantity = quantity.trim().ifBlank { null }, note = note.trim().ifBlank { null }, dueAt = dueAt, list = list)
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
+        // Swiping the sheet away keeps what they changed, as leaving a note app does.
+        onDismissRequest = { if (name.isNotBlank() && edited() != todo) onSave(edited()) else onDismiss() },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = scheme.surfaceContainerHigh,
     ) {
@@ -496,7 +516,10 @@ private fun EditSheet(
             Text(stringResource(R.string.due_date), color = scheme.onSurfaceVariant, fontSize = 12.sp)
             Row(Modifier.padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = { picking = true }) { Text(dueAt?.let { dateLabel(it, zone) } ?: stringResource(R.string.set_date)) }
-                if (dueAt != null) TextButton(onClick = { dueAt = null }) { Text(stringResource(R.string.remove_date)) }
+                if (dueAt != null) {
+                    TextButton(onClick = { pickingTime = true }) { Text(stringResource(R.string.set_time)) }
+                    TextButton(onClick = { dueAt = null }) { Text(stringResource(R.string.remove_date)) }
+                }
             }
             if (todo.list != TASKS) {
                 Text(stringResource(R.string.on_list), color = scheme.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp))
@@ -512,9 +535,7 @@ private fun EditSheet(
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 TextButton(onClick = onDelete) { Text(stringResource(R.string.delete), color = scheme.error) }
-                TextButton(enabled = name.isNotBlank(), onClick = {
-                    onSave(todo.copy(name = name.trim().take(MAX_ITEM_LENGTH), quantity = quantity.trim().ifBlank { null }, note = note.trim().ifBlank { null }, dueAt = dueAt, list = list))
-                }) { Text(stringResource(R.string.save)) }
+                TextButton(enabled = name.isNotBlank(), onClick = { onSave(edited()) }) { Text(stringResource(R.string.save)) }
             }
         }
     }
@@ -524,7 +545,32 @@ private fun EditSheet(
             picking = false
         }
     }
+    val due = dueAt
+    if (pickingTime && due != null) {
+        DueTimeDialog(Instant.ofEpochMilli(due).atZone(zone), onDismiss = { pickingTime = false }) {
+            dueAt = it
+            pickingTime = false
+        }
+    }
 }
+
+/** The hour on the same day; midnight reads as "any time that day", like a date with no time. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DueTimeDialog(current: ZonedDateTime, onDismiss: () -> Unit, onPick: (Long) -> Unit) {
+    val state = rememberTimePickerState(current.hour, current.minute, is24Hour = DateFormat.is24HourFormat(LocalContext.current))
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(onClick = { onPick(current.with(LocalTime.of(state.hour, state.minute)).toInstant().toEpochMilli()) }) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        text = { TimePicker(state = state) },
+    )
+}
+
+private fun localDigits(text: String, locale: java.util.Locale): String =
+    if (locale.language == "fa") text.map { if (it in '0'..'9') '۰' + (it - '0') else it }.joinToString("") else text
 
 // ponytail: Material's month grid is Gregorian even in Persian; the headline gives the picked day in Jalali. Draw a Jalali grid if that isn't enough.
 @OptIn(ExperimentalMaterial3Api::class)

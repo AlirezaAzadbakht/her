@@ -23,6 +23,9 @@
     <string name="hide_secret">hide</string>
     <string name="item_deleted">Deleted “%1$s”.</string>
     <string name="share_remove_one">Remove %1$s</string>
+    <string name="show_all_done">Show all (%1$d)</string>
+    <string name="show_fewer">Show fewer</string>
+    <string name="set_time">Set a time</string>
     <string name="dismiss">OK</string>
     <string name="save">Save</string>
     <string name="load_qr_image">Load QR image</string>
