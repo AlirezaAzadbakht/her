@@ -466,6 +466,15 @@ class ChecklistTest {
     }
 
     @Test
+    fun aNewTaskFindsItsProjectByNameOrIsRefused() = runBlocking {
+        val launch = call("update_project", """{"name":"Launch"}""").getString("id")
+        call("create_task", """{"title":"Book the venue","relatedProjectId":"launch"}""")
+        assertEquals(launch, repo.tasks().single().relatedProjectId)
+        assertFalse("a made-up project is refused, not saved raw", tools.execute("create_task", """{"title":"X","relatedProjectId":"Nope"}""").ok)
+        assertTrue(bundle().contains("Book the venue [OPEN] project: Launch"))
+    }
+
+    @Test
     fun aPastedListLosesItsBullets() {
         assertEquals(
             listOf("Milk", "Eggs", "Bread", "Rice", "Tea"),

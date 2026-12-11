@@ -355,6 +355,7 @@ class HerRepository(
     }
 
     suspend fun projects() = db.projectDao().allActive().map { it.toDomain() }
+    fun observeProjects(): Flow<List<Project>> = db.projectDao().observeActive().map { rows -> rows.map { it.toDomain() } }
     suspend fun getProject(id: String) = db.projectDao().get(id)?.toDomain()
     suspend fun searchProjects(q: String) = db.projectDao().search("%$q%").map { it.toDomain() }
     suspend fun saveProject(project: Project) {

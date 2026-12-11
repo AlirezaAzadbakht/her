@@ -324,4 +324,13 @@
     <string name="owed_by">from %1$s</string>
     <string name="kept">Done: %1$s</string>
     <string name="people_empty">Nothing owed either way. Tell Her “I promised Sara the deck by Friday” or “Sam owes me the budget”, and it shows up here.</string>
+    <string name="repeats">Repeats</string>
+    <string name="repeat_none">Doesn’t repeat</string>
+    <string name="repeat_daily">Every day</string>
+    <string name="repeat_weekly">Every week</string>
+    <string name="repeat_monthly">Every month</string>
+    <string name="repeat_yearly">Every year</string>
+    <string name="comes_back">“%1$s” comes back next time</string>
+    <string name="project">Project</string>
+    <string name="no_project">No project</string>
 </resources>

@@ -15,7 +15,12 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - **Upcoming**, a chip in the **Lists** tab, shows everything with a due date from every list: overdue, today, tomorrow and later.
 - **Today**, now the first chip in the **Lists** tab, shows what you starred and what's due today or overdue, from every list. Tap ☆ on any row to pin it there, or ask Her ("star the board deck"). Her morning note leads with your starred things, and if you have many due, she suggests three to focus on.
 - **People**, a chip in the **Lists** tab, shows what you promised and to whom, and what others owe you. Tell Her "I promised Sara the deck by Friday" or "Sam owes me the budget", then tick it there when it's done. Promises and waiting-ons due today show in **Today** too.
+- Tasks can repeat every day, week, month or year. Set it when editing a task, or tell Her ("every Monday, review the pipeline"). Ticking one moves it to its next date instead of finishing it.
+- Tasks group under their project in the **Lists** tab, with a count of what's open in each. Pick a task's project when editing it.
 - Push something on in one tap: editing a task or item has **Tomorrow** and **Next week** buttons, and a due-time notification has **Tomorrow**, which moves the item itself a day on.
+
+### Fixed
+- When Her added a task to a project by its name, the task could end up under no project.
 
 ### Changed
 - In the **Lists** tab, what's done also folds away under its heading. On Groceries it starts folded, so what you bought doesn't bury what you still need.

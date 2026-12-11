@@ -323,4 +323,13 @@
     <string name="owed_by">از %1$s</string>
     <string name="kept">\u200Fانجام شد: %1$s</string>
     <string name="people_empty">هیچ قول یا انتظاری ثبت نشده. به هِر بگو «به سارا قول دادم تا جمعه گزارش را بفرستم» یا «سام باید بودجه را بدهد»، اینجا می‌آید.</string>
+    <string name="repeats">تکرار</string>
+    <string name="repeat_none">تکرار نمی‌شود</string>
+    <string name="repeat_daily">هر روز</string>
+    <string name="repeat_weekly">هر هفته</string>
+    <string name="repeat_monthly">هر ماه</string>
+    <string name="repeat_yearly">هر سال</string>
+    <string name="comes_back">\u200F«%1$s» دفعهٔ بعد دوباره می‌آید</string>
+    <string name="project">پروژه</string>
+    <string name="no_project">بدون پروژه</string>
 </resources>
