@@ -12,6 +12,8 @@ import com.her.data.repository.HerRepository
 import com.her.data.secure.AppSettingsStore
 import com.her.data.secure.LlmSettings
 import com.her.domain.AgentQueueItem
+import com.her.domain.PHOTO_LABEL
+import com.her.domain.PHOTO_REFUSED_LABEL
 import com.her.domain.imageNames
 import com.her.domain.promptText
 import com.her.domain.AgentRun
@@ -394,7 +396,7 @@ class AgentOrchestrator(
                 val roundTools = if (budget.isFinalCall() || withholdTools) emptyList() else tools.specsFor(type).filter { offers(it.name) }
                 budget.consume()
                 val round = StringBuilder()
-                val response = callWithRetry(type) {
+                suspend fun ask() = callWithRetry(type) {
                     round.clear()
                     if (streamToUi) {
                         llm.stream(configured, messages, roundTools) { delta ->
@@ -404,6 +406,14 @@ class AgentOrchestrator(
                     } else {
                         llm.complete(configured, messages, roundTools)
                     }
+                }
+                val response = try {
+                    ask()
+                } catch (e: LlmException) {
+                    // A text-only model turns the photo down; without this every Try again would send it and fail again.
+                    if (!dropImages(messages, e)) throw e
+                    repo.logActivity("llm", "The model can't take images; answering from the photo's reading.")
+                    ask()
                 }
                 repo.recordUsage(
                     type,
@@ -577,6 +587,15 @@ class AgentOrchestrator(
             tools.afterReply.clear()
             if (streamToUi) _turnState.value = TurnState.Idle
         }
+    }
+
+    /** Takes the photos out of [messages] when [e] is the model refusing them. True when it did. */
+    private fun dropImages(messages: MutableList<LlmMessage>, e: LlmException): Boolean {
+        if (e.status == null || failureOf(e) != TurnFailure.BadSettings || messages.none { it.imageDataUrls.isNotEmpty() }) return false
+        messages.replaceAll { m ->
+            if (m.imageDataUrls.isEmpty()) m else m.copy(imageDataUrls = emptyList(), content = m.content?.replace(PHOTO_LABEL, PHOTO_REFUSED_LABEL))
+        }
+        return true
     }
 
     private suspend fun callWithRetry(type: AgentRunType, call: suspend () -> LlmResponse): LlmResponse {

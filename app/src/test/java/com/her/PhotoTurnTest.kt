@@ -26,6 +26,18 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import com.her.agent.runner.AgentOrchestrator
+import com.her.agent.tools.ToolRegistry
+import com.her.data.remote.LlmClient
+import com.her.data.remote.LlmException
+import com.her.data.remote.WebSearchClient
+import com.her.data.secure.LlmSettings
+import com.her.domain.LlmMessage
+import com.her.domain.LlmResponse
+import com.her.domain.LlmUsage
+import com.her.domain.ToolSpec
+import com.her.notify.Notifier
+import com.her.notify.NotificationPolicy
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
@@ -74,5 +86,33 @@ class PhotoTurnTest {
         attachments.delete(listOf(a, b))
         assertNull(attachments.file(a))
         assertNull(attachments.file("../secrets.jpg"))
+    }
+
+    @Test
+    fun aModelThatTurnsThePhotoDownGetsItsReadingAndSaysSo() = runBlocking {
+        val seen = mutableListOf<List<LlmMessage>>()
+        val llm = object : LlmClient() {
+            override suspend fun stream(settings: LlmSettings, messages: List<LlmMessage>, tools: List<ToolSpec>, onDelta: (String) -> Unit): LlmResponse {
+                seen += messages
+                if (messages.any { it.imageDataUrls.isNotEmpty() }) throw LlmException("LLM request failed (400): image input is not supported", 400)
+                return LlmResponse(LlmMessage("assistant", "From the description, a cat."), LlmUsage(1, 1, 1), "{}")
+            }
+        }
+        val ranker = HybridRanker(repo)
+        val calendar = CalendarDataSource(context)
+        val orchestrator = AgentOrchestrator(repo, llm, { LlmSettings("http://test", "key", "model") }, settings, builder,
+            ToolRegistry(repo, ranker, settings, calendar, WebSearchClient()), object : Notifier(context) {}, NotificationPolicy(settings),
+            retryDelayMs = { 0L }, attachments = attachments)
+        val photo = attachments.save(byteArrayOf(4))
+        say("what is this?", MessageStatus.PENDING, listOf(photo))
+
+        val result = orchestrator.processOutbox()!!
+        assertFalse(result.failed)
+        assertEquals("From the description, a cat.", result.assistantText)
+        // Sent once with the photo, then once more without it, told why.
+        assertEquals(2, seen.size)
+        val retried = seen[1].last { it.role == "user" }.content.orEmpty()
+        assertTrue(retried, retried.contains("can't take images") && retried.contains("A cat on a sofa."))
+        assertNull(attachments.file(photo))
     }
 }

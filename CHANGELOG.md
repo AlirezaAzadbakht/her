@@ -35,6 +35,7 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 
 ### Fixed
 - Her now looks at the photo itself when she answers the message it came with, so a question like "what plant is this?" gets a real answer instead of one guessed from a short summary. Later on she remembers what was in it.
+- With a model that can't read images, attaching a photo now says so and points you to Settings → Her mind, even when the model doesn't report an error. If the model refuses the photo while answering, Her replies from what she read of it and says she only has a description, instead of failing every time you try again.
 - A photo you attach shows as a small picture in its chip, so you can see what you're about to send.
 - With TalkBack on, her resting orb no longer says "Thinking…" when she isn't.
 - Sharing a Word or text file to Her from another app now works. Before, it did nothing or only shared the file name. You can also share several photos or files at once, up to 5.

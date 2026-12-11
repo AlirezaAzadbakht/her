@@ -93,6 +93,16 @@ class ImageReaderTest {
     }
 
     @Test
+    fun aModelThatNeverGotTheImageSaysSoAndIsNotBelieved() = runBlocking {
+        server.enqueue(MockResponse().setBody("""{"choices":[{"message":{"role":"assistant","content":"NO_IMAGE"}}]}"""))
+        try {
+            reader().read(image.jpeg())
+            fail("expected ImageUnsupportedException")
+        } catch (e: ImageUnsupportedException) {
+        }
+    }
+
+    @Test
     fun aPdfIsReadPageByPageUpToTheCap() = runBlocking {
         val progress = mutableListOf<Pair<Int, Int>>()
         val text = readPages(12, { page, of -> progress += page to of }) { i -> "text ${i + 1}" }
