@@ -13,15 +13,6 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - **Buy again?** Things you buy regularly show up above your groceries when it's about time, one tap to add. Her may offer them too when you talk about shopping.
 - A due time now rings. Give a task or list item a due date with a time, in the **Lists** tab or by telling Her, and you get a reminder then. It's called off when you tick or delete the item, and **Done** on the notification ticks it.
 - **Upcoming**, the first chip in the **Lists** tab, shows everything with a due date from every list: overdue, today, tomorrow and later.
-
-### Fixed
-- Her now looks at the photo itself when she answers the message it came with, so a question like "what plant is this?" gets a real answer instead of one guessed from a short summary. Later on she remembers what was in it.
-- A photo you attach shows as a small picture in its chip, so you can see what you're about to send.
-
-### Changed
-- In the **Lists** tab, what's done also folds away under its heading. On Groceries it starts folded, so what you bought doesn't bury what you still need.
-
-### Added
 - On the Memory tab, any memory can be forgotten: open it and tap Forget this.
 - At first run you can skip connecting a model and look around first. Her greeting is there, and anything you write waits until you connect one in Settings → Her mind.
 - In Persian, the due date picker on the Lists tab now shows Jalali months, with Saturday first.
@@ -31,6 +22,7 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - API key fields have a show button, so you can check a pasted key for typos.
 
 ### Changed
+- In the **Lists** tab, what's done also folds away under its heading. On Groceries it starts folded, so what you bought doesn't bury what you still need.
 - The switches for the Lists and Memory tabs move to their own Tabs card in Settings, out of Advanced → Experimental.
 - The raw database browser on the Memory tab shows only in developer mode.
 - What you sent stays on screen under her while she thinks.
@@ -42,6 +34,8 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - On the Memory tab, a memory opens under its section's name in normal type, and the tab updates after each reply.
 
 ### Fixed
+- Her now looks at the photo itself when she answers the message it came with, so a question like "what plant is this?" gets a real answer instead of one guessed from a short summary. Later on she remembers what was in it.
+- A photo you attach shows as a small picture in its chip, so you can see what you're about to send.
 - With TalkBack on, her resting orb no longer says "Thinking…" when she isn't.
 - Sharing a Word or text file to Her from another app now works. Before, it did nothing or only shared the file name. You can also share several photos or files at once, up to 5.
 - When you ask Her where something is under Settings → Advanced, she now knows about Usage today, Experimental, Developer and Logs.
