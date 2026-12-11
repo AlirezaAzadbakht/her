@@ -133,8 +133,11 @@ private const val TODAY = " today"
 /** What they promised people and what people owe them; added by telling her, not typed here. */
 private const val PEOPLE = " people"
 
+/** What matches what they typed, done or not, from every list. */
+private const val SEARCH = " search"
+
 /** Views over every list rather than lists of their own: no add menu, no order of their own. */
-private val VIEWS = setOf(TODAY, UPCOMING, PEOPLE)
+private val VIEWS = setOf(TODAY, UPCOMING, PEOPLE, SEARCH)
 private const val DONE_SHOWN = 10
 
 /** A row on the tab: an item on a named list, or a task when [list] is [TASKS]. */
@@ -210,6 +213,7 @@ fun ListsScreen(vm: HerViewModel) {
     val zone = remember(profile?.timezone) { runCatching { ZoneId.of(profile?.timezone) }.getOrDefault(ZoneId.systemDefault()) }
     var selected by rememberSaveable { mutableStateOf(TODAY) }
     var draft by rememberSaveable { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf("") }
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
     var creating by rememberSaveable { mutableStateOf(false) }
     var renaming by rememberSaveable { mutableStateOf(false) }
@@ -263,7 +267,7 @@ fun ListsScreen(vm: HerViewModel) {
 
     val lists = listOf(TODAY, UPCOMING, PEOPLE, TASKS, DEFAULT_LIST) + (loadedItems.map { it.list }.distinct() - DEFAULT_LIST).sorted()
     // A list lives as long as its items do.
-    val list = selected.takeIf { it in lists } ?: TASKS
+    val list = selected.takeIf { it in lists || it == SEARCH } ?: TASKS
     val now = Instant.ofEpochMilli(nowMillis()).atZone(zone)
     val endOfToday = now.toLocalDate().plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
     val everything = { loadedTasks.map { it.todo() } + loadedItems.map { it.todo() } + people }
@@ -272,6 +276,10 @@ fun ListsScreen(vm: HerViewModel) {
             .sortedWith(compareBy({ !it.starred }, { it.dueAt ?: Long.MAX_VALUE }))
         UPCOMING -> everything().filter { !it.done && it.dueAt != null }.sortedBy { it.dueAt }
         PEOPLE -> people.sortedBy { it.dueAt ?: Long.MAX_VALUE }
+        // ponytail: an in-memory scan of what the tab already holds; a DAO query if lists grow to thousands.
+        SEARCH -> query.trim().takeIf { it.isNotEmpty() }?.let { q ->
+            everything().filter { todo -> listOfNotNull(todo.name, todo.note, todo.quantity).any { it.contains(q, ignoreCase = true) } }
+        }.orEmpty()
         TASKS -> loadedTasks.map { it.todo() }
         else -> loadedItems.filter { it.list == list }.map { it.todo() }
     }
@@ -284,6 +292,7 @@ fun ListsScreen(vm: HerViewModel) {
     val shownOpen = dragged ?: open
     // Groceries with aisles are shown by aisle, which their order can't cross, so they aren't dragged.
     val sections: List<Pair<String, List<Todo>>>? = when {
+        list == SEARCH -> listOf(stringResource(R.string.found, open.size) to open).filter { open.isNotEmpty() }
         list == PEOPLE -> open.groupBy { it.waiting }.entries.sortedBy { it.key }
             .map { (waiting, rows) -> stringResource(if (waiting) R.string.waiting_on else R.string.you_promised) to rows }
         list == TODAY -> open.groupBy { todo ->
@@ -396,9 +405,13 @@ fun ListsScreen(vm: HerViewModel) {
                 ) {
                     lists.forEach { name -> Chip(label(name), name == list) { selected = name } }
                     Chip(stringResource(R.string.new_list), null) { creating = true }
+                    Chip(label(SEARCH), list == SEARCH) { selected = SEARCH }
                 }
             }
-            if (list != UPCOMING && list != PEOPLE) item(key = "add") {
+            if (list == SEARCH) item(key = "search") {
+                HerTextField(stringResource(R.string.search_hint), query, keyboard = KeyboardType.Text) { query = it.replace('\n', ' ') }
+            }
+            if (list !in VIEWS || list == TODAY) item(key = "add") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     HerTextField(
                         stringResource(if (list == TASKS || list == TODAY) R.string.add_task else R.string.add_item),
@@ -420,10 +433,10 @@ fun ListsScreen(vm: HerViewModel) {
                     )
                 }
             }
-            if (todos.isEmpty()) {
+            if (todos.isEmpty() && !(list == SEARCH && query.isBlank())) {
                 item(key = "empty") {
                     Text(
-                        stringResource(when (list) { UPCOMING -> R.string.upcoming_empty; TODAY -> R.string.today_empty; PEOPLE -> R.string.people_empty; else -> R.string.list_empty }),
+                        stringResource(when (list) { UPCOMING -> R.string.upcoming_empty; TODAY -> R.string.today_empty; PEOPLE -> R.string.people_empty; SEARCH -> R.string.nothing_found; else -> R.string.list_empty }),
                         color = scheme.onSurfaceVariant, fontSize = 14.sp,
                     )
                 }
@@ -502,7 +515,7 @@ fun ListsScreen(vm: HerViewModel) {
                         onDelete = { undoable(resources.getString(R.string.deleted_item, todo.name), listOf(todo)) { delete(todo) } },
                         modifier = Modifier.animateItem(),
                     ) {
-                        TodoRow(todo, zone, Modifier, onToggle = { edit { tick(todo, it) } }) { editingId = todo.id }
+                        TodoRow(todo, zone, Modifier, listLabel = if (list == SEARCH) label(todo.list) else null, onToggle = { edit { tick(todo, it) } }) { editingId = todo.id }
                     }
                 }
                 if (showDone && newest.size > DONE_SHOWN) {
@@ -588,6 +601,7 @@ private fun label(list: String): String = when (list) {
     UPCOMING -> stringResource(R.string.upcoming)
     TODAY -> stringResource(R.string.today)
     PEOPLE -> stringResource(R.string.people)
+    SEARCH -> stringResource(R.string.search)
     DEFAULT_LIST -> stringResource(R.string.list_groceries)
     Identity.WATCH_LIST -> stringResource(R.string.list_watch)
     else -> list.replaceFirstChar { it.uppercase() }

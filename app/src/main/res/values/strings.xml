@@ -242,6 +242,11 @@
     </plurals>
     <string name="widget_description">Her latest message, and a quick way to write to her</string>
     <string name="widget_feeling_description">How she feels right now</string>
+    <string name="widget_lists_description">Today from your lists: tap to tick, + to add</string>
+    <string name="widget_add_hint">Add to Today…</string>
+    <string name="widget_add">Add</string>
+    <string name="widget_locked_lists">Open Her to see your lists.</string>
+    <string name="widget_tick">Tick %1$s</string>
     <string name="widget_empty">Say something to her.</string>
     <string name="widget_locked">Open Her to read what she said.</string>
     <string name="privacy">Privacy</string>
@@ -333,4 +338,8 @@
     <string name="comes_back">“%1$s” comes back next time</string>
     <string name="project">Project</string>
     <string name="no_project">No project</string>
+    <string name="search">Search</string>
+    <string name="search_hint">Find in every list</string>
+    <string name="found">%1$d found</string>
+    <string name="nothing_found">Nothing matches, in any list or among done things.</string>
 </resources>

@@ -17,6 +17,9 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - **People**, a chip in the **Lists** tab, shows what you promised and to whom, and what others owe you. Tell Her "I promised Sara the deck by Friday" or "Sam owes me the budget", then tick it there when it's done. Promises and waiting-ons due today show in **Today** too.
 - Tasks can repeat every day, week, month or year. Set it when editing a task, or tell Her ("every Monday, review the pipeline"). Ticking one moves it to its next date instead of finishing it.
 - Tasks group under their project in the **Lists** tab, with a count of what's open in each. Pick a task's project when editing it.
+- **Search** in the **Lists** tab finds a word in every list, including things already done.
+- A **Today** home-screen widget: see what's starred and due, tap a row to tick it, and + to add a task without opening the app.
+- Paste meeting notes to Her and she turns the action items into your tasks, what others owe you, and what you promised.
 - Push something on in one tap: editing a task or item has **Tomorrow** and **Next week** buttons, and a due-time notification has **Tomorrow**, which moves the item itself a day on.
 
 ### Fixed

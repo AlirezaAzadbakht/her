@@ -46,6 +46,10 @@ class HerApplication : Application(), Configuration.Provider {
             .distinctUntilChanged()
             .onEach { Widgets.refreshAll(this) }
             .launchIn(scope)
+        // A change made anywhere (the tab, her, a notification's Done) redraws the lists widget.
+        combine(graph.repo.observeTasks(), graph.repo.observeLists()) { _, _ -> }
+            .onEach { Widgets.refreshLists(this) }
+            .launchIn(scope)
     }
 
     /** The widgets' orb follows the light or dark palette, so redraw them when the phone switches. */

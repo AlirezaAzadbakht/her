@@ -241,6 +241,11 @@
     </plurals>
     <string name="widget_description">آخرین پیامش، و راهی سریع برای نوشتن به او</string>
     <string name="widget_feeling_description">حالِ این لحظه‌اش</string>
+    <string name="widget_lists_description">امروزِ فهرست‌هایت: بزن تا تیک بخورد، + برای افزودن</string>
+    <string name="widget_add_hint">افزودن به امروز…</string>
+    <string name="widget_add">افزودن</string>
+    <string name="widget_locked_lists">برای دیدن فهرست‌هایت هِر را باز کن.</string>
+    <string name="widget_tick">تیک زدن %1$s</string>
     <string name="widget_empty">چیزی به او بگو.</string>
     <string name="widget_locked">هِر را باز کن تا حرفش را بخوانی.</string>
     <string name="privacy">حریم خصوصی</string>
@@ -332,4 +337,8 @@
     <string name="comes_back">\u200F«%1$s» دفعهٔ بعد دوباره می‌آید</string>
     <string name="project">پروژه</string>
     <string name="no_project">بدون پروژه</string>
+    <string name="search">جست‌وجو</string>
+    <string name="search_hint">پیدا کردن در همهٔ فهرست‌ها</string>
+    <string name="found">%1$d مورد پیدا شد</string>
+    <string name="nothing_found">در هیچ فهرستی، حتی بین کارهای انجام‌شده، چیزی پیدا نشد.</string>
 </resources>

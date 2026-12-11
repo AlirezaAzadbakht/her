@@ -527,7 +527,7 @@ internal fun merged(old: String?, new: String?): String? = when {
 }
 
 /** STAR or UNSTAR; models fill unused fields with "" or false, so a plain boolean would unstar by accident. */
-private val starField = "star" to oneOf("STAR pins it to Today on the Lists tab, UNSTAR takes it off; leave empty otherwise", "", "STAR", "UNSTAR")
+private val starField = "star" to oneOf("Pin to Today", "", "STAR", "UNSTAR")
 
 private fun JSONObject.star(old: Boolean): Boolean = when (optStringOrNull("star")?.uppercase()) {
     "STAR" -> true
@@ -535,7 +535,7 @@ private fun JSONObject.star(old: Boolean): Boolean = when (optStringOrNull("star
     else -> old
 }
 
-private val repeatField = "repeat" to oneOf("Ticking a repeating task moves its due date on instead of closing it; NONE stops it repeating", "", "DAILY", "WEEKLY", "MONTHLY", "YEARLY", "NONE")
+private val repeatField = "repeat" to oneOf("A tick moves dueAt on", "", "DAILY", "WEEKLY", "MONTHLY", "YEARLY", "NONE")
 
 private fun JSONObject.repeat(old: String?): String? = when (val r = optStringOrNull("repeat")?.uppercase()) {
     "NONE" -> null

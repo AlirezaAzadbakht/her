@@ -475,6 +475,22 @@ class ChecklistTest {
     }
 
     @Test
+    fun theWidgetShowsWhatTodayShowsStarredFirst() = runBlocking {
+        val end = clock.peek() + DAY
+        repo.addTask("Later", starred = false)
+        repo.addTask("Board deck", starred = true)
+        repo.addTask("Call the bank")
+        val bank = repo.tasks().single { it.title == "Call the bank" }.id
+        repo.editTask(bank) { it.copy(dueAt = clock.peek() + 60_000) }
+        repo.addListItem(DEFAULT_LIST, "Milk")
+        val milk = repo.groceries().single().id
+        repo.editListItem(milk) { it.copy(starred = true, dueAt = clock.peek() - DAY) }
+        val rows = com.her.widget.HerListsWidget.today(repo.tasks(), repo.groceries(), end)
+        assertEquals(listOf("Milk", "Board deck", "Call the bank"), rows.map { it.name })
+        assertEquals(listOf("groceries", "tasks", "tasks"), rows.map { it.kind })
+    }
+
+    @Test
     fun aPastedListLosesItsBullets() {
         assertEquals(
             listOf("Milk", "Eggs", "Bread", "Rice", "Tea"),
