@@ -24,6 +24,7 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 
 ### Fixed
 - When Her added a task to a project by its name, the task could end up under no project.
+- The Done, Snooze and Stop buttons on reminders are now in the app's language, not always English.
 
 ### Changed
 - In the **Lists** tab, what's done also folds away under its heading. On Groceries it starts folded, so what you bought doesn't bury what you still need.
