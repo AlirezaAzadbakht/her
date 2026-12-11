@@ -134,7 +134,7 @@ class WonderingTest {
         android.database.sqlite.SQLiteDatabase.openDatabase(context.getDatabasePath(name).path, null, android.database.sqlite.SQLiteDatabase.OPEN_READWRITE).use {
             it.execSQL("DROP TABLE wondering"); it.version = 7
         }
-        disk = Room.databaseBuilder(context, HerDatabase::class.java, name).addMigrations(HerDatabase.MIGRATION_7_8, HerDatabase.MIGRATION_8_9, HerDatabase.MIGRATION_9_10, HerDatabase.MIGRATION_10_11, HerDatabase.MIGRATION_11_12, HerDatabase.MIGRATION_12_13, HerDatabase.MIGRATION_13_14, HerDatabase.MIGRATION_14_15, HerDatabase.MIGRATION_15_16, HerDatabase.MIGRATION_16_17).allowMainThreadQueries().build()
+        disk = Room.databaseBuilder(context, HerDatabase::class.java, name).addMigrations(*HerDatabase.ALL_MIGRATIONS).allowMainThreadQueries().build()
         assertNotNull(disk.companionDao().get("keep"))
         assertTrue(disk.wonderingDao().all().isEmpty())
         disk.close(); context.deleteDatabase(name); Unit

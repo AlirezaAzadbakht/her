@@ -111,7 +111,8 @@ class HerConverters {
         PlaceEntity::class,
     ],
     version = DB_VERSION,
-    exportSchema = false,
+    // app/schemas keeps each version's schema, so MigrationTest can build a real old database. Commit the new one on a bump.
+    exportSchema = true,
 )
 @TypeConverters(HerConverters::class)
 abstract class HerDatabase : RoomDatabase() {
@@ -148,7 +149,7 @@ abstract class HerDatabase : RoomDatabase() {
         /** The app's database, or a backup being checked under another file name. */
         fun build(context: Context, name: String = "her.db"): HerDatabase =
             Room.databaseBuilder(context, HerDatabase::class.java, name)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17)
+                .addMigrations(*ALL_MIGRATIONS)
                 .build()
 
         /** Skips a column that is already there, so a migration can safely run over a schema that has it. */
@@ -385,5 +386,25 @@ abstract class HerDatabase : RoomDatabase() {
                 )
             }
         }
+
+        /** Every step from version 1 up, in order. Add a new one here when DB_VERSION goes up. */
+        val ALL_MIGRATIONS: Array<Migration> = arrayOf(
+            MIGRATION_1_2,
+            MIGRATION_2_3,
+            MIGRATION_3_4,
+            MIGRATION_4_5,
+            MIGRATION_5_6,
+            MIGRATION_6_7,
+            MIGRATION_7_8,
+            MIGRATION_8_9,
+            MIGRATION_9_10,
+            MIGRATION_10_11,
+            MIGRATION_11_12,
+            MIGRATION_12_13,
+            MIGRATION_13_14,
+            MIGRATION_14_15,
+            MIGRATION_15_16,
+            MIGRATION_16_17,
+        )
     }
 }
