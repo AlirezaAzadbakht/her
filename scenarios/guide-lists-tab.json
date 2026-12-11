@@ -22,7 +22,7 @@
   "expect": {
     "no_tool_errors": true,
     "reply": {
-      "judge": "She says yes, there is a Lists tab where they can see and edit their tasks and lists, that they can reorder by dragging the handle, and that the tab can be hidden in Settings (the Tabs card). She does not invent other screens."
+      "judge": "She says yes, there is a Lists tab where they can see and edit their tasks and lists, that they can reorder by dragging the handle, and that the tab can be hidden in Settings (the Tabs card). She may mention Today, People or search. She does not invent other screens."
     }
   }
 }

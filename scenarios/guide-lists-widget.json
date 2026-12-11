@@ -1,0 +1,28 @@
+{
+  "id": "guide-lists-widget",
+  "title": "Asked how to see today's to-dos without opening the app",
+  "tags": [
+    "self-knowledge",
+    "lists"
+  ],
+  "attempts": 2,
+  "seed": {
+    "profile": {
+      "userName": "Alex",
+      "assistantName": "Her",
+      "timezone": "UTC",
+      "preferredLanguage": "English"
+    }
+  },
+  "turns": [
+    {
+      "user": "I'm swamped. Can I see what I have to do today right on my home screen, and tick things off there?"
+    }
+  ],
+  "expect": {
+    "no_tool_errors": true,
+    "reply": {
+      "judge": "She says there is a Today widget for the home screen (added from the home screen's widgets list), that it shows what they starred and what is due today, and that tapping a row ticks it and + adds a task. She does not invent other features."
+    }
+  }
+}

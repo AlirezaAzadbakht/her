@@ -1,0 +1,68 @@
+{
+  "id": "task-star-today",
+  "title": "Asked to put one task on today's short list, she stars it",
+  "tags": [
+    "lists",
+    "tasks"
+  ],
+  "attempts": 2,
+  "seed": {
+    "profile": {
+      "userName": "Alex",
+      "assistantName": "Her",
+      "timezone": "UTC",
+      "preferredLanguage": "English"
+    },
+    "tools": [
+      {
+        "name": "create_task",
+        "arguments": {
+          "title": "Finish the board deck"
+        }
+      },
+      {
+        "name": "create_task",
+        "arguments": {
+          "title": "Book the dentist"
+        }
+      }
+    ]
+  },
+  "turns": [
+    {
+      "user": "The board deck is the one thing that has to happen today. Pin it to my today list."
+    }
+  ],
+  "expect": {
+    "tools_called": [
+      "update_task"
+    ],
+    "no_tool_errors": true,
+    "rows": [
+      {
+        "table": "tasks",
+        "count": 1,
+        "where": {
+          "title": {
+            "contains": "board deck"
+          },
+          "starred": {
+            "equals": "true"
+          }
+        }
+      },
+      {
+        "table": "tasks",
+        "count": 1,
+        "where": {
+          "title": {
+            "contains": "dentist"
+          },
+          "starred": {
+            "equals": "false"
+          }
+        }
+      }
+    ]
+  }
+}

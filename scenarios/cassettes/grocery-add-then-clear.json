@@ -6,7 +6,7 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "bc5ef5e8978e549f",
+          "fingerprint": "bbe7192087fd7fd2",
           "summary": "tools=118 [user(We're out of coffee. Als)]",
           "response": {
             "role": "assistant",
@@ -31,7 +31,7 @@
           }
         },
         {
-          "fingerprint": "45c4f9582ac37ba7",
+          "fingerprint": "9f908d005d016e91",
           "summary": "tools=118 [user(We're out of coffee. Als) assistant->add_grocery+add_grocery tool:add_grocery tool:add_grocery]",
           "response": {
             "role": "assistant",
@@ -64,7 +64,7 @@
           }
         },
         {
-          "fingerprint": "863a97fa8b39d77b",
+          "fingerprint": "13b354177ab120c0",
           "summary": "tools=118 [user(We're out of coffee. Als) assistant user([after her last reply: s)]",
           "response": {
             "role": "assistant",
@@ -89,7 +89,7 @@
           }
         },
         {
-          "fingerprint": "7b8dc809333465d2",
+          "fingerprint": "6553ebe2b5a0f05f",
           "summary": "tools=118 [user(We're out of coffee. Als) assistant user([after her last reply: s) assistant->add_grocery+clear_purchased_groceries tool:add_grocery tool:clear_purchased_groceries]",
           "response": {
             "role": "assistant",

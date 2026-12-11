@@ -289,6 +289,8 @@ object Checks {
                     "status" to it.status.name,
                     "dueAt" to it.dueAt,
                     "project" to it.relatedProjectId?.let { id -> repo.getProject(id)?.name },
+                    "starred" to it.starred.toString(),
+                    "repeat" to it.repeat,
                 )
             }
             "commitments" -> repo.commitments().map {
