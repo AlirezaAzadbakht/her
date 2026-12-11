@@ -23,6 +23,7 @@ import com.her.data.remote.DOCX_TYPE
 import com.her.data.remote.PdfPages
 import com.her.data.remote.READ_IMAGE_SIDE
 import com.her.data.remote.decodeScaled
+import com.her.data.remote.jpeg
 import com.her.data.remote.readDocx
 import com.her.data.remote.readPages
 import com.her.data.remote.readTextFile
@@ -33,6 +34,7 @@ import com.her.domain.HerFeeling
 import com.her.domain.MAX_SHARED
 import com.her.domain.SharedItem
 import com.her.domain.UserProfile
+import com.her.domain.imageNames
 import com.her.domain.sharedText
 import com.her.reminders.rearmAll
 import kotlinx.coroutines.Dispatchers
@@ -185,10 +187,12 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
     fun send(text: String) {
         // Taken now, so a second tap can't send the same files again.
         val shared = pendingShare.value.sharedText()
+        val images = pendingShare.value.flatMap { it.images }
         val trimmed = text.trim().ifEmpty { if (shared == null) return else ATTACHMENT_ONLY }
         pendingShare.value = emptyList()
+        val metadata = shared?.let { JSONObject().put("shared", it).apply { if (images.isNotEmpty()) put("images", org.json.JSONArray(images)) }.toString() }
         runPending {
-            graph.orchestrator.enqueueUserMessage(trimmed, shared?.let { JSONObject().put("shared", it).toString() })
+            graph.orchestrator.enqueueUserMessage(trimmed, metadata)
         }
     }
 
@@ -312,8 +316,9 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
             pending.forEach { graph.repo.saveMessage(it.copy(deletedAt = now, updatedAt = now)) }
             val files = pending.mapNotNull { message ->
                 message.metadataJson?.let { runCatching { JSONObject(it).optString("shared") }.getOrNull() }?.takeIf { it.isNotEmpty() }
+                    ?.let { SharedItem(null, it, message.imageNames()) }
             }
-            if (files.isNotEmpty()) pendingShare.value = (pendingShare.value + files.map { SharedItem(null, it) }).take(MAX_SHARED)
+            if (files.isNotEmpty()) pendingShare.value = (pendingShare.value + files).take(MAX_SHARED)
             withdrawn.value = pending.map { it.content }.filter { it != ATTACHMENT_ONLY }.joinToString("\n\n")
         }
     }
@@ -366,11 +371,13 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun removeShared(index: Int) {
+        val gone = pendingShare.value.getOrNull(index) ?: return
         pendingShare.value = pendingShare.value.filterIndexed { i, _ -> i != index }
+        viewModelScope.launch(Dispatchers.IO) { graph.attachments.delete(gone.images) }
     }
 
     /**
-     * Turns files into text for the next message, one after another and up to [MAX_SHARED] in all; only the text is kept.
+     * Turns files into text for the next message, one after another and up to [MAX_SHARED] in all. A photo is kept too, until she has answered it.
      * One that fails is named in the notice card and the rest still go. [type] is for a share, whose app names it.
      */
     fun attach(uris: List<Uri>, type: String? = null) {
@@ -387,8 +394,7 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
                         val which = if (fits.size > 1) app.getString(R.string.reading_count, i + 1, fits.size) + " " else ""
                         val name = withContext(Dispatchers.IO) { fileName(uri) }
                         try {
-                            val text = withContext(Dispatchers.IO) { readFile(uri, type) { reading.value = which + it } }
-                            pendingShare.value += SharedItem(name, text)
+                            pendingShare.value += withContext(Dispatchers.IO) { readFile(uri, name, type) { reading.value = which + it } }
                         } catch (e: kotlin.coroutines.cancellation.CancellationException) {
                             throw e
                         } catch (e: Unreadable) {
@@ -412,6 +418,8 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun attachmentFile(name: String) = graph.attachments.file(name)
+
     /** Stops reading; what was already read stays. */
     fun cancelReading() = readJobs.forEach { it.cancel() }
 
@@ -419,24 +427,25 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
         app.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
     }.getOrNull()
 
-    /** Images and PDF pages are read by the chat model, text and Word files on the phone. */
-    private suspend fun readFile(uri: Uri, sharedType: String?, onStep: (String) -> Unit): String {
+    /** Images and PDF pages are read by the chat model, text and Word files on the phone. A photo is also kept to send. */
+    private suspend fun readFile(uri: Uri, name: String?, sharedType: String?, onStep: (String) -> Unit): SharedItem {
         // Another app could share a path inside Her's own storage; a real share is always content://.
         if (uri.scheme != "content") throw Unreadable(R.string.file_unreadable)
         val type = sharedType ?: app.contentResolver.getType(uri).orEmpty()
-        return when {
-            type.startsWith("image/") -> {
-                onStep(app.getString(R.string.reading_image))
-                val bitmap = runCatching { decodeScaled(app, uri, READ_IMAGE_SIDE) }.getOrElse { throw Unreadable(R.string.image_unreadable) }
-                graph.imageReader.read(bitmap)
-            }
+        if (type.startsWith("image/")) {
+            onStep(app.getString(R.string.reading_image))
+            val jpeg = runCatching { decodeScaled(app, uri, READ_IMAGE_SIDE).jpeg() }.getOrElse { throw Unreadable(R.string.image_unreadable) }
+            val text = graph.imageReader.read(jpeg)
+            return SharedItem(name, text, listOf(graph.attachments.save(jpeg)))
+        }
+        return SharedItem(name, when {
             type == "application/pdf" -> {
                 onStep(app.getString(R.string.reading_pdf))
                 val pdf = runCatching { PdfPages(app, uri) }.getOrElse { throw Unreadable(R.string.pdf_unreadable) }
                 pdf.use {
                     if (pdf.count == 0) throw Unreadable(R.string.pdf_unreadable)
                     readPages(pdf.count, { page, of -> onStep(app.getString(R.string.reading_pdf_page, page, of)) }) { i ->
-                        graph.imageReader.read(runCatching { pdf.render(i, READ_IMAGE_SIDE) }.getOrElse { throw Unreadable(R.string.pdf_unreadable) }, photo = false)
+                        graph.imageReader.read(runCatching { pdf.render(i, READ_IMAGE_SIDE).jpeg() }.getOrElse { throw Unreadable(R.string.pdf_unreadable) }, photo = false)
                     }
                 }
             }
@@ -446,7 +455,7 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
                     .getOrNull()?.ifBlank { null } ?: throw Unreadable(R.string.file_unreadable)
             }
             else -> throw Unreadable(R.string.file_unreadable)
-        }
+        })
     }
 
     /** The shared file itself would not open; [res] says so. */

@@ -12,6 +12,7 @@ import com.her.data.repository.HerRepository
 import com.her.data.secure.AppSettingsStore
 import com.her.data.secure.LlmSettings
 import com.her.domain.AgentQueueItem
+import com.her.domain.imageNames
 import com.her.domain.promptText
 import com.her.domain.AgentRun
 import com.her.domain.AgentRunStatus
@@ -105,6 +106,8 @@ class AgentOrchestrator(
     private val weekStart: () -> java.time.DayOfWeek? = { null },
     /** Today's forecast as JSON for the morning note, or null when weather is off or unavailable. */
     private val weatherNote: suspend () -> String? = { null },
+    /** Photos waiting to go, let go once she has answered them. */
+    private val attachments: com.her.data.remote.Attachments? = null,
 ) {
     // ponytail: one lock for every run; a waiting chat makes a background run stop at its next round,
     // so chat waits at most one background call. Cancel that in-flight call too if one round is still too long.
@@ -154,6 +157,7 @@ class AgentOrchestrator(
         )
         if (!result.failed) {
             repo.markSent(pending.map { it.id })
+            attachments?.delete(pending.flatMap { it.imageNames() })
             // The reply is already on screen; feeling how the message landed comes after it.
             result.assistantText?.let { appraiser?.appraise(pending, it) }
         }
