@@ -50,6 +50,8 @@ import com.her.domain.ApiUsageDay
 import com.her.domain.CalendarEvent
 import com.her.domain.ChatMessage
 import com.her.domain.Commitment
+import com.her.domain.REPEATS
+import com.her.domain.nextDue
 import com.her.domain.DebugEvent
 import com.her.domain.CommitmentStatus
 import com.her.domain.Feeling
@@ -365,16 +367,22 @@ class HerRepository(
     suspend fun tasks() = db.taskDao().allActive().map { it.toDomain() }
     suspend fun getTask(id: String) = db.taskDao().get(id)?.toDomain()
     suspend fun saveTask(task: TaskItem) {
-        db.taskDao().upsert(task.copy(doneAt = if (task.status == TaskStatus.DONE) task.doneAt ?: nowMillis() else null).toEntity())
+        // A fresh tick on a repeating task (no doneAt yet) sends it round to its next time; one with no date counts from today.
+        val rolled = if (task.status == TaskStatus.DONE && task.doneAt == null && task.repeat in REPEATS) {
+            val zone = profileZone()
+            val from = task.dueAt ?: LocalDate.now(zone).atStartOfDay(zone).toInstant().toEpochMilli()
+            task.copy(status = TaskStatus.OPEN, dueAt = nextDue(from, task.repeat!!, zone, nowMillis()))
+        } else task
+        db.taskDao().upsert(rolled.copy(doneAt = if (rolled.status == TaskStatus.DONE) rolled.doneAt ?: nowMillis() else null).toEntity())
     }
 
     fun observeTasks(): Flow<List<TaskItem>> = db.taskDao().observeAll().map { rows -> rows.map { it.toDomain() } }
 
-    /** A task they typed on the Lists tab. */
-    suspend fun addTask(title: String) {
+    /** A task they typed on the Lists tab; one typed on Today is starred for it. */
+    suspend fun addTask(title: String, starred: Boolean = false) {
         val text = title.trim().take(MAX_ITEM_LENGTH).ifBlank { return }
         val now = nowMillis()
-        saveTask(TaskItem(newId(), text, null, TaskStatus.OPEN, null, null, null, now, now, deviceId, 1, null))
+        saveTask(TaskItem(newId(), text, null, TaskStatus.OPEN, null, null, null, now, now, deviceId, 1, null, starred = starred))
     }
 
     /** A change made by hand on the Lists tab. A dropped task is deleted. */
@@ -846,11 +854,12 @@ fun Goal.toJson() = JSONObject()
     .put("progressSummary", progressSummary).put("createdAt", createdAt).put("updatedAt", updatedAt)
     .put("deviceId", deviceId).put("version", version).put("deletedAt", deletedAt).toString()
 
-fun TaskEntity.toDomain() = TaskItem(id, title, description, status, dueAt, relatedProjectId, relatedGoalId, createdAt, updatedAt, deviceId, version, deletedAt, doneAt, position)
-fun TaskItem.toEntity() = TaskEntity(id, title, description, status, dueAt, relatedProjectId, relatedGoalId, createdAt, updatedAt, deviceId, version, deletedAt, doneAt, position)
+fun TaskEntity.toDomain() = TaskItem(id, title, description, status, dueAt, relatedProjectId, relatedGoalId, createdAt, updatedAt, deviceId, version, deletedAt, doneAt, position, starred, repeat)
+fun TaskItem.toEntity() = TaskEntity(id, title, description, status, dueAt, relatedProjectId, relatedGoalId, createdAt, updatedAt, deviceId, version, deletedAt, doneAt, position, starred, repeat)
 fun TaskItem.toJson() = JSONObject()
     .put("id", id).put("title", title).put("description", description).put("status", status.name)
     .put("dueAt", dueAt).put("doneAt", doneAt).put("relatedProjectId", relatedProjectId).put("relatedGoalId", relatedGoalId)
+    .put("starred", starred).put("repeat", repeat)
     .put("createdAt", createdAt).put("updatedAt", updatedAt).put("deviceId", deviceId)
     .put("version", version).put("deletedAt", deletedAt).toString()
 
@@ -878,14 +887,14 @@ fun Routine.toJson() = JSONObject()
     .put("updatedAt", updatedAt).put("deviceId", deviceId).put("version", version).put("deletedAt", deletedAt)
     .toString()
 
-fun GroceryEntity.toDomain() = GroceryItem(id, name, quantity, category, status, reason, recurrenceScore, notes, store, createdAt, updatedAt, deviceId, version, deletedAt, list, position, userEditedAt, dueAt, doneAt)
-fun GroceryItem.toEntity() = GroceryEntity(id, name, quantity, category, status, reason, recurrenceScore, notes, store, createdAt, updatedAt, deviceId, version, deletedAt, list, position, userEditedAt, dueAt, doneAt)
+fun GroceryEntity.toDomain() = GroceryItem(id, name, quantity, category, status, reason, recurrenceScore, notes, store, createdAt, updatedAt, deviceId, version, deletedAt, list, position, userEditedAt, dueAt, doneAt, starred)
+fun GroceryItem.toEntity() = GroceryEntity(id, name, quantity, category, status, reason, recurrenceScore, notes, store, createdAt, updatedAt, deviceId, version, deletedAt, list, position, userEditedAt, dueAt, doneAt, starred)
 fun GroceryItem.toJson() = JSONObject()
     .put("id", id).put("name", name).put("quantity", quantity).put("category", category)
     .put("status", status.name).put("reason", reason).put("recurrenceScore", recurrenceScore)
     .put("notes", notes).put("store", store).put("createdAt", createdAt).put("updatedAt", updatedAt)
     .put("deviceId", deviceId).put("version", version).put("deletedAt", deletedAt).put("list", list)
-    .put("position", position).put("dueAt", dueAt).put("doneAt", doneAt).toString()
+    .put("position", position).put("dueAt", dueAt).put("doneAt", doneAt).put("starred", starred).toString()
 
 fun ImportantDateEntity.toDomain() = ImportantDate(id, title, dateIso, recurrence, relatedPersonId, notes, importance, createdAt, updatedAt, deviceId, version, deletedAt)
 fun ImportantDate.toEntity() = ImportantDateEntity(id, title, dateIso, recurrence, relatedPersonId, notes, importance, createdAt, updatedAt, deviceId, version, deletedAt)

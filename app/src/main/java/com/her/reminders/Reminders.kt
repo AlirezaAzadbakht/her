@@ -212,14 +212,37 @@ class ReminderDelivery(
         repo.logActivity("reminder", "Done from the notification: ${reminder.message.take(80)}")
     }
 
-    /** Rings the same words again in [minutes] as a one-off, keeping any "only if still open" condition. */
-    suspend fun snooze(id: String, minutes: Long = SNOOZE_MINUTES): Reminder? {
+    /**
+     * "Tomorrow": a due time moves its task or list item a day on, so the item and its alarm stay in step;
+     * any other reminder rings again at this time tomorrow.
+     */
+    suspend fun tomorrow(id: String) {
+        val reminder = repo.getReminder(id) ?: return
+        val entityId = reminder.onlyIfEntityId
+        val zone = repo.profileZone()
+        fun dayOn(millis: Long) = Instant.ofEpochMilli(millis).atZone(zone).plusDays(1).toInstant().toEpochMilli()
+        if (id.startsWith(DUE_REMINDER_PREFIX) && entityId != null) {
+            // A task or item already gone or done has nothing left to move.
+            runCatching {
+                when (reminder.onlyIfEntityType) {
+                    "tasks" -> repo.editTask(entityId) { it.copy(dueAt = it.dueAt?.let(::dayOn)) }
+                    "groceries" -> repo.editListItem(entityId) { it.copy(dueAt = it.dueAt?.let(::dayOn)) }
+                }
+            }
+            repo.logActivity("reminder", "Moved to tomorrow: ${reminder.message.take(80)}")
+            return
+        }
+        snooze(id, until = dayOn(repo.clock.nowMillis()))
+    }
+
+    /** Rings the same words again in [minutes] (or at [until]) as a one-off, keeping any "only if still open" condition. */
+    suspend fun snooze(id: String, minutes: Long = SNOOZE_MINUTES, until: Long? = null): Reminder? {
         val reminder = repo.getReminder(id) ?: return null
         val now = repo.clock.nowMillis()
         val again = reminder.copy(
             id = newId(),
             trigger = ReminderTrigger.TIME,
-            fireAt = now + minutes * 60 * 1000,
+            fireAt = until ?: (now + minutes * 60 * 1000),
             repeat = ReminderRepeat.NONE,
             status = ReminderStatus.SCHEDULED,
             firedAt = null,
@@ -229,7 +252,7 @@ class ReminderDelivery(
             version = 1,
         )
         repo.saveReminder(again)
-        repo.logActivity("reminder", "Snoozed $minutes minutes: ${reminder.message.take(80)}")
+        repo.logActivity("reminder", if (until != null) "Snoozed until tomorrow: ${reminder.message.take(80)}" else "Snoozed $minutes minutes: ${reminder.message.take(80)}")
         return again
     }
 

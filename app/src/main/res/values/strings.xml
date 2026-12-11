@@ -312,4 +312,9 @@
     <string name="overdue">Overdue</string>
     <string name="later">Later</string>
     <string name="upcoming_empty">Nothing has a due date. Set one by tapping a task or item.</string>
+    <string name="today_empty">Nothing for today. Tap ☆ on a task or item to pin it here.</string>
+    <string name="starred">Starred</string>
+    <string name="star">Star for today</string>
+    <string name="unstar">Take off today</string>
+    <string name="next_week">Next week</string>
 </resources>

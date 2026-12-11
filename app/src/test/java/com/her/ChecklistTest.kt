@@ -397,6 +397,75 @@ class ChecklistTest {
     }
 
     @Test
+    fun aMonthlyTaskDueOnThe31stComesBackOnThe31st() {
+        val zone = java.time.ZoneId.of("UTC")
+        fun at(date: String) = java.time.LocalDate.parse(date).atTime(9, 0).atZone(zone).toInstant().toEpochMilli()
+        val jan31 = at("2027-01-31")
+        assertEquals(at("2027-02-28"), com.her.domain.nextDue(jan31, "MONTHLY", zone, jan31))
+        assertEquals("counted from the first date, not the short month", at("2027-03-31"), com.her.domain.nextDue(jan31, "MONTHLY", zone, at("2027-02-28")))
+        assertEquals("an overdue weekly one skips to the first time ahead", at("2027-02-14"), com.her.domain.nextDue(jan31, "WEEKLY", zone, at("2027-02-10")))
+        assertEquals(at("2028-01-31"), com.her.domain.nextDue(jan31, "YEARLY", zone, jan31))
+    }
+
+    @Test
+    fun aRepeatingTaskTickedComesRoundAgainAndUndoPutsItBack() = runBlocking {
+        val due = clock.peek() + 2 * 60 * 60 * 1000L
+        call("create_task", """{"title":"Review the pipeline","dueAt":"${Instant.ofEpochMilli(due)}","repeat":"WEEKLY","star":"STAR"}""")
+        val before = repo.tasks().single()
+        assertEquals("WEEKLY", before.repeat)
+        assertTrue(before.starred)
+        val done = call("update_task", """{"id":"Review the pipeline","status":"DONE","star":""}""")
+        assertEquals("OPEN", done.getString("status"))
+        val after = repo.getTask(before.id)!!
+        assertEquals(TaskStatus.OPEN, after.status)
+        assertEquals(due + 7 * DAY, after.dueAt)
+        assertTrue("an empty star leaves it starred", after.starred)
+
+        // Ticked on the tab: the same path, and undo restores the row as it was.
+        repo.editTask(before.id) { it.copy(status = TaskStatus.DONE) }
+        assertEquals(due + 14 * DAY, repo.getTask(before.id)!!.dueAt)
+        repo.restoreTasks(listOf(after))
+        assertEquals(due + 7 * DAY, repo.getTask(before.id)!!.dueAt)
+
+        call("update_task", """{"id":"Review the pipeline","repeat":"NONE"}""")
+        repo.editTask(before.id) { it.copy(status = TaskStatus.DONE) }
+        assertEquals("no longer repeating, a tick closes it", TaskStatus.DONE, repo.getTask(before.id)!!.status)
+    }
+
+    @Test
+    fun tomorrowOnADueNotificationMovesTheTaskItselfAndOnOthersRingsAgain() = runBlocking {
+        val alarms = com.her.reminders.FakeReminderAlarms()
+        val delivery = com.her.reminders.ReminderDelivery(repo, object : com.her.notify.Notifier(context) {})
+        val at = clock.peek() + 60 * 60 * 1000L
+        repo.addTask("Call the bank")
+        val task = repo.tasks().single().id
+        repo.editTask(task) { it.copy(dueAt = at) }
+        alarms.syncDueReminders(repo)
+        delivery.tomorrow("due-$task")
+        alarms.syncDueReminders(repo)
+        assertEquals(at + DAY, repo.getTask(task)!!.dueAt)
+        assertEquals("one alarm, moved with it", mapOf("due-$task" to at + DAY), alarms.armed.toMap())
+
+        call("set_reminder", """{"message":"Stretch","when":"${Instant.ofEpochMilli(at)}"}""")
+        val stretch = repo.reminders().single { it.message == "Stretch" }
+        delivery.tomorrow(stretch.id)
+        val again = repo.reminders().single { it.message == "Stretch" && it.id != stretch.id }.fireAt!!
+        // The fake clock ticks on each read.
+        assertTrue("about a day from now: $again", again - (clock.peek() + DAY) in -100L..100L)
+    }
+
+    @Test
+    fun aStarredItemIsMarkedForHerAndANewStarredTaskComesFromToday() = runBlocking {
+        call("add_grocery", """{"name":"Milk","star":"STAR"}""")
+        repo.addTask("Board deck", starred = true)
+        repo.addTask("Water the plants")
+        assertTrue(repo.groceries().single().starred)
+        assertEquals(listOf("Board deck"), repo.tasks().filter { it.starred }.map { it.title })
+        call("update_grocery", """{"id":"${repo.groceries().single().id}","star":"UNSTAR"}""")
+        assertTrue(!repo.groceries().single().starred)
+    }
+
+    @Test
     fun aPastedListLosesItsBullets() {
         assertEquals(
             listOf("Milk", "Eggs", "Bread", "Rice", "Tea"),

@@ -193,6 +193,8 @@ data class TaskItem(
     val deletedAt: Long?,
     val doneAt: Long? = null,
     val position: Int = 0,
+    val starred: Boolean = false,
+    val repeat: String? = null,
 )
 
 data class Commitment(
@@ -257,6 +259,26 @@ fun GroceryItem.dueAgain(now: Long): Boolean {
     return now - bought >= gap
 }
 
+/** How a task can repeat; ticking one moves its due date on instead of closing it. */
+val REPEATS = listOf("DAILY", "WEEKLY", "MONTHLY", "YEARLY")
+
+/**
+ * The first time after [now] that a task due at [dueAt] and repeating [repeat] comes round again. Counted from
+ * [dueAt] each time, so a monthly one due on the 31st is back on the 31st after a short month.
+ */
+fun nextDue(dueAt: Long, repeat: String, zone: java.time.ZoneId, now: Long): Long {
+    val start = java.time.Instant.ofEpochMilli(dueAt).atZone(zone)
+    fun at(k: Long) = when (repeat) {
+        "DAILY" -> start.plusDays(k)
+        "WEEKLY" -> start.plusWeeks(k)
+        "MONTHLY" -> start.plusMonths(k)
+        else -> start.plusYears(k)
+    }.toInstant().toEpochMilli()
+    var k = 1L
+    while (at(k) <= now) k++
+    return at(k)
+}
+
 /** "Packing " and "packing" are one list; blank means groceries. */
 fun listName(raw: String?): String = raw?.trim()?.lowercase()?.ifBlank { null } ?: DEFAULT_LIST
 
@@ -281,6 +303,7 @@ data class GroceryItem(
     val userEditedAt: Long? = null,
     val dueAt: Long? = null,
     val doneAt: Long? = null,
+    val starred: Boolean = false,
 )
 
 data class ImportantDate(

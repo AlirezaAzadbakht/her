@@ -92,7 +92,8 @@ class ContextBuilder(
         val people = repo.people().capped("People", 12).sortedBy { it.createdAt }
         val projects = repo.projects().capped("Projects", 10).sortedBy { it.createdAt }
         val goals = repo.goals().filter { it.status.name == "ACTIVE" }.capped("Goals", 10).sortedBy { it.createdAt }
-        val tasks = repo.tasks().filter { it.status.name == "OPEN" }.capped("Tasks", 12)
+        // Starred ones are what they picked for today, so they are never the ones cut.
+        val tasks = repo.tasks().filter { it.status.name == "OPEN" }.sortedByDescending { it.starred }.capped("Tasks", 12)
         val commitments = repo.commitments().filter { it.status.name == "OPEN" }.capped("Commitments", 12)
         val loops = repo.openLoops().filter { it.status.name == "OPEN" }.capped("Open loops", 8)
         val routineSchedules = repo.companionRecords().filter { it.kind == "SCHEDULE" }.associateBy { it.parentId }
@@ -251,8 +252,13 @@ class ContextBuilder(
                 }
                 "questionId=${it.id} v${it.version} [${it.status}] sourceId=${it.sourceId} sourceType=$sourceType: ${it.content}"
             })
-            appendSection("Tasks", tasks.map { "${it.id} | ${it.title} [${it.status}]${due(it.dueAt, now, zone)}" }, hidden["Tasks"] ?: 0)
-            appendSection("Commitments", commitments.map { "${it.id} | ${it.title} [${it.status}]${due(it.dueAt, now, zone)}" }, hidden["Commitments"] ?: 0)
+            val projectNames = projects.associate { it.id to it.name }
+            appendSection("Tasks (★ = starred for today)", tasks.map {
+                "${it.id} | ${if (it.starred) "★ " else ""}${it.title} [${it.status}]${due(it.dueAt, now, zone)}" +
+                    (it.repeat?.let { r -> " repeats ${r.lowercase()}" } ?: "") +
+                    (it.relatedProjectId?.let { p -> " project: ${projectNames[p] ?: p}" } ?: "")
+            }, hidden["Tasks"] ?: 0)
+            appendSection("Commitments (what they promised)", commitments.map { "${it.id} | ${it.title}${it.promisedTo?.let { to -> " to $to" } ?: ""} [${it.status}]${due(it.dueAt, now, zone)}" }, hidden["Commitments"] ?: 0)
             appendSection("Reminders", reminders, hidden["Reminders"] ?: 0)
             // Names only: coordinates never go to the model.
             appendSection("Saved places (save_place)", places.map { it.name })
@@ -270,13 +276,13 @@ class ContextBuilder(
             appendSection("Finished lists (show_list to see one, remove_list or clear_purchased_groceries untick=true to reuse)", finished.map { (name, items) -> "$name (${items.size} done)" })
             (lists - finished.keys).entries.sortedBy { it.key != com.her.domain.DEFAULT_LIST }.forEach { (name, items) ->
                 if (name == com.her.domain.DEFAULT_LIST) {
-                    appendSection("Groceries", items.take(20).map { "${it.id} | ${listOfNotNull(it.name, it.quantity, it.reason).joinToString(" ")} [${it.status}]${due(it.dueAt, now, zone)}" }, (items.size - 20).coerceAtLeast(0))
+                    appendSection("Groceries", items.take(20).map { "${it.id} | ${if (it.starred) "★ " else ""}${listOfNotNull(it.name, it.quantity, it.reason).joinToString(" ")} [${it.status}]${due(it.dueAt, now, zone)}" }, (items.size - 20).coerceAtLeast(0))
                 } else {
                     val ordered = items.sortedWith(compareBy({ it.position }, { it.createdAt }))
                     // When it doesn't all fit, open steps win the room: they are what she acts on.
                     val shown = ordered.sortedBy { it.status.name == "PURCHASED" }.take(SECTION_LINES).toSet()
                     appendSection("List \"$name\" (checklist; grocery tools and add_list_items with list=\"$name\")", ordered.filter { it in shown }.map {
-                        "${it.id} | ${if (it.status.name == "PURCHASED") "[x]" else "[ ]"} ${listOfNotNull(it.name, it.quantity, it.reason).joinToString(" ")}${it.notes?.let { n -> " (note: $n)" }.orEmpty()}${if (it.status.name == "PURCHASED") "" else due(it.dueAt, now, zone)}"
+                        "${it.id} | ${if (it.status.name == "PURCHASED") "[x]" else "[ ]"} ${if (it.starred) "★ " else ""}${listOfNotNull(it.name, it.quantity, it.reason).joinToString(" ")}${it.notes?.let { n -> " (note: $n)" }.orEmpty()}${if (it.status.name == "PURCHASED") "" else due(it.dueAt, now, zone)}"
                     }, items.size - shown.size)
                 }
             }

@@ -12,7 +12,9 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - Groceries sort themselves by aisle (dairy, produce…) once items have one. Set it when editing an item, or Her fills it in.
 - **Buy again?** Things you buy regularly show up above your groceries when it's about time, one tap to add. Her may offer them too when you talk about shopping.
 - A due time now rings. Give a task or list item a due date with a time, in the **Lists** tab or by telling Her, and you get a reminder then. It's called off when you tick or delete the item, and **Done** on the notification ticks it.
-- **Upcoming**, the first chip in the **Lists** tab, shows everything with a due date from every list: overdue, today, tomorrow and later.
+- **Upcoming**, a chip in the **Lists** tab, shows everything with a due date from every list: overdue, today, tomorrow and later.
+- **Today**, now the first chip in the **Lists** tab, shows what you starred and what's due today or overdue, from every list. Tap ☆ on any row to pin it there, or ask Her ("star the board deck"). Her morning note leads with your starred things, and if you have many due, she suggests three to focus on.
+- Push something on in one tap: editing a task or item has **Tomorrow** and **Next week** buttons, and a due-time notification has **Tomorrow**, which moves the item itself a day on.
 
 ### Changed
 - In the **Lists** tab, what's done also folds away under its heading. On Groceries it starts folded, so what you bought doesn't bury what you still need.
