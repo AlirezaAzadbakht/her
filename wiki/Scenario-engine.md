@@ -50,7 +50,7 @@ Gradle properties (passed through as system properties):
 - `replay` needs no `.env` and no network. It pins the harness clock to the recorded start and serves responses in order. Scenarios without a cassette are reported as `SKIP`.
 - Each call has a fingerprint over the tool schemas, the message roles, tool-call names, and user text. System text and tool payloads are left out because they carry the time and random ids. If a tool schema changes or the agent takes a different path, replay fails with "request drifted at call N". Re-record that scenario.
 - Prompt wording changes do **not** break replay, so rerun live after editing `Identity.kt`.
-- Commit cassettes together with the change that made them pass.
+- Commit cassettes together with the change that made them pass. The `ci-core` ones are scripted: `make cassettes` rewrites them, and a plain unit-test run leaves them alone.
 - Replay stores judge pass/fail on the cassette and does not re-grade. Cached prompt tokens are stored so `max_input_tokens` matches live.
 - Core scenarios carry the `ci-core` tag. CI runs `scenarioTest -Pscenario.mode=replay -Pscenario.filter=ci-core -Pscenario.requireCassettes=true`. Locally: `make scenarios-replay`.
 

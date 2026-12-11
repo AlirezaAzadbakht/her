@@ -12,7 +12,9 @@ The repo is set up to run **without Android Studio**, using a gitignored tree un
 | `.toolchain/gradle-home` | `GRADLE_USER_HOME` |
 | `.toolchain/avd` | `ANDROID_AVD_HOME` — AVD name **`her`** |
 
-`scripts/setup-toolchain.sh` downloads SDK zips from a Tencent AndroidSDK mirror (`ANDROID_SDK_MIRROR` to override) because `dl.google.com` is often unreachable. It writes `local.properties` `sdk.dir`.
+`scripts/setup-toolchain.sh` fills `.toolchain/` on Linux x64: a Temurin JDK 17 (`JDK_URL` to override), Gradle 9.6.0 (`GRADLE_URL`), and SDK zips from a Tencent AndroidSDK mirror (`ANDROID_SDK_MIRROR`), because `dl.google.com` is often unreachable. It writes `sdk.dir` to `local.properties`, unless that file already exists. The emulator and AVD are not included.
+
+`scripts/env.sh` uses `BASH_SOURCE`, so source it from bash, not zsh. From another worktree, source the main checkout's copy: `bash -c 'source ../her/scripts/env.sh && gradle …'`.
 
 Always:
 
@@ -61,7 +63,7 @@ All tests are JVM / Robolectric unit tests under `app/src/test/java/com/her/`. T
 |------|----------------|
 | `HerSimulationTest` | Scripted first days through real Room + tools (no live LLM). Writes `build/reports/her-simulation.html` and `.txt` under the test working directory |
 | `ScenarioPoolValidationTest` | Parses `scenarios/*.json` with no LLM calls |
-| `CoreCassetteTest` | Records and replays `ci-core` cassettes with a scripted model (no live LLM) |
+| `CoreCassetteTest` | Records and replays `ci-core` cassettes with a scripted model (no live LLM), into `app/build/cassettes`. `make cassettes` writes them to `scenarios/cassettes` for committing |
 | `ScenarioEngineTest` | Live-LLM pool; **not** in `testDebugUnitTest`. CI replays `ci-core` cassettes. Run `make scenarios`. See [Scenario engine](Scenario-engine.md) |
 | `MarkdownParserTest` | Local chat markdown |
 | `EnumParseTest` | `cancelled` → `DROPPED` |

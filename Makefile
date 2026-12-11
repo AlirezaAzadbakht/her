@@ -9,13 +9,14 @@ AVD := her
 PKG := com.her.debug
 ACTIVITY := $(PKG)/com.her.MainActivity
 
-.PHONY: help emulate apk stop test scenarios scenario scenarios-record scenario-record scenarios-replay scenarios-compare
+.PHONY: help emulate apk stop test cassettes scenarios scenario scenarios-record scenario-record scenarios-replay scenarios-compare
 
 help:
 	@echo "make emulate  - boot the her AVD, install the debug APK, launch the app"
 	@echo "make apk      - assemble the debug APK (always rebuilds)"
 	@echo "make stop     - stop the running emulator"
-	@echo "make test     - run the offline unit tests"
+	@echo "make test     - run the offline unit tests and lint (as CI does)"
+	@echo "make cassettes - rewrite the scripted ci-core cassettes CI replays (after a prompt or tool change)"
 	@echo "make scenarios - run the scenario pool against the live LLM from .env"
 	@echo "make scenario ID=system-calendar-create-event - run one scenario"
 	@echo "make scenarios-record - run live and save passing attempts as cassettes"
@@ -25,7 +26,11 @@ help:
 
 test:
 	source "$(ROOT)/scripts/env.sh"
-	gradle :app:testDebugUnitTest
+	gradle :app:testDebugUnitTest :app:lintDebug
+
+cassettes:
+	source "$(ROOT)/scripts/env.sh"
+	gradle :app:testDebugUnitTest --tests com.her.scenario.CoreCassetteTest -Pcassettes.record=true
 
 scenarios-record:
 	source "$(ROOT)/scripts/env.sh"

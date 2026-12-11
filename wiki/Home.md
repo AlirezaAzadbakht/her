@@ -49,6 +49,10 @@ The model proposes tool calls. The app validates schemas, enforces budgets, perm
 
 - [Personal support](Personal-support.md): correctable memory, capacity planning, recurrence, decisions and focused briefings.
 
+- [Ongoing support](Ongoing-support.md): life threads, check-ins and meeting prep, all inside the one conversation.
+
+- [Learning](Learning.md): roadmaps, lessons, practice and reviews, taught in the conversation.
+
 - [Emotional understanding](Emotional-understanding.md): evidence-backed feelings, purpose, recalled support lessons, continuity and quiet reflection.
 
 - [Personality](Personality.md): six traits seeded from her name, grown nightly, changed gradually when asked.

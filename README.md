@@ -156,13 +156,13 @@ See [Local development](wiki/Local-development.md) for emulator and Make targets
 
 ## Testing
 
-**Unit tests** (run in CI):
+**Unit tests and lint** (run in CI):
 
 ```bash
-./gradlew testDebugUnitTest
+make test
 ```
 
-**Scenarios** exercise real behavior against a live LLM and are not part of CI. They read `LLM_API_BASE_URL`, `LLM_MODEL_IDENTIFIER`, and `LLM_API_SECRET_KEY` from the repo-root `.env`:
+**Scenarios** exercise real behavior against a live LLM. The full pool runs weekly in CI, and every push replays the `ci-core` scenarios offline from their scripted cassettes. Running them live reads `LLM_API_BASE_URL`, `LLM_MODEL_IDENTIFIER`, and `LLM_API_SECRET_KEY` from the repo-root `.env`:
 
 ```bash
 make scenarios
@@ -242,6 +242,8 @@ Then add these repository secrets (`Settings → Secrets and variables → Actio
 ## Credits
 
 The loading orbs are [thinking-orbs](https://github.com/Jakubantalik/Libraries.dev/tree/main/packages/thinking-orbs) by Jakub Antalik (MIT), ported to Kotlin and checked against its golden vectors. See [`third_party/thinking-orbs`](third_party/thinking-orbs/README.md).
+
+The fonts are [Comfortaa](https://github.com/googlefonts/comfortaa) by Johan Aakerlund and [Vazirmatn](https://github.com/rastikerdar/vazirmatn) by Saber Rastikerdar, both under the SIL Open Font License 1.1. See [`third_party/comfortaa`](third_party/comfortaa/OFL.txt) and [`third_party/vazirmatn`](third_party/vazirmatn/OFL.txt).
 
 ## Contributing
 

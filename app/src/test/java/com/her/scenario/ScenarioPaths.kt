@@ -23,6 +23,8 @@ object ScenarioPaths {
 
     fun cassettesDir(root: File = repoRoot()): File = File(scenariosDir(root), "cassettes")
 
+    fun scratchCassettesDir(root: File = repoRoot()): File = File(root, "app/build/cassettes")
+
     fun envFile(root: File = repoRoot()): File = File(root, ".env")
 
     fun reportsDir(root: File = repoRoot()): File = File(root, "build/reports/scenarios")

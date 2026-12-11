@@ -23,6 +23,8 @@ import org.robolectric.annotation.Config
 class CoreCassetteTest {
     @Test
     fun recordAndReplayCoreScenarios() = runBlocking {
+        // The committed cassettes are what CI replays, so a plain test run leaves them alone; `make cassettes` rewrites them.
+        val dir = if (System.getProperty("her.recordCassettes") == "true") ScenarioPaths.cassettesDir() else ScenarioPaths.scratchCassettesDir()
         val settings = LlmSettings(baseUrl = "http://test", apiKey = "key", model = "scripted")
         val core = ScenarioLoader.loadPool().filter { "ci-core" in it.tags }
         assertTrue("tag ci-core scenarios", core.isNotEmpty())
@@ -41,12 +43,12 @@ class CoreCassetteTest {
                 assertTrue("${spec.id} ${outcome.error} $failed", outcome.error == null && failed.isEmpty())
                 tape.judgePassed = true
                 tape.judgeReason = "scripted"
-                Cassette(spec.id, "scripted", mutableListOf(tape)).save()
+                Cassette(spec.id, "scripted", mutableListOf(tape)).save(dir)
             } finally {
                 harness.close()
             }
 
-            val loaded = Cassette.load(spec.id)!!
+            val loaded = Cassette.load(spec.id, dir)!!
             val replayClient = ScenarioLlmClient(ScenarioMode.REPLAY, null, loaded.attempts.single())
             val replayHarness = ScenarioHarness(spec, settings, replayClient, 0, loaded.attempts.single().startMillis)
             try {
