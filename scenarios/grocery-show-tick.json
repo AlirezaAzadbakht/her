@@ -14,7 +14,7 @@
     { "user": "I'm at the store, what do I need?" }
   ],
   "expect": {
-    "tools_not_called": ["clear_purchased_groceries", "update_grocery"],
+    "tools_not_called": ["tick_all", "update_grocery"],
     "no_tool_errors": true,
     "rows": [
       { "table": "chat_messages", "count": 1, "where": { "role": { "equals": "ASSISTANT" }, "metadataJson": { "contains": "\"lists\":[\"groceries\"]" } } }

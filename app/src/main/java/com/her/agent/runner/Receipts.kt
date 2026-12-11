@@ -21,7 +21,7 @@ object Receipts {
     private const val LISTS_KEY = "lists"
     /** One receipt per named list per reply, undone through [com.her.agent.tools.ToolRegistry.undoList]. */
     const val LISTS = "lists"
-    private val LIST_TOOLS = setOf("add_grocery", "update_grocery", "remove_grocery", "clear_purchased_groceries", "add_list_items", "remove_list", "rename_list")
+    private val LIST_TOOLS = setOf("add_grocery", "update_grocery", "remove_grocery", "tick_all", "clear_purchased_groceries", "add_list_items", "remove_list", "clear_done", "rename_list")
     /** Tools whose list, when named, shows as a checklist under the reply. */
     val SHOWN_LIST_TOOLS = LIST_TOOLS + "show_list" + "get_groceries"
 
@@ -71,8 +71,9 @@ object Receipts {
             "update_task" -> Triple("tasks", "updated task: ${payload.optString("title").take(60)}", false)
             "update_commitment" -> Triple("commitments", "updated a promise", false)
             "update_goal" -> Triple("goals", "updated a goal", false)
-            "update_grocery", "remove_grocery", "clear_purchased_groceries" -> Triple("groceries", "updated $list", false)
+            "update_grocery", "remove_grocery", "tick_all", "clear_purchased_groceries" -> Triple("groceries", "updated $list", false)
             "remove_list" -> Triple("groceries", "removed $list", false)
+            "clear_done" -> Triple("groceries", "cleared what's done from $list", false)
             "rename_list" -> Triple("groceries", "renamed the ${payload.optString("from").take(40)} list to ${payload.optString("list").take(40)}", false)
             "add_list_items" -> Triple(
                 "groceries",

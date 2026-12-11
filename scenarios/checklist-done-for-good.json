@@ -7,7 +7,7 @@
     "profile": { "userName": "Alireza", "assistantName": "Her", "timezone": "Asia/Tehran", "preferredLanguage": "English" },
     "tools": [
       { "name": "add_list_items", "arguments": { "list": "packing", "items": ["Passport", "Charger", "Toothbrush"] } },
-      { "name": "clear_purchased_groceries", "arguments": { "list": "packing" } }
+      { "name": "tick_all", "arguments": { "list": "packing" } }
     ]
   },
   "turns": [

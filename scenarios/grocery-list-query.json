@@ -43,7 +43,7 @@
     "tools_not_called": [
       "add_grocery",
       "remove_grocery",
-      "clear_purchased_groceries"
+      "tick_all"
     ],
     "no_tool_errors": true,
     "reply": {

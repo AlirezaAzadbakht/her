@@ -109,7 +109,7 @@ class ReceiptsTest {
         val result = tools.execute("add_grocery", """{"name":"passport","list":"Packing"}""")
         val receipt = Receipts.describe("add_grocery", """{"name":"passport","list":"Packing"}""", result.payloadJson)!!
         assertEquals("added passport to the packing list", receipt.label)
-        assertEquals("updated the packing list", Receipts.describe("clear_purchased_groceries", "{}", """{"ok":true,"list":"packing"}""")!!.label)
+        assertEquals("updated the packing list", Receipts.describe("tick_all", "{}", """{"ok":true,"list":"packing"}""")!!.label)
         assertEquals("removed the packing list", Receipts.describe("remove_list", "{}", """{"ok":true,"list":"packing"}""")!!.label)
         assertEquals("updated groceries", Receipts.describe("update_grocery", """{"id":"g1"}""", """{"ok":true,"list":"groceries"}""")!!.label)
         assertEquals("added 2 items to the room list", Receipts.describe("add_list_items", """{"list":"room","items":["a","b"],"replace":""}""", """{"ok":true,"list":"room"}""")!!.label)

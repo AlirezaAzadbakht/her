@@ -159,8 +159,8 @@ internal fun ToolRegistry.registerEntityTools() {
     }
     register(
         "update_task",
-        "Update a task by id or exact title, including moving its due time.",
-        objSchema("id" to str("Task id or title"), "status" to enumField<TaskStatus>(), "title" to str(), "description" to str(), "dueAt" to str(WHEN_HINT), "relatedProjectId" to str("Move it under this project (id or name)"), starField, repeatField, required = listOf("id")),
+        "Update a task by id or exact title, including moving its due time. Status DROPPED deletes it.",
+        objSchema("id" to str("Task id or title"), "status" to enumField<TaskStatus>(), "title" to str(), "position" to num("1 = first among open tasks"), "description" to str(), "dueAt" to str(WHEN_HINT), "relatedProjectId" to str("Move it under this project (id or name)"), starField, repeatField, required = listOf("id")),
     ) { args ->
         val existing = requireTask(args.requiredString("id"))
         val status = parseEnum<TaskStatus>(
@@ -181,6 +181,12 @@ internal fun ToolRegistry.registerEntityTools() {
                 deletedAt = if (status == TaskStatus.DROPPED) nowMillis() else existing.deletedAt,
             ),
         )
+        // Models fill unused fields with 0, so only a real place (1 or more) moves it.
+        args.optDouble("position").takeIf { it >= 1 }?.let { position ->
+            val others = repo.tasks().filter { it.status == TaskStatus.OPEN && it.id != existing.id }.sortedWith(compareBy({ it.position }, { it.createdAt }))
+            val at = (position.toInt() - 1).coerceIn(0, others.size)
+            repo.reorderTasks((others.take(at).map { it.id } + existing.id + others.drop(at).map { it.id }))
+        }
         // A repeating task ticked done is open again, at its next time.
         val saved = repo.getTask(existing.id)!!
         jsonObjectOf("ok" to true, "id" to existing.id, "title" to saved.title, "status" to saved.status.name).apply {
@@ -283,7 +289,7 @@ internal fun ToolRegistry.registerEntityTools() {
             }
         }
     }
-    register("update_grocery", "Update an item on the grocery list or a named list (PURCHASED ticks it). Set list only to move it to another list.", objSchema("id" to str(), "status" to enumField<GroceryStatus>(), "quantity" to str(), "name" to str("Rename"), "notes" to str(), "dueAt" to str(WHEN_HINT), listField, "position" to num("1 = first"), starField, required = listOf("id"))) { args ->
+    register("update_grocery", "Update an item on the grocery list or a named list (PURCHASED ticks it). Set list only to move it to another list.", objSchema("id" to str(), "status" to enumField<GroceryStatus>(), "quantity" to str(), "name" to str("Rename"), "notes" to str(), "category" to str("Aisle, such as dairy or produce"), "dueAt" to str(WHEN_HINT), listField, "position" to num("1 = first"), starField, required = listOf("id"))) { args ->
         repo.learningTransaction {
             val existing = findListItem(args.requiredString("id"), null)
             val list = args.optStringOrNull("list")?.let { listName(it) } ?: existing.list
@@ -293,6 +299,7 @@ internal fun ToolRegistry.registerEntityTools() {
                 name = args.optStringOrNull("name")?.trim()?.take(MAX_ITEM_LENGTH) ?: existing.name,
                 // Models send unused fields as "", so an empty note keeps the one there ("leave alone" must survive a tick).
                 notes = args.optStringOrNull("notes")?.trim() ?: existing.notes,
+                category = args.optStringOrNull("category")?.trim()?.lowercase()?.ifEmpty { null } ?: existing.category,
                 dueAt = parseDeadline(args.optStringOrNull("dueAt")) ?: existing.dueAt,
                 starred = args.star(existing.starred),
                 list = list,
@@ -369,8 +376,8 @@ internal fun ToolRegistry.registerEntityTools() {
         jsonObjectOf("ok" to true, "list" to list, "items" to JSONArray(items.map { JSONObject(it.toJson()) }))
     }
     register(
-        "clear_purchased_groceries",
-        "Mark active groceries purchased, optionally keeping some, as in bought everything except eggs. With list set, tick off that named list instead, as in everything is packed.",
+        "tick_all",
+        "Tick off every open grocery, optionally keeping some, as in bought everything except eggs. With list set, tick off that named list instead, as in everything is packed.",
         objSchema("except" to arr("Names to keep"), listField, "untick" to bool("Untick all instead, to reuse the list")),
     ) { args ->
         val (from, to) = if (args.optBoolean("untick")) GroceryStatus.PURCHASED to GroceryStatus.ACTIVE else GroceryStatus.ACTIVE to GroceryStatus.PURCHASED
@@ -385,8 +392,31 @@ internal fun ToolRegistry.registerEntityTools() {
         if (from != to && repo.groceries().any { it.list == to }) throw ToolValidationException("There is already a list named $to: move items one by one with update_grocery")
         changeWholeList(JSONObject(), from) { it.copy(list = to) }.put("list", to).put("from", from)
     }
-    register("remove_list", "Delete a whole list.", objSchema("list" to str(), required = listOf("list"))) { args ->
-        changeWholeList(args, listName(args.requiredString("list"))) { it.copy(status = GroceryStatus.DROPPED) }
+    register(
+        "remove_list",
+        "Delete a whole named list and everything on it, when they ask to delete, remove or get rid of a list. They can undo it.",
+        objSchema("list" to str(), required = listOf("list")),
+    ) { args ->
+        val list = namedList(args.requiredString("list"))
+        if (list == DEFAULT_LIST) throw ToolValidationException("The grocery list stays, since buy again learns from it: remove items with remove_grocery, or tick_all")
+        changeWholeList(args, list) { it.copy(status = GroceryStatus.DROPPED) }
+    }
+    register(
+        "clear_done",
+        "Clear the ticked items off a named list, deleting them, or with list tasks, the finished tasks, as in clear the done ones. Open items stay.",
+        objSchema("list" to str("A named list, or tasks"), required = listOf("list")),
+    ) { args ->
+        val raw = listName(args.requiredString("list"))
+        if (raw == "tasks" && repo.groceries().none { it.list == raw }) {
+            val now = nowMillis()
+            val done = repo.tasks().filter { it.status == TaskStatus.DONE }
+            done.forEach { repo.saveTask(it.copy(status = TaskStatus.DROPPED, deletedAt = now, updatedAt = now, version = it.version + 1)) }
+            return@register jsonObjectOf("ok" to true, "list" to "tasks", "removed" to done.size)
+        }
+        val list = namedList(raw)
+        // Bought groceries are what buy again learns from.
+        if (list == DEFAULT_LIST) throw ToolValidationException("Bought groceries stay, since buy again learns from them")
+        changeWholeList(args, list) { if (it.status == GroceryStatus.PURCHASED) it.copy(status = GroceryStatus.DROPPED) else null }
     }
 
     register("get_important_dates", "List important dates.", objSchema()) { jsonObjectOf("ok" to true, "dates" to JSONArray(repo.importantDates().map { JSONObject(it.toJson()) })) }
@@ -490,6 +520,14 @@ private suspend fun ToolRegistry.changeWholeList(args: JSONObject, list: String,
         }
         jsonObjectOf("ok" to true, "list" to list, "skipped" to skipped, "undo" to undo)
     }
+}
+
+/** A list that exists, or an error naming the ones that do, so a near miss isn't reported as done. */
+private suspend fun ToolRegistry.namedList(raw: String): String {
+    val list = listName(raw)
+    val names = repo.groceries().map { it.list }.distinct()
+    if (list !in names) throw ToolValidationException("No list named $list; lists: ${names.joinToString()}")
+    return list
 }
 
 /** They changed it by hand after this turn began, so her change, written before she saw theirs, must not land. */

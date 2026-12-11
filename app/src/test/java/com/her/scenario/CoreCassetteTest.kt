@@ -104,7 +104,7 @@ class CoreCassetteTest {
                 "grocery-add-then-clear" -> if (user.contains("bought", ignoreCase = true)) {
                     tools(
                         "add_grocery" to """{"name":"eggs"}""",
-                        "clear_purchased_groceries" to """{"except":["eggs"]}""",
+                        "tick_all" to """{"except":["eggs"]}""",
                     )
                 } else {
                     tools(

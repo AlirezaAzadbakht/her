@@ -194,11 +194,11 @@ class ChecklistTest {
         repo.setListItemDone(desk, true)
         repo.setListItemDone(desk, false)
         val args = """{"list":"room"}"""
-        val done = call("clear_purchased_groceries", args)
+        val done = call("tick_all", args)
         assertEquals(listOf("Clear the desk"), (0 until done.getJSONArray("skipped").length()).map { done.getJSONArray("skipped").getString(it) })
         assertEquals(listOf(GroceryStatus.PURCHASED, GroceryStatus.ACTIVE, GroceryStatus.PURCHASED), items("room").map { it.status })
         tools.turnStartedAt = Long.MAX_VALUE
-        val receipt = Receipts.describe("clear_purchased_groceries", args, done.toString())!!
+        val receipt = Receipts.describe("tick_all", args, done.toString())!!
         assertTrue(receipt.undoable)
         assertTrue(tools.undoList(receipt.undo))
         assertTrue(items("room").all { it.status == GroceryStatus.ACTIVE })
@@ -277,7 +277,7 @@ class ChecklistTest {
     @Test
     fun aListFinishedOverADayAgoShrinksToItsName() = runBlocking {
         room()
-        call("clear_purchased_groceries", """{"list":"room"}""")
+        call("tick_all", """{"list":"room"}""")
         assertTrue("just finished: ids stay so she can untick one", bundle().contains("[x] Clear the desk"))
         clock.advance(25 * 60 * 60 * 1000L)
         val later = bundle()
@@ -288,8 +288,8 @@ class ChecklistTest {
     @Test
     fun aWholeListIsRemovedOrResetAndUndoBringsItBack() = runBlocking {
         room()
-        call("clear_purchased_groceries", """{"list":"room"}""")
-        val reset = call("clear_purchased_groceries", """{"list":"room","untick":true}""")
+        call("tick_all", """{"list":"room"}""")
+        val reset = call("tick_all", """{"list":"room","untick":true}""")
         assertEquals(List(3) { GroceryStatus.ACTIVE }, items("room").map { it.status })
         assertTrue(tools.undoList(reset.getJSONArray("undo").toString()))
         assertEquals(List(3) { GroceryStatus.PURCHASED }, items("room").map { it.status })
@@ -645,6 +645,36 @@ class ChecklistTest {
         repo = HerRepository(db, settings, clock)
         assertEquals(listOf("passport", "socks"), repo.observeList("packing").first().map { it.name })
         assertNull(repo.getGrocery("p1")?.userEditedAt)
+    }
+
+    @Test
+    fun herCanDoWhatTheListsMenuDoes() = runBlocking {
+        room()
+        val miss = tools.execute("remove_list", """{"list":"trip"}""")
+        assertFalse("a near miss isn't reported as done", miss.ok)
+        assertTrue(miss.payloadJson, miss.payloadJson.contains("room"))
+        call("add_grocery", """{"name":"Milk"}""")
+        assertFalse("groceries stay", tools.execute("remove_list", """{"list":"groceries"}""").ok)
+        assertFalse("bought groceries stay", tools.execute("clear_done", """{"list":"groceries"}""").ok)
+
+        call("update_grocery", """{"id":"${id("room", "Clear the desk")}","status":"PURCHASED"}""")
+        val cleared = call("clear_done", """{"list":"Room"}""")
+        assertEquals(listOf("Put clothes in the basket", "Take out the trash"), names("room"))
+        assertTrue(tools.undoList(cleared.getJSONArray("undo").toString()))
+        assertEquals(3, names("room").size)
+
+        val milk = items("groceries").single().id
+        call("update_grocery", """{"id":"$milk","category":"Dairy"}""")
+        assertEquals("dairy", repo.getGrocery(milk)!!.category)
+
+        val a = call("create_task", """{"title":"A"}""").getString("id")
+        val b = call("create_task", """{"title":"B"}""").getString("id")
+        call("update_task", """{"id":"$a","position":1}""")
+        call("update_task", """{"id":"$b","position":0}""")
+        assertEquals("A goes first; position 0 moves nothing", listOf("A", "B"), repo.tasks().sortedBy { it.position }.map { it.title })
+        call("update_task", """{"id":"$a","status":"DONE"}""")
+        assertEquals(1, call("clear_done", """{"list":"tasks"}""").getInt("removed"))
+        assertEquals(listOf("B"), repo.tasks().map { it.title })
     }
 }
 
