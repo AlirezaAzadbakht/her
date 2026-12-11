@@ -313,7 +313,7 @@ fun ListsScreen(vm: HerViewModel) {
         }.map { (title, rows) -> stringResource(title) to rows }
         list == TASKS && open.any { it.project != null } -> open.groupBy { it.project?.let { id -> projectNames[id] } }.entries
             .sortedWith(compareBy({ it.key == null }, { it.key }))
-            .map { (project, rows) -> "${project ?: stringResource(R.string.no_project)} · ${rows.size}" to rows }
+            .map { (project, rows) -> "${project ?: stringResource(R.string.no_project)} · ${localDigits(rows.size.toString(), LocalConfiguration.current.locales[0])}" to rows }
         list == DEFAULT_LIST && open.any { it.category != null } -> open.groupBy { it.category }.entries.sortedWith(compareBy({ it.key == null }, { it.key }))
             .map { (aisle, rows) -> (aisle?.replaceFirstChar { it.uppercase() } ?: stringResource(R.string.aisle_other)) to rows }
         else -> null

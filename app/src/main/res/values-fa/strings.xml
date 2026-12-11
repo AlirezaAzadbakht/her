@@ -308,6 +308,7 @@
     <string name="add_time">افزودن ساعت</string>
     <string name="no_time">بدون ساعت</string>
     <string name="mark_done">انجام شد</string>
+    <string name="snooze_minutes">%1$d دقیقه بعد</string>
     <string name="mark_not_done">انجام نشده</string>
     <string name="buy_again">دوباره بخرید؟</string>
     <string name="aisle">قفسه</string>

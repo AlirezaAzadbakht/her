@@ -152,8 +152,8 @@ open class Notifier(private val context: Context) {
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .addAction(0, "Done", reminderAction(ACTION_REMINDER_DONE, id))
-            .addAction(0, "Snooze ${ReminderDelivery.SNOOZE_MINUTES} min", reminderAction(ACTION_REMINDER_SNOOZE, id))
+            .addAction(0, context.getString(R.string.mark_done), reminderAction(ACTION_REMINDER_DONE, id))
+            .addAction(0, context.getString(R.string.snooze_minutes, ReminderDelivery.SNOOZE_MINUTES), reminderAction(ACTION_REMINDER_SNOOZE, id))
             .addAction(0, context.getString(R.string.tomorrow), reminderAction(ACTION_REMINDER_TOMORROW, id))
             .build()
         try {
@@ -189,8 +189,8 @@ open class Notifier(private val context: Context) {
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setFullScreenIntent(fullScreen, true)
             .setPriority(NotificationCompat.PRIORITY_MAX)
-            .addAction(0, "Stop", reminderAction(ACTION_REMINDER_DONE, id))
-            .addAction(0, "Snooze ${ReminderDelivery.SNOOZE_MINUTES} min", reminderAction(ACTION_REMINDER_SNOOZE, id))
+            .addAction(0, context.getString(R.string.stop), reminderAction(ACTION_REMINDER_DONE, id))
+            .addAction(0, context.getString(R.string.snooze_minutes, ReminderDelivery.SNOOZE_MINUTES), reminderAction(ACTION_REMINDER_SNOOZE, id))
             .build()
             .apply { flags = flags or Notification.FLAG_INSISTENT }
         try {

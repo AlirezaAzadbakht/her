@@ -309,6 +309,7 @@
     <string name="add_time">Add a time</string>
     <string name="no_time">No time</string>
     <string name="mark_done">Done</string>
+    <string name="snooze_minutes">Snooze %1$d min</string>
     <string name="mark_not_done">Not done</string>
     <string name="buy_again">Buy again?</string>
     <string name="aisle">Aisle</string>
