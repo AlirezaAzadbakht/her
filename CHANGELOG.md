@@ -14,6 +14,10 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - A due time now rings. Give a task or list item a due date with a time, in the **Lists** tab or by telling Her, and you get a reminder then. It's called off when you tick or delete the item, and **Done** on the notification ticks it.
 - **Upcoming**, the first chip in the **Lists** tab, shows everything with a due date from every list: overdue, today, tomorrow and later.
 
+### Fixed
+- Her now looks at the photo itself when she answers the message it came with, so a question like "what plant is this?" gets a real answer instead of one guessed from a short summary. Later on she remembers what was in it.
+- A photo you attach shows as a small picture in its chip, so you can see what you're about to send.
+
 ### Changed
 - In the **Lists** tab, what's done also folds away under its heading. On Groceries it starts folded, so what you bought doesn't bury what you still need.
 
