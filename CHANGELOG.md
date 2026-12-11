@@ -12,7 +12,15 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - Groceries sort themselves by aisle (dairy, produce…) once items have one. Set it when editing an item, or Her fills it in.
 - **Buy again?** Things you buy regularly show up above your groceries when it's about time, one tap to add. Her may offer them too when you talk about shopping.
 - A due time now rings. Give a task or list item a due date with a time, in the **Lists** tab or by telling Her, and you get a reminder then. It's called off when you tick or delete the item, and **Done** on the notification ticks it.
-- **Upcoming**, the first chip in the **Lists** tab, shows everything with a due date from every list: overdue, today, tomorrow and later.
+- **Upcoming**, a chip in the **Lists** tab, shows everything with a due date from every list: overdue, today, tomorrow and later.
+- **Today**, now the first chip in the **Lists** tab, shows what you starred and what's due today or overdue, from every list. Tap ☆ on any row to pin it there, or ask Her ("star the board deck"). Her morning note leads with your starred things, and if you have many due, she suggests three to focus on.
+- **People**, a chip in the **Lists** tab, shows what you promised and to whom, and what others owe you. Tell Her "I promised Sara the deck by Friday" or "Sam owes me the budget", then tick it there when it's done. Promises and waiting-ons due today show in **Today** too.
+- Tasks can repeat every day, week, month or year. Set it when editing a task, or tell Her ("every Monday, review the pipeline"). Ticking one moves it to its next date instead of finishing it.
+- Tasks group under their project in the **Lists** tab, with a count of what's open in each. Pick a task's project when editing it.
+- **Search** in the **Lists** tab finds a word in every list, including things already done.
+- A **Today** home-screen widget: see what's starred and due, tap a row to tick it, and + to add a task without opening the app.
+- Paste meeting notes to Her and she turns the action items into your tasks, what others owe you, and what you promised.
+- Push something on in one tap: editing a task or item has **Tomorrow** and **Next week** buttons, and a due-time notification has **Tomorrow**, which moves the item itself a day on.
 - On the Memory tab, any memory can be forgotten: open it and tap Forget this.
 - At first run you can skip connecting a model and look around first. Her greeting is there, and anything you write waits until you connect one in Settings → Her mind.
 - In Persian, the due date picker on the Lists tab now shows Jalali months, with Saturday first.
@@ -34,6 +42,8 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - On the Memory tab, a memory opens under its section's name in normal type, and the tab updates after each reply.
 
 ### Fixed
+- When Her added a task to a project by its name, the task could end up under no project.
+- The Done, Snooze and Stop buttons on reminders are now in the app's language, not always English.
 - Her now looks at the photo itself when she answers the message it came with, so a question like "what plant is this?" gets a real answer instead of one guessed from a short summary. Later on she remembers what was in it.
 - A photo you attach shows as a small picture in its chip, so you can see what you're about to send.
 - With TalkBack on, her resting orb no longer says "Thinking…" when she isn't.

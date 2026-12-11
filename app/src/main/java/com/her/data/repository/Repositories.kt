@@ -50,8 +50,13 @@ import com.her.domain.ApiUsageDay
 import com.her.domain.CalendarEvent
 import com.her.domain.ChatMessage
 import com.her.domain.Commitment
+import com.her.domain.REPEATS
+import com.her.domain.FollowUp
+import com.her.domain.waitingLoopStatus
+import com.her.domain.nextDue
 import com.her.domain.DebugEvent
 import com.her.domain.CommitmentStatus
+import com.her.domain.OpenLoopStatus
 import com.her.domain.Feeling
 import com.her.domain.Goal
 import com.her.domain.HerFeeling
@@ -350,6 +355,7 @@ class HerRepository(
     }
 
     suspend fun projects() = db.projectDao().allActive().map { it.toDomain() }
+    fun observeProjects(): Flow<List<Project>> = db.projectDao().observeActive().map { rows -> rows.map { it.toDomain() } }
     suspend fun getProject(id: String) = db.projectDao().get(id)?.toDomain()
     suspend fun searchProjects(q: String) = db.projectDao().search("%$q%").map { it.toDomain() }
     suspend fun saveProject(project: Project) {
@@ -365,16 +371,22 @@ class HerRepository(
     suspend fun tasks() = db.taskDao().allActive().map { it.toDomain() }
     suspend fun getTask(id: String) = db.taskDao().get(id)?.toDomain()
     suspend fun saveTask(task: TaskItem) {
-        db.taskDao().upsert(task.copy(doneAt = if (task.status == TaskStatus.DONE) task.doneAt ?: nowMillis() else null).toEntity())
+        // A fresh tick on a repeating task (no doneAt yet) sends it round to its next time; one with no date counts from today.
+        val rolled = if (task.status == TaskStatus.DONE && task.doneAt == null && task.repeat in REPEATS) {
+            val zone = profileZone()
+            val from = task.dueAt ?: LocalDate.now(zone).atStartOfDay(zone).toInstant().toEpochMilli()
+            task.copy(status = TaskStatus.OPEN, dueAt = nextDue(from, task.repeat!!, zone, nowMillis()))
+        } else task
+        db.taskDao().upsert(rolled.copy(doneAt = if (rolled.status == TaskStatus.DONE) rolled.doneAt ?: nowMillis() else null).toEntity())
     }
 
     fun observeTasks(): Flow<List<TaskItem>> = db.taskDao().observeAll().map { rows -> rows.map { it.toDomain() } }
 
-    /** A task they typed on the Lists tab. */
-    suspend fun addTask(title: String) {
+    /** A task they typed on the Lists tab; one typed on Today is starred for it. */
+    suspend fun addTask(title: String, starred: Boolean = false) {
         val text = title.trim().take(MAX_ITEM_LENGTH).ifBlank { return }
         val now = nowMillis()
-        saveTask(TaskItem(newId(), text, null, TaskStatus.OPEN, null, null, null, now, now, deviceId, 1, null))
+        saveTask(TaskItem(newId(), text, null, TaskStatus.OPEN, null, null, null, now, now, deviceId, 1, null, starred = starred))
     }
 
     /** A change made by hand on the Lists tab. A dropped task is deleted. */
@@ -383,6 +395,51 @@ class HerRepository(
         val now = nowMillis()
         val next = change(task)
         saveTask(next.copy(deletedAt = if (next.status == TaskStatus.DROPPED) now else null, updatedAt = now, version = task.version + 1))
+    }
+
+    /** Open promises and open waiting-ons, for the People chip of the Lists tab. */
+    fun observeFollowUps(): Flow<List<FollowUp>> =
+        kotlinx.coroutines.flow.combine(db.commitmentDao().observeAll(), db.companionDao().observeAll()) { promises, records -> promises to records }
+            .map { (promises, records) ->
+                val promised = promises.filter { it.status == CommitmentStatus.OPEN }.map { FollowUp(it.id, false, it.title, it.promisedTo, it.dueAt) }
+                val waiting = records.filter { it.kind == "WAITING" }.mapNotNull { record ->
+                    val data = record.data()
+                    if (waitingLoopStatus(data.optString("status")) != OpenLoopStatus.OPEN) return@mapNotNull null
+                    val loop = getOpenLoop(record.parentId)?.takeIf { it.deletedAt == null && it.status == OpenLoopStatus.OPEN } ?: return@mapNotNull null
+                    FollowUp(
+                        record.id, true, data.optString("expectedOutcome").ifBlank { loop.description },
+                        data.optString("personId").takeIf { it.isNotBlank() }?.let { getPerson(it)?.name },
+                        data.optLong("deadline").takeIf { it > 0 }, data.optLong("followUpAt").takeIf { it > 0 },
+                    )
+                }
+                promised + waiting
+            }
+
+    /** Ticks, unticks or drops a promise or a waiting-on from the Lists tab; [status] is DONE, OPEN or DROPPED. */
+    suspend fun setFollowUp(id: String, status: String): Unit = db.withTransaction {
+        val now = nowMillis()
+        val promise = getCommitment(id)
+        if (promise != null) {
+            saveCommitment(promise.copy(status = CommitmentStatus.valueOf(status), updatedAt = now, version = promise.version + 1))
+        } else {
+            val record = getCompanionRecord(id)?.takeIf { it.deletedAt == null && it.kind == "WAITING" } ?: error("Follow-up $id is gone")
+            val waiting = when (status) { "DONE" -> "RESOLVED"; "DROPPED" -> "CANCELLED"; else -> "OPEN" }
+            saveCompanionRecord(record.copy(content = record.data().put("status", waiting).toString(), updatedAt = now, version = record.version + 1))
+            getOpenLoop(record.parentId)?.let { saveOpenLoop(it.copy(status = waitingLoopStatus(waiting), updatedAt = now, version = it.version + 1)) }
+        }
+    }
+
+    /** A promise's or waiting-on's words and date, changed by hand. */
+    suspend fun editFollowUp(id: String, title: String, dueAt: Long?): Unit = db.withTransaction {
+        val now = nowMillis()
+        val promise = getCommitment(id)
+        if (promise != null) {
+            saveCommitment(promise.copy(title = title, dueAt = dueAt, updatedAt = now, version = promise.version + 1))
+        } else {
+            val record = getCompanionRecord(id)?.takeIf { it.deletedAt == null } ?: error("Follow-up $id is gone")
+            val data = record.data().put("expectedOutcome", title).put("deadline", dueAt ?: JSONObject.NULL)
+            saveCompanionRecord(record.copy(content = data.toString(), updatedAt = now, version = record.version + 1))
+        }
     }
 
     suspend fun commitments() = db.commitmentDao().allActive().map { it.toDomain() }
@@ -846,11 +903,12 @@ fun Goal.toJson() = JSONObject()
     .put("progressSummary", progressSummary).put("createdAt", createdAt).put("updatedAt", updatedAt)
     .put("deviceId", deviceId).put("version", version).put("deletedAt", deletedAt).toString()
 
-fun TaskEntity.toDomain() = TaskItem(id, title, description, status, dueAt, relatedProjectId, relatedGoalId, createdAt, updatedAt, deviceId, version, deletedAt, doneAt, position)
-fun TaskItem.toEntity() = TaskEntity(id, title, description, status, dueAt, relatedProjectId, relatedGoalId, createdAt, updatedAt, deviceId, version, deletedAt, doneAt, position)
+fun TaskEntity.toDomain() = TaskItem(id, title, description, status, dueAt, relatedProjectId, relatedGoalId, createdAt, updatedAt, deviceId, version, deletedAt, doneAt, position, starred, repeat)
+fun TaskItem.toEntity() = TaskEntity(id, title, description, status, dueAt, relatedProjectId, relatedGoalId, createdAt, updatedAt, deviceId, version, deletedAt, doneAt, position, starred, repeat)
 fun TaskItem.toJson() = JSONObject()
     .put("id", id).put("title", title).put("description", description).put("status", status.name)
     .put("dueAt", dueAt).put("doneAt", doneAt).put("relatedProjectId", relatedProjectId).put("relatedGoalId", relatedGoalId)
+    .put("starred", starred).put("repeat", repeat)
     .put("createdAt", createdAt).put("updatedAt", updatedAt).put("deviceId", deviceId)
     .put("version", version).put("deletedAt", deletedAt).toString()
 
@@ -878,14 +936,14 @@ fun Routine.toJson() = JSONObject()
     .put("updatedAt", updatedAt).put("deviceId", deviceId).put("version", version).put("deletedAt", deletedAt)
     .toString()
 
-fun GroceryEntity.toDomain() = GroceryItem(id, name, quantity, category, status, reason, recurrenceScore, notes, store, createdAt, updatedAt, deviceId, version, deletedAt, list, position, userEditedAt, dueAt, doneAt)
-fun GroceryItem.toEntity() = GroceryEntity(id, name, quantity, category, status, reason, recurrenceScore, notes, store, createdAt, updatedAt, deviceId, version, deletedAt, list, position, userEditedAt, dueAt, doneAt)
+fun GroceryEntity.toDomain() = GroceryItem(id, name, quantity, category, status, reason, recurrenceScore, notes, store, createdAt, updatedAt, deviceId, version, deletedAt, list, position, userEditedAt, dueAt, doneAt, starred)
+fun GroceryItem.toEntity() = GroceryEntity(id, name, quantity, category, status, reason, recurrenceScore, notes, store, createdAt, updatedAt, deviceId, version, deletedAt, list, position, userEditedAt, dueAt, doneAt, starred)
 fun GroceryItem.toJson() = JSONObject()
     .put("id", id).put("name", name).put("quantity", quantity).put("category", category)
     .put("status", status.name).put("reason", reason).put("recurrenceScore", recurrenceScore)
     .put("notes", notes).put("store", store).put("createdAt", createdAt).put("updatedAt", updatedAt)
     .put("deviceId", deviceId).put("version", version).put("deletedAt", deletedAt).put("list", list)
-    .put("position", position).put("dueAt", dueAt).put("doneAt", doneAt).toString()
+    .put("position", position).put("dueAt", dueAt).put("doneAt", doneAt).put("starred", starred).toString()
 
 fun ImportantDateEntity.toDomain() = ImportantDate(id, title, dateIso, recurrence, relatedPersonId, notes, importance, createdAt, updatedAt, deviceId, version, deletedAt)
 fun ImportantDate.toEntity() = ImportantDateEntity(id, title, dateIso, recurrence, relatedPersonId, notes, importance, createdAt, updatedAt, deviceId, version, deletedAt)

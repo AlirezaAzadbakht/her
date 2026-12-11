@@ -26,6 +26,7 @@ import com.her.focus.FocusReceiver
 import com.her.focus.FocusSession
 import com.her.reminders.ReminderDelivery
 import com.her.reminders.rearmAll
+import com.her.reminders.syncDueReminders
 import java.time.ZonedDateTime
 
 data class NotifyDecision(
@@ -151,8 +152,9 @@ open class Notifier(private val context: Context) {
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .addAction(0, "Done", reminderAction(ACTION_REMINDER_DONE, id))
-            .addAction(0, "Snooze ${ReminderDelivery.SNOOZE_MINUTES} min", reminderAction(ACTION_REMINDER_SNOOZE, id))
+            .addAction(0, context.getString(R.string.mark_done), reminderAction(ACTION_REMINDER_DONE, id))
+            .addAction(0, context.getString(R.string.snooze_minutes, ReminderDelivery.SNOOZE_MINUTES), reminderAction(ACTION_REMINDER_SNOOZE, id))
+            .addAction(0, context.getString(R.string.tomorrow), reminderAction(ACTION_REMINDER_TOMORROW, id))
             .build()
         try {
             NotificationManagerCompat.from(context).notify(reminderNotificationId(id), notification)
@@ -187,8 +189,8 @@ open class Notifier(private val context: Context) {
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setFullScreenIntent(fullScreen, true)
             .setPriority(NotificationCompat.PRIORITY_MAX)
-            .addAction(0, "Stop", reminderAction(ACTION_REMINDER_DONE, id))
-            .addAction(0, "Snooze ${ReminderDelivery.SNOOZE_MINUTES} min", reminderAction(ACTION_REMINDER_SNOOZE, id))
+            .addAction(0, context.getString(R.string.stop), reminderAction(ACTION_REMINDER_DONE, id))
+            .addAction(0, context.getString(R.string.snooze_minutes, ReminderDelivery.SNOOZE_MINUTES), reminderAction(ACTION_REMINDER_SNOOZE, id))
             .build()
             .apply { flags = flags or Notification.FLAG_INSISTENT }
         try {
@@ -306,6 +308,7 @@ open class Notifier(private val context: Context) {
         const val ACTION_LATER = "com.her.NOTIFY_LATER"
         const val ACTION_REMINDER_DONE = "com.her.REMINDER_DONE"
         const val ACTION_REMINDER_SNOOZE = "com.her.REMINDER_SNOOZE"
+        const val ACTION_REMINDER_TOMORROW = "com.her.REMINDER_TOMORROW"
         const val KEY_REPLY = "reply"
         const val EXTRA_TEXT = "text"
 
@@ -319,6 +322,7 @@ sealed class NotificationAction {
     data class Later(val description: String) : NotificationAction()
     data class ReminderDone(val id: String) : NotificationAction()
     data class ReminderSnooze(val id: String) : NotificationAction()
+    data class ReminderTomorrow(val id: String) : NotificationAction()
     data object Dismissed : NotificationAction()
     data object Ignore : NotificationAction()
 }
@@ -338,6 +342,8 @@ object NotificationActions {
         Notifier.ACTION_REMINDER_DONE -> reminderId?.takeIf { it.isNotBlank() }?.let { NotificationAction.ReminderDone(it) }
             ?: NotificationAction.Ignore
         Notifier.ACTION_REMINDER_SNOOZE -> reminderId?.takeIf { it.isNotBlank() }?.let { NotificationAction.ReminderSnooze(it) }
+            ?: NotificationAction.Ignore
+        Notifier.ACTION_REMINDER_TOMORROW -> reminderId?.takeIf { it.isNotBlank() }?.let { NotificationAction.ReminderTomorrow(it) }
             ?: NotificationAction.Ignore
         Notifier.ACTION_DISMISS -> NotificationAction.Dismissed
         else -> NotificationAction.Ignore
@@ -411,6 +417,13 @@ class NotificationActionReceiver : BroadcastReceiver() {
                             is NotificationAction.ReminderDone -> {
                                 AlarmActivity.close(decision.id)
                                 graph.reminderDelivery.done(decision.id)
+                                // A repeating task comes round again with a new due time to ring at.
+                                graph.reminderAlarms.syncDueReminders(graph.repo)
+                            }
+                            is NotificationAction.ReminderTomorrow -> {
+                                graph.reminderDelivery.tomorrow(decision.id)
+                                graph.reminderAlarms.syncDueReminders(graph.repo)
+                                graph.reminderAlarms.rearmAll(graph.repo)
                             }
                             is NotificationAction.ReminderSnooze -> {
                                 AlarmActivity.close(decision.id)

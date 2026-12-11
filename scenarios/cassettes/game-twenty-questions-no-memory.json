@@ -6,7 +6,7 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "48cade006d13c4d1",
+          "fingerprint": "034a76e7db17fc1c",
           "summary": "tools=118 [user(Let's play 20 questions.)]",
           "response": {
             "role": "assistant",
@@ -39,7 +39,7 @@
           }
         },
         {
-          "fingerprint": "9fe730357d46bfe2",
+          "fingerprint": "24245c27b3cf98e6",
           "summary": "tools=118 [user(Let's play 20 questions.) assistant user(No, it's not alive.)]",
           "response": {
             "role": "assistant",
@@ -72,7 +72,7 @@
           }
         },
         {
-          "fingerprint": "08250df0c1b28c72",
+          "fingerprint": "2327778ec4f81119",
           "summary": "tools=118 [user(Let's play 20 questions.) assistant user(No, it's not alive.) assistant user(Yes, it's bigger than a )]",
           "response": {
             "role": "assistant",
@@ -105,7 +105,7 @@
           }
         },
         {
-          "fingerprint": "7d42f3858380812e",
+          "fingerprint": "e9d526dce0adaef8",
           "summary": "tools=118 [user(Let's play 20 questions.) assistant user(No, it's not alive.) assistant user(Yes, it's bigger than a ) assistant user(Close! It's a pirate shi)]",
           "response": {
             "role": "assistant",

@@ -388,6 +388,10 @@ open class ToolRegistry(
             )
     }
 
+    /** A project by id or name; a task under a project that isn't there would be lost from it. */
+    internal suspend fun findProject(ref: String): String =
+        (repo.getProject(ref) ?: repo.projects().firstOrNull { it.name.equals(ref.trim(), true) })?.id ?: throw ToolValidationException("Project not found: $ref")
+
     internal suspend fun requireCommitment(idOrTitle: String): Commitment {
         repo.getCommitment(idOrTitle)?.let { return it }
         val all = repo.commitments()

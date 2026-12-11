@@ -159,9 +159,9 @@ class PromptSizeTest {
     private companion object {
         // Just above the trimmed sizes (tools 38159, system 27410, empty bundle 776).
         // Raised for rename_list.
-        const val TOOL_CHARS = 49_300
+        const val TOOL_CHARS = 50_000
         // Raised for the crisis lines and trusted person in the safety rule, and for when to read the app guide.
-        const val SYSTEM_CHARS = 40_100
+        const val SYSTEM_CHARS = 40_400
         const val BACKGROUND_SYSTEM_CHARS = 10_000
         const val BUNDLE_CHARS = 1_100
     }

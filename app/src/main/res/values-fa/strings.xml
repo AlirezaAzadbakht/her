@@ -241,6 +241,11 @@
     </plurals>
     <string name="widget_description">آخرین پیامش، و راهی سریع برای نوشتن به او</string>
     <string name="widget_feeling_description">حالِ این لحظه‌اش</string>
+    <string name="widget_lists_description">امروزِ فهرست‌هایت: بزن تا تیک بخورد، + برای افزودن</string>
+    <string name="widget_add_hint">افزودن به امروز…</string>
+    <string name="widget_add">افزودن</string>
+    <string name="widget_locked_lists">برای دیدن فهرست‌هایت هِر را باز کن.</string>
+    <string name="widget_tick">تیک زدن %1$s</string>
     <string name="widget_empty">چیزی به او بگو.</string>
     <string name="widget_locked">هِر را باز کن تا حرفش را بخوانی.</string>
     <string name="privacy">حریم خصوصی</string>
@@ -303,6 +308,7 @@
     <string name="add_time">افزودن ساعت</string>
     <string name="no_time">بدون ساعت</string>
     <string name="mark_done">انجام شد</string>
+    <string name="snooze_minutes">%1$d دقیقه بعد</string>
     <string name="mark_not_done">انجام نشده</string>
     <string name="buy_again">دوباره بخرید؟</string>
     <string name="aisle">قفسه</string>
@@ -311,4 +317,29 @@
     <string name="overdue">عقب افتاده</string>
     <string name="later">بعدتر</string>
     <string name="upcoming_empty">هیچ چیز موعدی ندارد. با زدن روی یک کار یا مورد، موعد بگذارید.</string>
+    <string name="today_empty">برای امروز چیزی نیست. روی ☆ یک کار یا مورد بزن تا اینجا بیاید.</string>
+    <string name="starred">ستاره‌دار</string>
+    <string name="star">ستاره برای امروز</string>
+    <string name="unstar">برداشتن از امروز</string>
+    <string name="next_week">هفتهٔ بعد</string>
+    <string name="people">آدم‌ها</string>
+    <string name="you_promised">قول داده‌ای</string>
+    <string name="waiting_on">منتظرشان هستی</string>
+    <string name="promised_to">به %1$s</string>
+    <string name="owed_by">از %1$s</string>
+    <string name="kept">\u200Fانجام شد: %1$s</string>
+    <string name="people_empty">هیچ قول یا انتظاری ثبت نشده. به هِر بگو «به سارا قول دادم تا جمعه گزارش را بفرستم» یا «سام باید بودجه را بدهد»، اینجا می‌آید.</string>
+    <string name="repeats">تکرار</string>
+    <string name="repeat_none">تکرار نمی‌شود</string>
+    <string name="repeat_daily">هر روز</string>
+    <string name="repeat_weekly">هر هفته</string>
+    <string name="repeat_monthly">هر ماه</string>
+    <string name="repeat_yearly">هر سال</string>
+    <string name="comes_back">\u200F«%1$s» دفعهٔ بعد دوباره می‌آید</string>
+    <string name="project">پروژه</string>
+    <string name="no_project">بدون پروژه</string>
+    <string name="search">جست‌وجو</string>
+    <string name="search_hint">پیدا کردن در همهٔ فهرست‌ها</string>
+    <string name="found">%1$d مورد پیدا شد</string>
+    <string name="nothing_found">در هیچ فهرستی، حتی بین کارهای انجام‌شده، چیزی پیدا نشد.</string>
 </resources>

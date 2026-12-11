@@ -28,7 +28,7 @@ import com.her.domain.ReminderStatus
 import com.her.domain.ReminderTrigger
 import com.her.domain.TaskStatus
 
-const val DB_VERSION = 17
+const val DB_VERSION = 18
 
 class HerConverters {
     @TypeConverter fun messageRole(v: MessageRole?): String? = v?.name
@@ -159,6 +159,15 @@ abstract class HerDatabase : RoomDatabase() {
                 generateSequence { if (c.moveToNext()) c.getString(name) else null }.any { it == column }
             }
             if (!exists) db.execSQL("ALTER TABLE `$table` ADD COLUMN `$column` $definition")
+        }
+
+        /** Tasks and list items can be starred for Today, and a task can repeat. */
+        val MIGRATION_17_18 = object : Migration(17, 18) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                addColumn(db, "tasks", "starred", "INTEGER NOT NULL DEFAULT 0")
+                addColumn(db, "tasks", "repeat", "TEXT")
+                addColumn(db, "groceries", "starred", "INTEGER NOT NULL DEFAULT 0")
+            }
         }
 
         /** Tasks can be put in their own order on the Lists tab. */
@@ -405,6 +414,7 @@ abstract class HerDatabase : RoomDatabase() {
             MIGRATION_14_15,
             MIGRATION_15_16,
             MIGRATION_16_17,
+            MIGRATION_17_18,
         )
     }
 }

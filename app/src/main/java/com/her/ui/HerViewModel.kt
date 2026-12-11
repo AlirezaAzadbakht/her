@@ -242,6 +242,10 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val tasks: StateFlow<List<com.her.domain.TaskItem>?> = graph.repo.observeTasks()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val followUps: StateFlow<List<com.her.domain.FollowUp>?> = graph.repo.observeFollowUps()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val projects: StateFlow<List<com.her.domain.Project>> = graph.repo.observeProjects()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** A change made on the Lists tab: no message, no reply. It finishes even if they leave the tab. False when it did not save. */
     suspend fun editLists(block: suspend com.her.data.repository.HerRepository.() -> Unit): Boolean =

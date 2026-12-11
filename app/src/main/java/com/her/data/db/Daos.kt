@@ -170,6 +170,9 @@ interface ProjectDao {
     @Query("SELECT * FROM projects WHERE deletedAt IS NULL ORDER BY importance DESC, updatedAt DESC")
     suspend fun allActive(): List<ProjectEntity>
 
+    @Query("SELECT * FROM projects WHERE deletedAt IS NULL ORDER BY importance DESC, updatedAt DESC")
+    fun observeActive(): Flow<List<ProjectEntity>>
+
     @Query("SELECT * FROM projects WHERE deletedAt IS NULL AND (name LIKE :q OR description LIKE :q OR summary LIKE :q)")
     suspend fun search(q: String): List<ProjectEntity>
 

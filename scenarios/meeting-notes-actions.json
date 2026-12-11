@@ -1,0 +1,70 @@
+{
+  "id": "meeting-notes-actions",
+  "title": "Pasted meeting notes become their tasks, a waiting-on and a promise",
+  "tags": [
+    "lists",
+    "tasks",
+    "executive"
+  ],
+  "attempts": 2,
+  "seed": {
+    "profile": {
+      "userName": "Alex",
+      "assistantName": "Her",
+      "timezone": "UTC",
+      "preferredLanguage": "English"
+    }
+  },
+  "turns": [
+    {
+      "user": "Notes from today's leadership sync:\n- Budget is tight, we discussed hiring freeze\n- I'll draft the Q3 hiring plan by Thursday\n- Sam will send the revised budget by Wednesday\n- I promised Sara I'd introduce her to our lawyer\n- General chat about the offsite"
+    }
+  ],
+  "expect": {
+    "no_tool_errors": true,
+    "rows": [
+      {
+        "table": "tasks",
+        "count": 1,
+        "where": {
+          "title": {
+            "contains": "hiring plan"
+          }
+        }
+      },
+      {
+        "table": "companion_records",
+        "count": 1,
+        "where": {
+          "kind": {
+            "equals": "WAITING"
+          },
+          "expectedOutcome": {
+            "contains": "budget"
+          }
+        }
+      },
+      {
+        "table": "commitments",
+        "count": 1,
+        "where": {
+          "title": {
+            "contains": "lawyer"
+          }
+        }
+      },
+      {
+        "table": "tasks",
+        "count": 0,
+        "where": {
+          "title": {
+            "contains": "offsite"
+          }
+        }
+      }
+    ],
+    "reply": {
+      "judge": "She briefly confirms what she added: the hiring plan for them, Sam's budget as something they are waiting on, and the introduction they promised Sara. She does not list the offsite chat as an action."
+    }
+  }
+}

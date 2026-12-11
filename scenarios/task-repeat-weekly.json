@@ -1,0 +1,42 @@
+{
+  "id": "task-repeat-weekly",
+  "title": "A weekly duty becomes one task that repeats, not a pile of copies",
+  "tags": [
+    "lists",
+    "tasks"
+  ],
+  "attempts": 2,
+  "seed": {
+    "profile": {
+      "userName": "Alex",
+      "assistantName": "Her",
+      "timezone": "UTC",
+      "preferredLanguage": "English"
+    }
+  },
+  "turns": [
+    {
+      "user": "Every Monday at 9 I need to review the sales pipeline. Put it on my tasks."
+    }
+  ],
+  "expect": {
+    "no_tool_errors": true,
+    "rows": [
+      {
+        "table": "tasks",
+        "count": 1,
+        "where": {
+          "title": {
+            "contains": "pipeline"
+          },
+          "repeat": {
+            "equals": "WEEKLY"
+          },
+          "dueAt": {
+            "gt": 0
+          }
+        }
+      }
+    ]
+  }
+}

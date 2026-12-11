@@ -242,6 +242,11 @@
     </plurals>
     <string name="widget_description">Her latest message, and a quick way to write to her</string>
     <string name="widget_feeling_description">How she feels right now</string>
+    <string name="widget_lists_description">Today from your lists: tap to tick, + to add</string>
+    <string name="widget_add_hint">Add to Today…</string>
+    <string name="widget_add">Add</string>
+    <string name="widget_locked_lists">Open Her to see your lists.</string>
+    <string name="widget_tick">Tick %1$s</string>
     <string name="widget_empty">Say something to her.</string>
     <string name="widget_locked">Open Her to read what she said.</string>
     <string name="privacy">Privacy</string>
@@ -304,6 +309,7 @@
     <string name="add_time">Add a time</string>
     <string name="no_time">No time</string>
     <string name="mark_done">Done</string>
+    <string name="snooze_minutes">Snooze %1$d min</string>
     <string name="mark_not_done">Not done</string>
     <string name="buy_again">Buy again?</string>
     <string name="aisle">Aisle</string>
@@ -312,4 +318,29 @@
     <string name="overdue">Overdue</string>
     <string name="later">Later</string>
     <string name="upcoming_empty">Nothing has a due date. Set one by tapping a task or item.</string>
+    <string name="today_empty">Nothing for today. Tap ☆ on a task or item to pin it here.</string>
+    <string name="starred">Starred</string>
+    <string name="star">Star for today</string>
+    <string name="unstar">Take off today</string>
+    <string name="next_week">Next week</string>
+    <string name="people">People</string>
+    <string name="you_promised">You promised</string>
+    <string name="waiting_on">Waiting on</string>
+    <string name="promised_to">to %1$s</string>
+    <string name="owed_by">from %1$s</string>
+    <string name="kept">Done: %1$s</string>
+    <string name="people_empty">Nothing owed either way. Tell Her “I promised Sara the deck by Friday” or “Sam owes me the budget”, and it shows up here.</string>
+    <string name="repeats">Repeats</string>
+    <string name="repeat_none">Doesn’t repeat</string>
+    <string name="repeat_daily">Every day</string>
+    <string name="repeat_weekly">Every week</string>
+    <string name="repeat_monthly">Every month</string>
+    <string name="repeat_yearly">Every year</string>
+    <string name="comes_back">“%1$s” comes back next time</string>
+    <string name="project">Project</string>
+    <string name="no_project">No project</string>
+    <string name="search">Search</string>
+    <string name="search_hint">Find in every list</string>
+    <string name="found">%1$d found</string>
+    <string name="nothing_found">Nothing matches, in any list or among done things.</string>
 </resources>

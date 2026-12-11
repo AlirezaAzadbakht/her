@@ -13,6 +13,7 @@ import com.her.data.repository.HerRepository
 import com.her.data.retrieval.HybridRanker
 import com.her.data.secure.AppSettingsStore
 import com.her.domain.*
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
@@ -53,6 +54,29 @@ class ExecutiveTest {
         return call("save_waiting_on", a).getString("id")
     }
     private suspend fun briefing() = call("get_executive_briefing", JSONObject())
+
+    @Test fun peopleChipShowsPromisesAndWaitingOnsAndATickClosesTheLoop() = runBlocking {
+        call("create_commitment", JSONObject().put("title", "Send the board deck").put("promisedTo", "Sara"))
+        val waiting = delegation("Sam")
+        val shown = repo.observeFollowUps().first()
+        assertEquals(listOf("Send the board deck" to "Sara", "Sam delivery" to "Sam"), shown.map { it.title to it.person })
+        assertEquals(listOf(false, true), shown.map { it.waiting })
+
+        repo.setFollowUp(waiting, "DONE")
+        val loop = repo.getCompanionRecord(waiting)!!.parentId
+        assertEquals(OpenLoopStatus.CLOSED, repo.getOpenLoop(loop)!!.status)
+        assertEquals("RESOLVED", repo.getCompanionRecord(waiting)!!.data().getString("status"))
+        assertEquals(listOf("Send the board deck"), repo.observeFollowUps().first().map { it.title })
+        repo.setFollowUp(waiting, "OPEN")
+        assertEquals(OpenLoopStatus.OPEN, repo.getOpenLoop(loop)!!.status)
+
+        val promise = shown.first().id
+        repo.editFollowUp(promise, "Send the final board deck", clock.peek() + 86_400_000)
+        repo.setFollowUp(promise, "DONE")
+        assertEquals(com.her.domain.CommitmentStatus.DONE, repo.getCommitment(promise)!!.status)
+        assertEquals("Send the final board deck", repo.getCommitment(promise)!!.title)
+        assertEquals(listOf("Sam delivery"), repo.observeFollowUps().first().map { it.title })
+    }
 
     @Test fun joinedVerbatimEvidenceRestoresOmittedContextButRejectsInventedSentences() {
         val source = "Sara owns launch. Track both. Launch depends on migration."

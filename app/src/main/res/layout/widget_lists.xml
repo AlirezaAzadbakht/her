@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Today from the Lists tab: up to six rows, each ticked by a tap, and + to add a starred task. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:clipToOutline="true"
+    android:orientation="vertical"
+    android:padding="@dimen/widget_padding">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/widget_title"
+            style="@style/HerWidgetText"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:paddingHorizontal="8dp"
+            android:text="@string/today"
+            android:textSize="16sp" />
+
+        <TextView
+            android:id="@+id/widget_add"
+            style="@style/HerWidgetWritePill"
+            android:contentDescription="@string/add_task"
+            android:text="+" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/widget_empty"
+        style="@style/HerWidgetMute"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:maxLines="3"
+        android:paddingHorizontal="8dp"
+        android:text="@string/today_empty"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/widget_item_0"
+        style="@style/HerWidgetListRow" />
+
+    <TextView
+        android:id="@+id/widget_item_1"
+        style="@style/HerWidgetListRow" />
+
+    <TextView
+        android:id="@+id/widget_item_2"
+        style="@style/HerWidgetListRow" />
+
+    <TextView
+        android:id="@+id/widget_item_3"
+        style="@style/HerWidgetListRow" />
+
+    <TextView
+        android:id="@+id/widget_item_4"
+        style="@style/HerWidgetListRow" />
+
+    <TextView
+        android:id="@+id/widget_item_5"
+        style="@style/HerWidgetListRow" />
+</LinearLayout>

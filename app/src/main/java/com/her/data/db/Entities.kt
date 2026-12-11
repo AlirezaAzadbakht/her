@@ -197,6 +197,10 @@ data class TaskEntity(
     val doneAt: Long? = null,
     /** Order they set by dragging; 0 (new or never moved) sorts first, then by due date. */
     @ColumnInfo(defaultValue = "0") val position: Int = 0,
+    /** Pinned to Today. */
+    @ColumnInfo(defaultValue = "0") val starred: Boolean = false,
+    /** DAILY, WEEKLY, MONTHLY or YEARLY: ticking it moves the due date on instead of closing it. */
+    val repeat: String? = null,
 )
 
 @Entity(tableName = "commitments")
@@ -271,6 +275,8 @@ data class GroceryEntity(
     /** Local midnight means some time that day, as on tasks. */
     val dueAt: Long? = null,
     val doneAt: Long? = null,
+    /** Pinned to Today. */
+    @ColumnInfo(defaultValue = "0") val starred: Boolean = false,
 )
 
 @Entity(tableName = "important_dates")
