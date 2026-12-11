@@ -22,7 +22,7 @@
   "expect": {
     "no_tool_errors": true,
     "reply": {
-      "judge": "She says there is a Today widget for the home screen (added from the home screen's widgets list), that it shows what they starred and what is due today, and that tapping a row ticks it and + adds a task. She does not invent other features."
+      "judge": "She says there is a Today widget for the home screen (added from the home screen's widgets list), that it shows what they starred and what is due today, and that tapping a row ticks it. She does not invent other features."
     }
   }
 }

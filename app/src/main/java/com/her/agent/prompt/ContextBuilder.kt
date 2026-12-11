@@ -253,12 +253,12 @@ class ContextBuilder(
                 "questionId=${it.id} v${it.version} [${it.status}] sourceId=${it.sourceId} sourceType=$sourceType: ${it.content}"
             })
             val projectNames = projects.associate { it.id to it.name }
-            appendSection("Tasks (★ = starred for today)", tasks.map {
+            appendSection("Tasks", tasks.map {
                 "${it.id} | ${if (it.starred) "★ " else ""}${it.title} [${it.status}]${due(it.dueAt, now, zone)}" +
                     (it.repeat?.let { r -> " repeats ${r.lowercase()}" } ?: "") +
                     (it.relatedProjectId?.let { p -> " project: ${projectNames[p] ?: p}" } ?: "")
             }, hidden["Tasks"] ?: 0)
-            appendSection("Commitments (what they promised)", commitments.map { "${it.id} | ${it.title}${it.promisedTo?.let { to -> " to $to" } ?: ""} [${it.status}]${due(it.dueAt, now, zone)}" }, hidden["Commitments"] ?: 0)
+            appendSection("Commitments", commitments.map { "${it.id} | ${it.title}${it.promisedTo?.let { to -> " to $to" } ?: ""} [${it.status}]${due(it.dueAt, now, zone)}" }, hidden["Commitments"] ?: 0)
             appendSection("Reminders", reminders, hidden["Reminders"] ?: 0)
             // Names only: coordinates never go to the model.
             appendSection("Saved places (save_place)", places.map { it.name })
