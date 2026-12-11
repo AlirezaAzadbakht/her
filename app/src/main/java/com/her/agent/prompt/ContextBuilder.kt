@@ -370,12 +370,12 @@ class ContextBuilder(
             val sent = Instant.ofEpochMilli(msg.createdAt).atZone(zone)
             val stamp = if (msg.role == MessageRole.USER && sent.toLocalDate() != today) "[sent ${sent.format(sentFormat)}] " else ""
             val saved = if (msg.role == MessageRole.USER) savedBefore(recent, recent.lastIndex - age) else ""
-            val text = saved + stamp + body(msg, if (age < FULL_RECENT) Int.MAX_VALUE else CLIPPED_CHARS)
+            // A photo goes as itself only while its message waits for her answer; after that its text stands in.
+            val images = if (msg.status == com.her.domain.MessageStatus.PENDING && attachments != null) msg.imageNames().mapNotNull(attachments::dataUrl) else emptyList()
+            val text = saved + stamp + body(msg, if (age < FULL_RECENT) Int.MAX_VALUE else CLIPPED_CHARS, photosAttached = images.isNotEmpty())
             val content = if (age < unanswered) "- ${sent.format(sentFormat)}: $text" else text
             if (age > 0 && chars + content.length > HISTORY_CHARS) break
             chars += content.length
-            // A photo goes as itself only while its message waits for her answer; after that its text stands in.
-            val images = if (msg.status == com.her.domain.MessageStatus.PENDING && attachments != null) msg.imageNames().mapNotNull(attachments::dataUrl) else emptyList()
             if (age < unanswered) sentAlone.addFirst(content) else kept.addFirst(LlmMessage(role = msg.role.name.lowercase(), content = content, imageDataUrls = images))
         }
         if (sentAlone.isNotEmpty()) {
@@ -389,8 +389,8 @@ class ContextBuilder(
         metadataJson?.let { runCatching { org.json.JSONObject(it) }.getOrNull() }
             ?.let { it.optBoolean("proactive") || it.has("reminder") || it.optBoolean("focus") } == true
 
-    private fun body(msg: com.her.domain.ChatMessage, clip: Int = Int.MAX_VALUE): String {
-        val full = msg.promptText().let { if (msg.role == MessageRole.ASSISTANT) Receipts.stripLeaked(it) else it }
+    private fun body(msg: com.her.domain.ChatMessage, clip: Int = Int.MAX_VALUE, photosAttached: Boolean = false): String {
+        val full = msg.promptText(photosAttached).let { if (msg.role == MessageRole.ASSISTANT) Receipts.stripLeaked(it) else it }
         return if (full.length > clip) full.take(clip) + "…" else full
     }
 

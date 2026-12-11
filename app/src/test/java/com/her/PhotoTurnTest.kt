@@ -21,7 +21,9 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -64,6 +66,9 @@ class PhotoTurnTest {
         val now = parts("what plant is this?", messages) as JSONArray
         assertEquals(listOf("text", "image_url", "image_url"), (0 until now.length()).map { now.getJSONObject(it).getString("type") })
         assertEquals("data:image/jpeg;base64,Ag==", now.getJSONObject(1).getJSONObject("image_url").getString("url"))
+        // Told the photo is there, or the reading under it passes for all she has.
+        assertTrue(now.getJSONObject(0).getString("text").contains("you can see it"))
+        assertFalse((parts("earlier photo", messages) as String).contains("you can see it"))
         assertEquals("A cat on a sofa.", (parts("earlier photo", messages) as String).substringAfterLast("\n"))
 
         attachments.delete(listOf(a, b))
