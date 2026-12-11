@@ -25,6 +25,7 @@ import com.her.domain.LlmMessage
 import com.her.domain.MemoryHit
 import com.her.work.BackgroundRunPolicy
 import com.her.domain.MessageRole
+import com.her.domain.imageNames
 import com.her.domain.promptText
 import java.time.Instant
 import java.time.ZoneId
@@ -58,6 +59,8 @@ class ContextBuilder(
     private val systemCalendar: SystemCalendar = SystemCalendar(repo, calendar, settings),
     /** Next alarm and low battery, only when worth saying (see com.her.data.device.phoneLines). */
     private val phone: (ZonedDateTime) -> List<String> = { emptyList() },
+    /** Where photos waiting to go are kept; null sends their text only. */
+    private val attachments: com.her.data.remote.Attachments? = null,
 ) {
     suspend fun build(latestUserText: String? = null, recentLimit: Int = 24): BuiltContext {
         val learning = com.her.learning.learningContext(repo)
@@ -371,7 +374,9 @@ class ContextBuilder(
             val content = if (age < unanswered) "- ${sent.format(sentFormat)}: $text" else text
             if (age > 0 && chars + content.length > HISTORY_CHARS) break
             chars += content.length
-            if (age < unanswered) sentAlone.addFirst(content) else kept.addFirst(LlmMessage(role = msg.role.name.lowercase(), content = content))
+            // A photo goes as itself only while its message waits for her answer; after that its text stands in.
+            val images = if (msg.status == com.her.domain.MessageStatus.PENDING && attachments != null) msg.imageNames().mapNotNull(attachments::dataUrl) else emptyList()
+            if (age < unanswered) sentAlone.addFirst(content) else kept.addFirst(LlmMessage(role = msg.role.name.lowercase(), content = content, imageDataUrls = images))
         }
         if (sentAlone.isNotEmpty()) {
             kept.addLast(LlmMessage(role = "system", content = "$UNANSWERED_NOTE\n" + sentAlone.joinToString("\n")))

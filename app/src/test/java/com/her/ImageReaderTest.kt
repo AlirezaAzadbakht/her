@@ -7,6 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.her.core.FakeClock
 import com.her.data.db.HerDatabase
 import com.her.data.remote.ImageReader
+import com.her.data.remote.jpeg
 import com.her.data.remote.ImageUnsupportedException
 import com.her.data.remote.LlmException
 import com.her.data.remote.LlmClient
@@ -55,7 +56,7 @@ class ImageReaderTest {
     @Test
     fun sendsTheImageAsAPartAndReturnsTheText() = runBlocking {
         server.enqueue(MockResponse().setBody("""{"choices":[{"message":{"role":"assistant","content":"Flight IR712, gate B4\nA boarding pass."}}]}"""))
-        assertEquals("Flight IR712, gate B4\nA boarding pass.", reader().read(image))
+        assertEquals("Flight IR712, gate B4\nA boarding pass.", reader().read(image.jpeg()))
 
         val user = JSONObject(server.takeRequest().body.readUtf8()).getJSONArray("messages").getJSONObject(1)
         val parts = user.getJSONArray("content")
@@ -67,16 +68,16 @@ class ImageReaderTest {
     fun aPhotoIsDescribedButADocumentPageIsOnlyRead() = runBlocking<Unit> {
         fun system() = JSONObject(server.takeRequest().body.readUtf8()).getJSONArray("messages").getJSONObject(0).getString("content")
         repeat(2) { server.enqueue(MockResponse().setBody("""{"choices":[{"message":{"role":"assistant","content":"A cat."}}]}""")) }
-        reader().read(image)
+        reader().read(image.jpeg())
         assertTrue(system().contains("a friend would notice"))
-        reader().read(image, photo = false)
+        reader().read(image.jpeg(), photo = false)
         assertTrue(!system().contains("a friend would notice"))
     }
 
     @Test
     fun textOnlyMessagesKeepPlainStringContent() = runBlocking {
         server.enqueue(MockResponse().setBody("""{"choices":[{"message":{"role":"assistant","content":"ok"}}]}"""))
-        reader().read(image)
+        reader().read(image.jpeg())
         val system = JSONObject(server.takeRequest().body.readUtf8()).getJSONArray("messages").getJSONObject(0)
         assertTrue(system.get("content") is String)
     }
@@ -85,7 +86,7 @@ class ImageReaderTest {
     fun aBadRequestMeansTheModelCannotReadImages() = runBlocking {
         server.enqueue(MockResponse().setResponseCode(400).setBody("""{"error":{"message":"image input is not supported"}}"""))
         try {
-            reader().read(image)
+            reader().read(image.jpeg())
             fail("expected ImageUnsupportedException")
         } catch (e: ImageUnsupportedException) {
         }
@@ -107,7 +108,7 @@ class ImageReaderTest {
     fun aRefusedKeyIsReportedAsItIsNotAsUnsupported() = runBlocking {
         server.enqueue(MockResponse().setResponseCode(401).setBody("""{"error":{"message":"invalid api key"}}"""))
         try {
-            reader().read(image)
+            reader().read(image.jpeg())
             fail("expected LlmException")
         } catch (e: LlmException) {
             assertEquals(401, e.status)
