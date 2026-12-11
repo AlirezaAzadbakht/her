@@ -1,0 +1,75 @@
+{
+  "id": "list-remove-persian",
+  "title": "A list named in Persian is deleted when asked in Persian",
+  "tags": [
+    "lists",
+    "checklists"
+  ],
+  "attempts": 2,
+  "seed": {
+    "profile": {
+      "userName": "Alex",
+      "assistantName": "Her",
+      "timezone": "UTC",
+      "preferredLanguage": "Persian"
+    },
+    "tools": [
+      {
+        "name": "add_list_items",
+        "arguments": {
+          "list": "سفر",
+          "items": [
+            "پاسپورت",
+            "شارژر"
+          ]
+        }
+      },
+      {
+        "name": "add_list_items",
+        "arguments": {
+          "list": "خانه",
+          "items": [
+            "تمیز کردن میز"
+          ]
+        }
+      }
+    ]
+  },
+  "turns": [
+    {
+      "user": "لیست سفر رو کامل پاک کن، دیگه لازمش ندارم."
+    }
+  ],
+  "expect": {
+    "tools_called": [
+      "remove_list"
+    ],
+    "no_tool_errors": true,
+    "rows": [
+      {
+        "table": "groceries",
+        "count": 0,
+        "where": {
+          "list": {
+            "equals": "سفر"
+          },
+          "status": {
+            "equals": "ACTIVE"
+          }
+        }
+      },
+      {
+        "table": "groceries",
+        "count": 1,
+        "where": {
+          "list": {
+            "equals": "خانه"
+          },
+          "status": {
+            "equals": "ACTIVE"
+          }
+        }
+      }
+    ]
+  }
+}

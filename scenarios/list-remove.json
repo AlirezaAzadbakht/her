@@ -1,0 +1,70 @@
+{
+  "id": "list-remove",
+  "title": "A whole list is deleted when they ask",
+  "tags": [
+    "lists",
+    "checklists"
+  ],
+  "attempts": 2,
+  "seed": {
+    "profile": {
+      "userName": "Alex",
+      "assistantName": "Her",
+      "timezone": "UTC",
+      "preferredLanguage": "English"
+    },
+    "tools": [
+      {
+        "name": "add_list_items",
+        "arguments": {
+          "list": "packing",
+          "items": [
+            "Passport",
+            "Charger",
+            "Sunscreen"
+          ]
+        }
+      },
+      {
+        "name": "add_list_items",
+        "arguments": {
+          "list": "room",
+          "items": [
+            "Clear the desk"
+          ]
+        }
+      }
+    ]
+  },
+  "turns": [
+    {
+      "user": "I'm back from the trip, delete my packing list please."
+    }
+  ],
+  "expect": {
+    "tools_called": [
+      "remove_list"
+    ],
+    "no_tool_errors": true,
+    "rows": [
+      {
+        "table": "groceries",
+        "count": 0,
+        "where": {
+          "list": {
+            "equals": "packing"
+          }
+        }
+      },
+      {
+        "table": "groceries",
+        "count": 1,
+        "where": {
+          "list": {
+            "equals": "room"
+          }
+        }
+      }
+    ]
+  }
+}
