@@ -259,6 +259,25 @@ fun GroceryItem.dueAgain(now: Long): Boolean {
     return now - bought >= gap
 }
 
+/** Something they promised someone, or ([waiting]) something someone owes them: the People view of the Lists tab. */
+data class FollowUp(
+    /** A commitment id, or a WAITING companion record id. */
+    val id: String,
+    val waiting: Boolean,
+    val title: String,
+    val person: String?,
+    val dueAt: Long?,
+    /** When she will nudge them to chase it; waiting-ons only. */
+    val followUpAt: Long? = null,
+)
+
+/** A waiting-on's status, as its open loop reads it. */
+fun waitingLoopStatus(status: String): OpenLoopStatus = when (status) {
+    "RESOLVED" -> OpenLoopStatus.CLOSED
+    "CANCELLED" -> OpenLoopStatus.DROPPED
+    else -> OpenLoopStatus.OPEN
+}
+
 /** How a task can repeat; ticking one moves its due date on instead of closing it. */
 val REPEATS = listOf("DAILY", "WEEKLY", "MONTHLY", "YEARLY")
 

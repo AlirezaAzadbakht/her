@@ -317,4 +317,11 @@
     <string name="star">Star for today</string>
     <string name="unstar">Take off today</string>
     <string name="next_week">Next week</string>
+    <string name="people">People</string>
+    <string name="you_promised">You promised</string>
+    <string name="waiting_on">Waiting on</string>
+    <string name="promised_to">to %1$s</string>
+    <string name="owed_by">from %1$s</string>
+    <string name="kept">Done: %1$s</string>
+    <string name="people_empty">Nothing owed either way. Tell Her “I promised Sara the deck by Friday” or “Sam owes me the budget”, and it shows up here.</string>
 </resources>

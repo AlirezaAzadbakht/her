@@ -51,9 +51,12 @@ import com.her.domain.CalendarEvent
 import com.her.domain.ChatMessage
 import com.her.domain.Commitment
 import com.her.domain.REPEATS
+import com.her.domain.FollowUp
+import com.her.domain.waitingLoopStatus
 import com.her.domain.nextDue
 import com.her.domain.DebugEvent
 import com.her.domain.CommitmentStatus
+import com.her.domain.OpenLoopStatus
 import com.her.domain.Feeling
 import com.her.domain.Goal
 import com.her.domain.HerFeeling
@@ -391,6 +394,51 @@ class HerRepository(
         val now = nowMillis()
         val next = change(task)
         saveTask(next.copy(deletedAt = if (next.status == TaskStatus.DROPPED) now else null, updatedAt = now, version = task.version + 1))
+    }
+
+    /** Open promises and open waiting-ons, for the People chip of the Lists tab. */
+    fun observeFollowUps(): Flow<List<FollowUp>> =
+        kotlinx.coroutines.flow.combine(db.commitmentDao().observeAll(), db.companionDao().observeAll()) { promises, records -> promises to records }
+            .map { (promises, records) ->
+                val promised = promises.filter { it.status == CommitmentStatus.OPEN }.map { FollowUp(it.id, false, it.title, it.promisedTo, it.dueAt) }
+                val waiting = records.filter { it.kind == "WAITING" }.mapNotNull { record ->
+                    val data = record.data()
+                    if (waitingLoopStatus(data.optString("status")) != OpenLoopStatus.OPEN) return@mapNotNull null
+                    val loop = getOpenLoop(record.parentId)?.takeIf { it.deletedAt == null && it.status == OpenLoopStatus.OPEN } ?: return@mapNotNull null
+                    FollowUp(
+                        record.id, true, data.optString("expectedOutcome").ifBlank { loop.description },
+                        data.optString("personId").takeIf { it.isNotBlank() }?.let { getPerson(it)?.name },
+                        data.optLong("deadline").takeIf { it > 0 }, data.optLong("followUpAt").takeIf { it > 0 },
+                    )
+                }
+                promised + waiting
+            }
+
+    /** Ticks, unticks or drops a promise or a waiting-on from the Lists tab; [status] is DONE, OPEN or DROPPED. */
+    suspend fun setFollowUp(id: String, status: String): Unit = db.withTransaction {
+        val now = nowMillis()
+        val promise = getCommitment(id)
+        if (promise != null) {
+            saveCommitment(promise.copy(status = CommitmentStatus.valueOf(status), updatedAt = now, version = promise.version + 1))
+        } else {
+            val record = getCompanionRecord(id)?.takeIf { it.deletedAt == null && it.kind == "WAITING" } ?: error("Follow-up $id is gone")
+            val waiting = when (status) { "DONE" -> "RESOLVED"; "DROPPED" -> "CANCELLED"; else -> "OPEN" }
+            saveCompanionRecord(record.copy(content = record.data().put("status", waiting).toString(), updatedAt = now, version = record.version + 1))
+            getOpenLoop(record.parentId)?.let { saveOpenLoop(it.copy(status = waitingLoopStatus(waiting), updatedAt = now, version = it.version + 1)) }
+        }
+    }
+
+    /** A promise's or waiting-on's words and date, changed by hand. */
+    suspend fun editFollowUp(id: String, title: String, dueAt: Long?): Unit = db.withTransaction {
+        val now = nowMillis()
+        val promise = getCommitment(id)
+        if (promise != null) {
+            saveCommitment(promise.copy(title = title, dueAt = dueAt, updatedAt = now, version = promise.version + 1))
+        } else {
+            val record = getCompanionRecord(id)?.takeIf { it.deletedAt == null } ?: error("Follow-up $id is gone")
+            val data = record.data().put("expectedOutcome", title).put("deadline", dueAt ?: JSONObject.NULL)
+            saveCompanionRecord(record.copy(content = data.toString(), updatedAt = now, version = record.version + 1))
+        }
     }
 
     suspend fun commitments() = db.commitmentDao().allActive().map { it.toDomain() }

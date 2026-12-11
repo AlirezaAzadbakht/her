@@ -14,6 +14,7 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - A due time now rings. Give a task or list item a due date with a time, in the **Lists** tab or by telling Her, and you get a reminder then. It's called off when you tick or delete the item, and **Done** on the notification ticks it.
 - **Upcoming**, a chip in the **Lists** tab, shows everything with a due date from every list: overdue, today, tomorrow and later.
 - **Today**, now the first chip in the **Lists** tab, shows what you starred and what's due today or overdue, from every list. Tap ☆ on any row to pin it there, or ask Her ("star the board deck"). Her morning note leads with your starred things, and if you have many due, she suggests three to focus on.
+- **People**, a chip in the **Lists** tab, shows what you promised and to whom, and what others owe you. Tell Her "I promised Sara the deck by Friday" or "Sam owes me the budget", then tick it there when it's done. Promises and waiting-ons due today show in **Today** too.
 - Push something on in one tap: editing a task or item has **Tomorrow** and **Next week** buttons, and a due-time notification has **Tomorrow**, which moves the item itself a day on.
 
 ### Changed

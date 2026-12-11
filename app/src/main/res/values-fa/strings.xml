@@ -316,4 +316,11 @@
     <string name="star">ستاره برای امروز</string>
     <string name="unstar">برداشتن از امروز</string>
     <string name="next_week">هفتهٔ بعد</string>
+    <string name="people">آدم‌ها</string>
+    <string name="you_promised">قول داده‌ای</string>
+    <string name="waiting_on">منتظرشان هستی</string>
+    <string name="promised_to">به %1$s</string>
+    <string name="owed_by">از %1$s</string>
+    <string name="kept">\u200Fانجام شد: %1$s</string>
+    <string name="people_empty">هیچ قول یا انتظاری ثبت نشده. به هِر بگو «به سارا قول دادم تا جمعه گزارش را بفرستم» یا «سام باید بودجه را بدهد»، اینجا می‌آید.</string>
 </resources>
