@@ -5,6 +5,7 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 ## [Unreleased]
 
 ### Added
+- Ask Her to clear what's done from a list or from your tasks, set an item's aisle, or move a task up or down, as you can in the **Lists** tab.
 - In the **Lists** tab: share a list with someone (⋮ → Share list), clear what's done from tasks and lists, and paste several lines at once to add them as separate items.
 - Ticking everything, clearing what's done, or deleting a whole list in the **Lists** tab can be undone too, from the bar that appears for a few seconds.
 - Ask Her to rename a list ("call the room list bedroom").
@@ -42,6 +43,8 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - On the Memory tab, a memory opens under its section's name in normal type, and the tab updates after each reply.
 
 ### Fixed
+- Asked to delete a list by a name that doesn't quite match, Her now says which lists you have instead of saying it's done. She also no longer sends you to the Lists tab for things she can do herself.
+- Her no longer deletes your whole grocery list, which Buy again learns from; she removes items instead, as the Lists tab does.
 - When Her added a task to a project by its name, the task could end up under no project.
 - The Done, Snooze and Stop buttons on reminders are now in the app's language, not always English.
 - Her now looks at the photo itself when she answers the message it came with, so a question like "what plant is this?" gets a real answer instead of one guessed from a short summary. Later on she remembers what was in it.

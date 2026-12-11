@@ -421,7 +421,7 @@ internal val USER_RECORD_WRITES = setOf(
     "create_task", "update_task", "create_commitment", "update_commitment",
     "create_routine", "update_routine", "create_important_date", "update_important_date",
     "create_recurring_responsibility", "update_recurring_responsibility",
-    "add_grocery", "update_grocery", "remove_grocery", "clear_purchased_groceries", "add_list_items", "remove_list", "rename_list", "show_list",
+    "add_grocery", "update_grocery", "remove_grocery", "tick_all", "add_list_items", "remove_list", "clear_done", "rename_list", "show_list",
     "set_reminder", "update_reminder", "cancel_reminder", "complete_reminder", "set_alarm",
     "create_calendar_event", "update_calendar_event", "log_expense", "update_expense", "set_spending_limit", "log_debt", "settle_debt", "split_bill", "start_focus", "stop_focus",
     "accept_daily_plan", "manage_occurrence",
@@ -429,7 +429,7 @@ internal val USER_RECORD_WRITES = setOf(
 
 /** Tools that can add, move or end a due date, after which the alarms for due times are brought in line. */
 internal val DUE_DATE_WRITES = setOf(
-    "create_task", "update_task", "add_grocery", "update_grocery", "remove_grocery", "clear_purchased_groceries", "add_list_items", "remove_list", "rename_list",
+    "create_task", "update_task", "add_grocery", "update_grocery", "remove_grocery", "tick_all", "add_list_items", "remove_list", "clear_done", "rename_list",
 )
 
 /** Filing feelings and writing episodes is the nightly review's work; chat and the other passes only feel (after the reply) and recall. */

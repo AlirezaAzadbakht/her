@@ -276,7 +276,7 @@ class ContextBuilder(
             val finished = lists.filter { (name, items) ->
                 name != com.her.domain.DEFAULT_LIST && items.all { it.status.name == "PURCHASED" } && items.maxOf { it.updatedAt } < nowMs - DAY_MS
             }
-            appendSection("Finished lists (show_list to see one, remove_list or clear_purchased_groceries untick=true to reuse)", finished.map { (name, items) -> "$name (${items.size} done)" })
+            appendSection("Finished lists (show_list to see one, remove_list or tick_all untick=true to reuse)", finished.map { (name, items) -> "$name (${items.size} done)" })
             (lists - finished.keys).entries.sortedBy { it.key != com.her.domain.DEFAULT_LIST }.forEach { (name, items) ->
                 if (name == com.her.domain.DEFAULT_LIST) {
                     appendSection("Groceries", items.take(20).map { "${it.id} | ${if (it.starred) "★ " else ""}${listOfNotNull(it.name, it.quantity, it.reason).joinToString(" ")} [${it.status}]${due(it.dueAt, now, zone)}" }, (items.size - 20).coerceAtLeast(0))
