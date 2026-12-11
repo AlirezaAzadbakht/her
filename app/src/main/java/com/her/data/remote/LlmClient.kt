@@ -261,14 +261,14 @@ private fun WebSearchRequest.toJson(): JSONObject {
     return options
 }
 
-private fun List<LlmMessage>.toJsonArray(): JSONArray {
+internal fun List<LlmMessage>.toJsonArray(): JSONArray {
     val array = JSONArray()
     forEach { message ->
         val obj = JSONObject().put("role", message.role)
-        if (message.imageDataUrl != null) {
-            obj.put("content", JSONArray()
-                .put(JSONObject().put("type", "text").put("text", message.content.orEmpty()))
-                .put(JSONObject().put("type", "image_url").put("image_url", JSONObject().put("url", message.imageDataUrl))))
+        if (message.imageDataUrls.isNotEmpty()) {
+            val parts = JSONArray().put(JSONObject().put("type", "text").put("text", message.content.orEmpty()))
+            message.imageDataUrls.forEach { parts.put(JSONObject().put("type", "image_url").put("image_url", JSONObject().put("url", it))) }
+            obj.put("content", parts)
         } else if (message.content != null) obj.put("content", message.content)
         if (message.toolCallId != null) obj.put("tool_call_id", message.toolCallId)
         if (message.name != null) obj.put("name", message.name)

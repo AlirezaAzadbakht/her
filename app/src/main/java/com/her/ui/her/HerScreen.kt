@@ -75,6 +75,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
@@ -160,7 +161,7 @@ private val ShortScreenOrb = 96.dp
 
 private sealed interface HerStatus {
     data class Offline(val count: Int) : HerStatus
-    data class Shared(val names: List<String>) : HerStatus
+    data class Shared(val items: List<com.her.domain.SharedItem>) : HerStatus
     data class Reading(val text: String) : HerStatus
 }
 
@@ -392,7 +393,7 @@ fun HerScreen(vm: HerViewModel, onOpenSettings: () -> Unit) {
             val status: HerStatus? = when {
                 !online && pendingCount > 0 -> HerStatus.Offline(pendingCount)
                 readingText != null -> HerStatus.Reading(readingText)
-                share.isNotEmpty() -> HerStatus.Shared(share.map { it.name ?: it.text.take(120).replace('\n', ' ') })
+                share.isNotEmpty() -> HerStatus.Shared(share)
                 else -> null
             }
             AnimatedContent(
@@ -408,7 +409,7 @@ fun HerScreen(vm: HerViewModel, onOpenSettings: () -> Unit) {
                 if (current != null) {
                     Box(Modifier.fillMaxWidth().padding(bottom = 8.dp), contentAlignment = Alignment.Center) {
                         if (current is HerStatus.Shared) {
-                            SharedChips(current.names, onRemove = vm::removeShared)
+                            SharedChips(current.items, photo = vm::attachmentFile, onRemove = vm::removeShared)
                         } else {
                             StatusChip(current, onCancelReading = vm::cancelReading)
                         }
@@ -760,24 +761,26 @@ private fun StatusChip(status: HerStatus, onCancelReading: () -> Unit) {
 /** One chip per thing going with the next message, each with its own ✕. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SharedChips(names: List<String>, onRemove: (Int) -> Unit) {
+private fun SharedChips(items: List<com.her.domain.SharedItem>, photo: (String) -> java.io.File?, onRemove: (Int) -> Unit) {
     val colors = Her.colors
     val scheme = MaterialTheme.colorScheme
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        names.forEachIndexed { index, name ->
+        items.forEachIndexed { index, item ->
+            val name = item.name ?: item.text.take(120).replace('\n', ' ')
             Row(
                 modifier = Modifier
                     .clip(CircleShape)
                     .background(colors.glassFill)
                     .border(1.dp, colors.glassStroke, CircleShape)
                     .clickable(onClickLabel = stringResource(R.string.share_remove_one, name)) { onRemove(index) }
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                    .padding(start = if (item.images.isEmpty()) 12.dp else 4.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
+                item.images.firstOrNull()?.let { PhotoThumb(it, photo) }
                 Text(
                     name,
                     color = scheme.primary,
@@ -788,6 +791,24 @@ private fun SharedChips(names: List<String>, onRemove: (Int) -> Unit) {
                 )
                 Text("✕", color = scheme.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.clearAndSetSemantics {})
             }
+        }
+    }
+}
+
+/** A small square of an attached photo, so they can see what goes with the message. */
+@Composable
+private fun PhotoThumb(image: String, photo: (String) -> java.io.File?) {
+    val thumb by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, image) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            photo(image)?.let { file ->
+                // The JPEG is at most 1568px on its long side; an eighth is plenty for a 32dp square.
+                android.graphics.BitmapFactory.decodeFile(file.path, android.graphics.BitmapFactory.Options().apply { inSampleSize = 8 })
+            }?.asImageBitmap()
+        }
+    }
+    Box(Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(Her.colors.glassStroke)) {
+        thumb?.let {
+            androidx.compose.foundation.Image(it, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
         }
     }
 }

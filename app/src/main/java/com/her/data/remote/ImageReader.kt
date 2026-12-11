@@ -6,7 +6,6 @@ import android.graphics.Color
 import android.graphics.ImageDecoder
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
-import android.util.Base64
 import com.her.agent.runner.AgentOrchestrator
 import com.her.agent.runner.TurnFailure
 import com.her.data.repository.HerRepository
@@ -27,6 +26,12 @@ fun decodeScaled(context: Context, uri: Uri, maxSide: Int): Bitmap =
 
 // Most vision models downscale past this anyway; smaller keeps the upload quick.
 const val READ_IMAGE_SIDE = 1568
+
+/** The image as the JPEG that goes to the model. */
+fun Bitmap.jpeg(): ByteArray = ByteArrayOutputStream().also { compress(Bitmap.CompressFormat.JPEG, 85, it) }.toByteArray()
+
+/** A JPEG as a `data:` URL the chat model takes. */
+fun jpegDataUrl(jpeg: ByteArray): String = "data:image/jpeg;base64," + java.util.Base64.getEncoder().encodeToString(jpeg)
 
 // ponytail: one model call per page, so a long PDF stops here. Try Page.getTextContents() (API 35+) first if time or cost bites.
 const val READ_PDF_PAGES = 10
@@ -78,8 +83,8 @@ The user shared this image with their assistant, who can't see it, so your words
 class ImageUnsupportedException(cause: Throwable) : IOException(cause)
 
 /**
- * Turns a shared image into text with one call to the chat model, so the conversation stays text only. The image is
- * sent once and kept nowhere.
+ * Turns a shared image into text with one call to the chat model. The text is what later turns remember; a photo itself
+ * also goes with the message it was sent with (see [com.her.domain.SharedItem.images]).
  * ponytail: no capability flag or separate vision model; the chat model is simply tried. Add a vision-model setting if
  * people often run text-only models.
  */
@@ -89,13 +94,12 @@ class ImageReader(
     private val llmSettings: () -> LlmSettings,
 ) {
     /** [photo] for a picture they shared, described as well as read; false for a document page, read only. */
-    suspend fun read(image: Bitmap, photo: Boolean = true): String {
-        val jpeg = ByteArrayOutputStream().also { image.compress(Bitmap.CompressFormat.JPEG, 85, it) }.toByteArray()
-        val url = "data:image/jpeg;base64," + Base64.encodeToString(jpeg, Base64.NO_WRAP)
+    suspend fun read(jpeg: ByteArray, photo: Boolean = true): String {
+        val url = jpegDataUrl(jpeg)
         val response = try {
             llm.complete(llmSettings(), listOf(
                 LlmMessage("system", if (photo) READ_PHOTO_SYSTEM else READ_PAGE_SYSTEM),
-                LlmMessage("user", "Read this image.", imageDataUrl = url),
+                LlmMessage("user", "Read this image.", imageDataUrls = listOf(url)),
             ))
         } catch (e: LlmException) {
             // A request the chat model would take as text but refuses with an image: the model can't read images.

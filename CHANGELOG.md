@@ -21,15 +21,6 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - A **Today** home-screen widget: see what's starred and due, tap a row to tick it, and + to add a task without opening the app.
 - Paste meeting notes to Her and she turns the action items into your tasks, what others owe you, and what you promised.
 - Push something on in one tap: editing a task or item has **Tomorrow** and **Next week** buttons, and a due-time notification has **Tomorrow**, which moves the item itself a day on.
-
-### Fixed
-- When Her added a task to a project by its name, the task could end up under no project.
-- The Done, Snooze and Stop buttons on reminders are now in the app's language, not always English.
-
-### Changed
-- In the **Lists** tab, what's done also folds away under its heading. On Groceries it starts folded, so what you bought doesn't bury what you still need.
-
-### Added
 - On the Memory tab, any memory can be forgotten: open it and tap Forget this.
 - At first run you can skip connecting a model and look around first. Her greeting is there, and anything you write waits until you connect one in Settings → Her mind.
 - In Persian, the due date picker on the Lists tab now shows Jalali months, with Saturday first.
@@ -39,6 +30,7 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - API key fields have a show button, so you can check a pasted key for typos.
 
 ### Changed
+- In the **Lists** tab, what's done also folds away under its heading. On Groceries it starts folded, so what you bought doesn't bury what you still need.
 - The switches for the Lists and Memory tabs move to their own Tabs card in Settings, out of Advanced → Experimental.
 - The raw database browser on the Memory tab shows only in developer mode.
 - What you sent stays on screen under her while she thinks.
@@ -50,6 +42,10 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - On the Memory tab, a memory opens under its section's name in normal type, and the tab updates after each reply.
 
 ### Fixed
+- When Her added a task to a project by its name, the task could end up under no project.
+- The Done, Snooze and Stop buttons on reminders are now in the app's language, not always English.
+- Her now looks at the photo itself when she answers the message it came with, so a question like "what plant is this?" gets a real answer instead of one guessed from a short summary. Later on she remembers what was in it.
+- A photo you attach shows as a small picture in its chip, so you can see what you're about to send.
 - With TalkBack on, her resting orb no longer says "Thinking…" when she isn't.
 - Sharing a Word or text file to Her from another app now works. Before, it did nothing or only shared the file name. You can also share several photos or files at once, up to 5.
 - When you ask Her where something is under Settings → Advanced, she now knows about Usage today, Experimental, Developer and Logs.
