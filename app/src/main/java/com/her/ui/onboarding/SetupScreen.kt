@@ -257,12 +257,16 @@ fun SetupScreen(
         )
         Spacer(Modifier.height(36.dp))
         Column(Modifier.rise(form, 16.dp)) {
-            HerCloudConnect(checking = checking) { cloud ->
-                base = cloud.baseUrl
-                key = cloud.apiKey
-                model = cloud.model
-                attempted = true
-                onSave(cloud)
+            HerCloudConnect(checking = checking) { found ->
+                if (found.baseUrl.isNotBlank()) base = found.baseUrl
+                if (found.apiKey.isNotBlank()) key = found.apiKey
+                if (found.model.isNotBlank()) model = found.model
+                if (found.isConfigured) {
+                    attempted = true
+                    onSave(found)
+                } else {
+                    ownOpen = true
+                }
             }
             Spacer(Modifier.height(20.dp))
             // A failed check opens it, so the fields that need fixing are in view.
@@ -304,16 +308,28 @@ fun SetupScreen(
     }
 }
 
-/** The quick way in: scan, load or paste the settings Her Cloud gives out, or go there to buy credit. */
+/**
+ * The quick way in: scan, load or paste settings from Her Cloud or any other provider, or go to Her Cloud to buy credit.
+ * [onImport] may get settings with blanks, for the person to fill in below.
+ */
 @Composable
 fun HerCloudConnect(checking: Boolean = false, onImport: (LlmSettings) -> Unit) {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     val scheme = MaterialTheme.colorScheme
     var invalid by remember { mutableStateOf(false) }
+    var partial by remember { mutableStateOf(false) }
+    // A check says how it went itself; an older import note beside it would contradict it.
+    LaunchedEffect(checking) {
+        if (checking) {
+            invalid = false
+            partial = false
+        }
+    }
     val accept = { text: String? ->
-        val settings = text?.let(LlmSettings::fromJson)
+        val settings = text?.let(LlmSettings::fromText)
         invalid = settings == null
+        partial = settings != null && !settings.isConfigured
         if (settings != null) onImport(settings)
     }
     // No contents means they backed out of the scanner.
@@ -323,7 +339,7 @@ fun HerCloudConnect(checking: Boolean = false, onImport: (LlmSettings) -> Unit) 
     val picker = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
         if (uri != null) scope.launch {
             val texts = withContext(Dispatchers.Default) { qrTextsInImage(context, uri) }
-            accept(texts.firstOrNull { LlmSettings.fromJson(it) != null })
+            accept(texts.firstOrNull { LlmSettings.fromText(it)?.isConfigured == true } ?: texts.firstOrNull { LlmSettings.fromText(it) != null })
         }
     }
     val scanPrompt = stringResource(R.string.qr_prompt)
@@ -364,13 +380,13 @@ fun HerCloudConnect(checking: Boolean = false, onImport: (LlmSettings) -> Unit) 
             onClick = { uriHandler.openUri(HerCloudUrl) },
         )
         AnimatedVisibility(
-            visible = invalid,
+            visible = invalid || partial,
             enter = expandVertically(HerMotion.enter()) + fadeIn(HerMotion.enter()),
             exit = shrinkVertically(HerMotion.exit()) + fadeOut(HerMotion.exit()),
         ) {
             Text(
-                stringResource(R.string.not_her_cloud),
-                color = scheme.error,
+                stringResource(if (partial) R.string.settings_partly_found else R.string.settings_not_found),
+                color = if (partial) scheme.onSurfaceVariant else scheme.error,
                 fontSize = 14.sp,
                 modifier = Modifier.padding(top = 8.dp),
             )

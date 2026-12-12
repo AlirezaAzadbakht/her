@@ -159,7 +159,7 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
             val result = runCatching {
                 withContext(Dispatchers.IO) {
                     graph.secure.write(settings)
-                    // A Her Cloud code that names its embedding model turns embeddings on with it.
+                    // Imported settings that name an embedding model turn embeddings on with it.
                     settings.embeddingModel?.let { m -> graph.settings.update { it.copy(embeddingModel = m, embeddingsEnabled = true) } }
                     graph.llm.ping(graph.secure.read())
                 }

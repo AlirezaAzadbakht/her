@@ -17,19 +17,43 @@ data class LlmSettings(
     val baseUrl: String,
     val apiKey: String,
     val model: String,
-    /** The embedding model a Her Cloud code names, if any. Carried from a scan or paste only, never stored with the key. */
+    /** The embedding model the imported settings name, if any. Carried from a scan or paste only, never stored with the key. */
     val embeddingModel: String? = null,
 ) {
     val isConfigured: Boolean
         get() = baseUrl.isNotBlank() && apiKey.isNotBlank() && model.isNotBlank()
 
     companion object {
-        /** Reads the settings Her Cloud gives out, as copied text or as the QR code of the same JSON. */
-        fun fromJson(text: String): LlmSettings? = runCatching {
-            val json = JSONObject(text.trim())
-            LlmSettings(json.getString("base_url"), json.getString("api_key"), json.getString("model_name"),
-                json.optString("embedding_model_name").trim().takeIf { it.isNotEmpty() })
-        }.getOrNull()?.takeIf { it.isConfigured }
+        private fun labelled(names: String, value: String) =
+            Regex("""(?:$names)["']?[ \t]*[:=][ \t]*["']?($value)""", RegexOption.IGNORE_CASE)
+
+        private const val URL = """https?://[^\s"'`,;<>()\{\}]+"""
+        private const val WORD = """[^\s"'`,;<>()\{\}]+"""
+        private val baseUrlField = labelled("""base[ _-]?url|api[ _-]?(?:base|url)|endpoint""", URL)
+        private val keyField = labelled("""api[ _-]?key|api[ _-]?token|auth[ _-]?token""", WORD)
+        private val modelField = labelled("""(?<!embedding[ _-])model(?:[ _-]?(?:name|id))?""", WORD)
+        private val embeddingField = labelled("""embedding[ _-]model(?:[ _-]?name)?""", WORD)
+        private val anyUrl = Regex(URL, RegexOption.IGNORE_CASE)
+        private val bareKey = Regex("""\bBearer[ \t]+([\w.-]{8,})|\b(sk-[\w-]{8,})""")
+        private val requestPath = Regex("""/(?:chat/completions|models)?/*$""")
+        private val versionedPath = Regex("""/v\d+\w*$""")
+
+        /**
+         * Reads model settings from any provider out of copied text or a QR code: Her Cloud's JSON, other JSON,
+         * .env lines, "Base URL: …" notes, or a curl example. What the text lacks is left blank, so check
+         * [isConfigured]; null means it holds neither a Base URL nor a key.
+         */
+        fun fromText(text: String): LlmSettings? {
+            val plain = text.replace("\\", "") // JSON and shell escapes, as in https:\/\/
+            fun Regex.value() = find(plain)?.groupValues?.drop(1)?.firstOrNull { it.isNotEmpty() }.orEmpty()
+            val key = keyField.value().ifEmpty { bareKey.value() }
+            // An unlabelled link counts only beside a key or when it looks like an API, so a store link isn't taken for one.
+            val url = baseUrlField.value().replace(requestPath, "").ifEmpty {
+                anyUrl.find(plain)?.value.orEmpty().replace(requestPath, "").takeIf { key.isNotEmpty() || versionedPath.containsMatchIn(it) }.orEmpty()
+            }
+            if (url.isEmpty() && key.isEmpty()) return null
+            return LlmSettings(url, key, modelField.value(), embeddingField.value().ifEmpty { null })
+        }
     }
 }
 

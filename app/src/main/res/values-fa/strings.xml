@@ -68,10 +68,11 @@
     <string name="my_name">اسم من</string>
     <string name="setup_intro">قبل از اینکه حرف بزنیم، جایی برای فکر کردن لازم دارم.</string>
     <string name="own_endpoint">استفاده از API خودم</string>
-    <string name="qr_prompt">دوربین را روی کد QR در هِر کلاد بگیر</string>
+    <string name="qr_prompt">دوربین را روی کد QR تنظیمات مدل بگیر</string>
     <string name="get_credit">هنوز کد نداری؟ از هِر کلاد اعتبار بگیر</string>
-    <string name="not_her_cloud">این تنظیمات هِر کلاد نیست. دوباره از هِر کلاد بگیرش.</string>
-    <string name="from_cloud_card">از کارت هِر کلاد تو</string>
+    <string name="settings_not_found">تنظیمات مدل را در آن پیدا نکردم. Base URL، کلید API و نام مدل را با هم کپی کن، یا پایین وارد کن.</string>
+    <string name="settings_partly_found">هرچه پیدا کردم پر کردم. بقیه را پایین وارد کن.</string>
+    <string name="from_cloud_card">از هِر کلاد یا سرویس خودت</string>
     <string name="her_mind_desc">با کدام مدل فکر می‌کند</string>
     <string name="what_she_can_use">به چه دسترسی دارد</string>
     <string name="what_she_can_use_desc">چیزهایی که اجازه دارد سراغشان برود</string>
