@@ -14,6 +14,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -28,11 +31,14 @@ import com.her.ui.theme.HerTheme
  * go through the same broadcast as the notification's buttons, so there is one code path for both.
  */
 class AlarmActivity : ComponentActivity() {
+    // singleInstance: a second alarm arrives through onNewIntent, so the screen reads its words from here.
+    private var id by mutableStateOf("")
+    private var text by mutableStateOf("")
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val id = intent.getStringExtra(EXTRA_ID).orEmpty()
-        val text = intent.getStringExtra(EXTRA_TEXT).orEmpty()
-        if (id.isBlank()) return finish()
+        if (!show(intent)) return finish()
+        showing = java.lang.ref.WeakReference(this)
         setContent {
             HerTheme {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -56,12 +62,37 @@ class AlarmActivity : ComponentActivity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        show(intent)
+    }
+
+    override fun onDestroy() {
+        if (showing?.get() === this) showing = null
+        super.onDestroy()
+    }
+
+    private fun show(intent: Intent): Boolean {
+        val next = intent.getStringExtra(EXTRA_ID).orEmpty()
+        if (next.isBlank()) return false
+        id = next
+        text = intent.getStringExtra(EXTRA_TEXT).orEmpty()
+        return true
+    }
+
     private fun act(action: String, id: String) {
         sendBroadcast(Intent(this, NotificationActionReceiver::class.java).setAction(action).setData(Uri.parse("her-reminder://$id")))
         finish()
     }
 
     companion object {
+        private var showing: java.lang.ref.WeakReference<AlarmActivity>? = null
+
+        /** Closes the screen when [id] was stopped or snoozed from the notification instead. */
+        fun close(id: String) {
+            showing?.get()?.takeIf { it.id == id }?.let { it.runOnUiThread { it.finish() } }
+        }
+
         private const val EXTRA_ID = "id"
         private const val EXTRA_TEXT = "text"
 

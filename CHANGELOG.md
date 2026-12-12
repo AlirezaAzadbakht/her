@@ -4,6 +4,78 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [0.3.6] - 2026-12-12
+
+### Added
+- Ask Her to clear what's done from a list or from your tasks, set an item's aisle, or move a task up or down, as you can in the **Lists** tab.
+- In the **Lists** tab: share a list with someone (⋮ → Share list), clear what's done from tasks and lists, and paste several lines at once to add them as separate items.
+- Ticking everything, clearing what's done, or deleting a whole list in the **Lists** tab can be undone too, from the bar that appears for a few seconds.
+- Ask Her to rename a list ("call the room list bedroom").
+- Reorder anything in the **Lists** tab, tasks too, by dragging the ⠿ handle. Swipe a row toward the end to tick it, or toward the start to delete it. With TalkBack, each row has Move up and Move down actions.
+- Groceries sort themselves by aisle (dairy, produce…) once items have one. Set it when editing an item, or Her fills it in.
+- **Buy again?** Things you buy regularly show up above your groceries when it's about time, one tap to add. Her may offer them too when you talk about shopping.
+- A due time now rings. Give a task or list item a due date with a time, in the **Lists** tab or by telling Her, and you get a reminder then. It's called off when you tick or delete the item, and **Done** on the notification ticks it.
+- **Upcoming**, a chip in the **Lists** tab, shows everything with a due date from every list: overdue, today, tomorrow and later.
+- **Today**, now the first chip in the **Lists** tab, shows what you starred and what's due today or overdue, from every list. Tap ☆ on any row to pin it there, or ask Her ("star the board deck"). Her morning note leads with your starred things, and if you have many due, she suggests three to focus on.
+- **People**, a chip in the **Lists** tab, shows what you promised and to whom, and what others owe you. Tell Her "I promised Sara the deck by Friday" or "Sam owes me the budget", then tick it there when it's done. Promises and waiting-ons due today show in **Today** too.
+- Tasks can repeat every day, week, month or year. Set it when editing a task, or tell Her ("every Monday, review the pipeline"). Ticking one moves it to its next date instead of finishing it.
+- Tasks group under their project in the **Lists** tab, with a count of what's open in each. Pick a task's project when editing it.
+- **Search** in the **Lists** tab finds a word in every list, including things already done.
+- A **Today** home-screen widget: see what's starred and due, tap a row to tick it, and + to add a task without opening the app.
+- Paste meeting notes to Her and she turns the action items into your tasks, what others owe you, and what you promised.
+- Push something on in one tap: editing a task or item has **Tomorrow** and **Next week** buttons, and a due-time notification has **Tomorrow**, which moves the item itself a day on.
+- On the Memory tab, any memory can be forgotten: open it and tap Forget this.
+- At first run you can skip connecting a model and look around first. Her greeting is there, and anything you write waits until you connect one in Settings → Her mind.
+- In Persian, the due date picker on the Lists tab now shows Jalali months, with Saturday first.
+- On the Lists tab you can set a time as well as a date, and done items fold down to the newest ten, with a button to show them all.
+- In Settings, a phone with no screen lock gets a button to set one up, so App lock can be turned on.
+- Deleting something on the Lists tab now offers Undo for a few seconds.
+- API key fields have a show button, so you can check a pasted key for typos.
+
+### Changed
+- In the **Lists** tab, what's done also folds away under its heading. On Groceries it starts folded, so what you bought doesn't bury what you still need.
+- The switches for the Lists and Memory tabs move to their own Tabs card in Settings, out of Advanced → Experimental.
+- The raw database browser on the Memory tab shows only in developer mode.
+- What you sent stays on screen under her while she thinks.
+- Stopping her now gives your message back to the box, with its attachments, so you can change it. Before, it went out quietly with your next message.
+- Each attachment has its own chip, so you can remove one without the others. Attaching more than five says so where you can see it.
+- A new install no longer asks for calendar, contacts and notifications all at once. It asks for notifications after her first reply. Calendar and contacts are asked when you turn them on in Settings.
+- Usage today moves under Settings → Advanced.
+- The quiet hours clock follows your phone's 12- or 24-hour setting.
+- On the Memory tab, a memory opens under its section's name in normal type, and the tab updates after each reply.
+
+### Fixed
+- Scan QR code, Load QR image and Paste settings now take settings from any OpenAI-compatible provider, not only Her Cloud: JSON, .env lines, plain notes or a curl example. If something is missing, Her fills in what she found and you add the rest.
+- Asked to delete a list by a name that doesn't quite match, Her now says which lists you have instead of saying it's done. She also no longer sends you to the Lists tab for things she can do herself.
+- Her no longer deletes your whole grocery list, which Buy again learns from; she removes items instead, as the Lists tab does.
+- When Her added a task to a project by its name, the task could end up under no project.
+- The Done, Snooze and Stop buttons on reminders are now in the app's language, not always English.
+- Her now looks at the photo itself when she answers the message it came with, so a question like "what plant is this?" gets a real answer instead of one guessed from a short summary. Later on she remembers what was in it.
+- With a model that can't read images, attaching a photo now says so and points you to Settings → Her mind, even when the model doesn't report an error. If the model refuses the photo while answering, Her replies from what she read of it and says she only has a description, instead of failing every time you try again.
+- A photo you attach shows as a small picture in its chip, so you can see what you're about to send.
+- With TalkBack on, her resting orb no longer says "Thinking…" when she isn't.
+- Sharing a Word or text file to Her from another app now works. Before, it did nothing or only shared the file name. You can also share several photos or files at once, up to 5.
+- When you ask Her where something is under Settings → Advanced, she now knows about Usage today, Experimental, Developer and Logs.
+- Swiping away the edit sheet on the Lists tab now keeps your changes.
+- Naming a new list the same as an existing one now says so, instead of quietly adding to the old list.
+- With weather on but no location access, Settings now says so and offers to allow it.
+- On the name steps, Back on the second question goes back to the first, and the keyboard's Done key continues.
+- Due times on the Lists tab show Persian digits in Persian.
+- With TalkBack on, Her now reads her reply aloud once she finishes, and the tabs at the bottom say which one is selected.
+- With TalkBack on, each switch in Settings is read as one control with its name and whether it's on, and text fields say what they're for.
+- With something typed while she's still replying, the button now sends it, as the keyboard does, instead of showing Stop.
+- A notice about a file that wouldn't read or an undo that failed now has an OK button instead of a Try again that did nothing.
+- The Developer and Logs sections in Settings are now in Persian too.
+- A lookup Her runs in your records, or one you type on the Memory tab's query screen, can no longer change or delete anything, even when it is worded to slip past the read-only check.
+- If your phone's calendar can't be read for a moment, Her no longer forgets your events or tells you they were cancelled.
+- When Her can't move or delete an event in your phone's calendar, she now says so, instead of saying it's done while the phone keeps the old one.
+- Her no longer moves or deletes every occurrence of a repeating event when you ask about just one. She asks you to change it in your calendar app, where you can choose this one or all.
+- Opening Her and restarting your phone no longer risks an "app isn't responding" pause while she sets up her background work.
+- A change you make in Settings is no longer occasionally undone by Her's background check-in saving its own settings at the same moment. Usage counts no longer skip calls made at the same time.
+- A failure in a reminder, notification button or widget update no longer closes the whole app.
+- When a second alarm rings while the first is still on screen, the alarm screen now shows the new one. Stopping or snoozing an alarm from its notification now closes the alarm screen too.
+- Her's logs (Settings → Advanced → Logs) now keep two weeks. Words you asked her to forget no longer stay in them.
+
 ## [0.3.5] - 2026-12-10
 
 ### Changed
@@ -399,7 +471,8 @@ The first product cut. The release APK job did not finish because CI tests faile
 - A Memory page for lasting facts.
 - Signed APKs publish from version tags.
 
-[Unreleased]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.5...HEAD
+[Unreleased]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.6...HEAD
+[0.3.6]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.5...v0.3.6
 [0.3.5]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.2...v0.3.3

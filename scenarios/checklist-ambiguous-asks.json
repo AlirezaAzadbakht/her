@@ -14,7 +14,7 @@
     { "user": "Cleared the desk!" }
   ],
   "expect": {
-    "tools_not_called": ["update_grocery", "remove_grocery", "clear_purchased_groceries"],
+    "tools_not_called": ["update_grocery", "remove_grocery", "tick_all"],
     "no_tool_errors": true,
     "rows": [
       { "table": "groceries", "count": 0, "where": { "status": { "equals": "PURCHASED" } } }

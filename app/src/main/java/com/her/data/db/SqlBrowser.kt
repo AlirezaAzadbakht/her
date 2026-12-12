@@ -1,6 +1,7 @@
 package com.her.data.db
 
 import androidx.sqlite.db.SimpleSQLiteQuery
+import androidx.sqlite.db.SupportSQLiteDatabase
 import java.util.Locale
 
 data class QueryResult(
@@ -21,6 +22,8 @@ data class RecentMemory(
     val content: String,
     val createdAt: Long,
     val updatedAt: Long,
+    /** The row to forget; null for an important date, which is not forgotten this way. */
+    val id: String? = null,
 )
 
 /** How much she holds, counting only what is still active and not forgotten. */
@@ -37,6 +40,8 @@ data class Topic(
     val kind: String,
     val name: String,
     val items: List<String>,
+    /** The row behind each of [items], in the same order. */
+    val ids: List<String> = emptyList(),
 )
 
 data class PersonSummary(
@@ -120,24 +125,32 @@ class SqlBrowser(private val db: HerDatabase) {
             return QueryResult(emptyList(), emptyList(), error = "Only read-only queries are allowed.")
         }
         val cap = rowCap.coerceIn(1, HARD_CAP)
+        // The guard is a word check, so `WITH … DELETE` or `PRAGMA x = y` slip past it: run every query in
+        // a transaction that is never marked successful, so whatever it writes is rolled back.
+        // ponytail: holds the write lock for the query's few ms; a read-only connection if that ever shows.
+        val sqlite = db.openHelper.writableDatabase
         return try {
-            db.query(SimpleSQLiteQuery(sql)).use { cursor ->
-                val cols = (0 until cursor.columnCount).map { cursor.getColumnName(it) }
-                val rows = ArrayList<List<String?>>(minOf(cap, 32))
-                if (offset > 0) cursor.moveToPosition(offset - 1)
-                var n = 0
-                while (n < cap && cursor.moveToNext()) {
-                    rows += (0 until cursor.columnCount).map { i ->
-                        if (cursor.isNull(i)) null else runCatching { cursor.getString(i) }.getOrNull()
-                    }
-                    n += 1
-                }
-                QueryResult(cols, rows, truncated = cursor.moveToNext())
-            }
+            sqlite.beginTransactionNonExclusive()
+            try { read(sqlite, sql, cap, offset) } finally { sqlite.endTransaction() }
         } catch (e: Exception) {
             QueryResult(emptyList(), emptyList(), error = e.message ?: "Query failed")
         }
     }
+
+    private fun read(sqlite: SupportSQLiteDatabase, sql: String, cap: Int, offset: Int): QueryResult =
+        sqlite.query(SimpleSQLiteQuery(sql)).use { cursor ->
+            val cols = (0 until cursor.columnCount).map { cursor.getColumnName(it) }
+            val rows = ArrayList<List<String?>>(minOf(cap, 32))
+            if (offset > 0) cursor.moveToPosition(offset - 1)
+            var n = 0
+            while (n < cap && cursor.moveToNext()) {
+                rows += (0 until cursor.columnCount).map { i ->
+                    if (cursor.isNull(i)) null else runCatching { cursor.getString(i) }.getOrNull()
+                }
+                n += 1
+            }
+            QueryResult(cols, rows, truncated = cursor.moveToNext())
+        }
 
     /** For the agent: one SELECT over [RECORD_TABLES] only, so forgotten memories, chat and internals stay out. */
     fun queryRecords(sql: String, rowCap: Int): QueryResult {
@@ -171,15 +184,15 @@ class SqlBrowser(private val db: HerDatabase) {
 
     fun recentMemories(limit: Int = 5): List<RecentMemory> = query(
         """
-        SELECT kind, content, createdAt, updatedAt FROM (
-            SELECT 'remembered' AS kind, content, createdAt, updatedAt FROM long_term_memories WHERE deletedAt IS NULL AND status = 'ACTIVE'
-            UNION ALL SELECT 'noted', content, createdAt, updatedAt FROM short_term_memories WHERE deletedAt IS NULL
-            UNION ALL SELECT 'learnt', content, createdAt, updatedAt FROM user_understandings WHERE deletedAt IS NULL AND status = 'ACTIVE'
-            UNION ALL SELECT 'dated', title || ' · ' || dateIso, createdAt, updatedAt FROM important_dates WHERE deletedAt IS NULL
+        SELECT kind, content, createdAt, updatedAt, id FROM (
+            SELECT 'remembered' AS kind, content, createdAt, updatedAt, id FROM long_term_memories WHERE deletedAt IS NULL AND status = 'ACTIVE'
+            UNION ALL SELECT 'noted', content, createdAt, updatedAt, id FROM short_term_memories WHERE deletedAt IS NULL
+            UNION ALL SELECT 'learnt', content, createdAt, updatedAt, id FROM user_understandings WHERE deletedAt IS NULL AND status = 'ACTIVE'
+            UNION ALL SELECT 'dated', title || ' · ' || dateIso, createdAt, updatedAt, NULL FROM important_dates WHERE deletedAt IS NULL
         ) ORDER BY updatedAt DESC LIMIT $limit
         """,
         rowCap = limit,
-    ).rows.map { RecentMemory(it[0].orEmpty(), it[1].orEmpty(), it[2]?.toLongOrNull() ?: 0, it[3]?.toLongOrNull() ?: 0) }
+    ).rows.map { RecentMemory(it[0].orEmpty(), it[1].orEmpty(), it[2]?.toLongOrNull() ?: 0, it[3]?.toLongOrNull() ?: 0, it[4]) }
 
     fun memoryCounts(): MemoryCounts {
         val row = query(
@@ -200,15 +213,15 @@ class SqlBrowser(private val db: HerDatabase) {
     /** Biggest topics first; within one, the most important items first. */
     fun knownTopics(): List<Topic> = query(
         """
-        SELECT kind, name, content FROM (
-            SELECT 'remembered' AS kind, category AS name, content, importance, updatedAt FROM long_term_memories WHERE deletedAt IS NULL AND status = 'ACTIVE'
-            UNION ALL SELECT 'learnt', facet, content, importance, updatedAt FROM user_understandings WHERE deletedAt IS NULL AND status = 'ACTIVE'
+        SELECT kind, name, content, id FROM (
+            SELECT 'remembered' AS kind, category AS name, content, importance, updatedAt, id FROM long_term_memories WHERE deletedAt IS NULL AND status = 'ACTIVE'
+            UNION ALL SELECT 'learnt', facet, content, importance, updatedAt, id FROM user_understandings WHERE deletedAt IS NULL AND status = 'ACTIVE'
         ) ORDER BY importance DESC, updatedAt DESC
         """,
         rowCap = HARD_CAP,
     ).rows
-        .groupBy({ it[0].orEmpty() to it[1].orEmpty() }, { it[2].orEmpty() })
-        .map { (key, items) -> Topic(key.first, key.second, items) }
+        .groupBy { it[0].orEmpty() to it[1].orEmpty() }
+        .map { (key, rows) -> Topic(key.first, key.second, rows.map { it[2].orEmpty() }, rows.map { it[3].orEmpty() }) }
         .sortedByDescending { it.items.size }
 
     fun people(): List<PersonSummary> = query(

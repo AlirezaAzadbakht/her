@@ -28,7 +28,7 @@ import com.her.domain.ReminderStatus
 import com.her.domain.ReminderTrigger
 import com.her.domain.TaskStatus
 
-const val DB_VERSION = 16
+const val DB_VERSION = 18
 
 class HerConverters {
     @TypeConverter fun messageRole(v: MessageRole?): String? = v?.name
@@ -111,7 +111,8 @@ class HerConverters {
         PlaceEntity::class,
     ],
     version = DB_VERSION,
-    exportSchema = false,
+    // app/schemas keeps each version's schema, so MigrationTest can build a real old database. Commit the new one on a bump.
+    exportSchema = true,
 )
 @TypeConverters(HerConverters::class)
 abstract class HerDatabase : RoomDatabase() {
@@ -148,7 +149,7 @@ abstract class HerDatabase : RoomDatabase() {
         /** The app's database, or a backup being checked under another file name. */
         fun build(context: Context, name: String = "her.db"): HerDatabase =
             Room.databaseBuilder(context, HerDatabase::class.java, name)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16)
+                .addMigrations(*ALL_MIGRATIONS)
                 .build()
 
         /** Skips a column that is already there, so a migration can safely run over a schema that has it. */
@@ -158,6 +159,22 @@ abstract class HerDatabase : RoomDatabase() {
                 generateSequence { if (c.moveToNext()) c.getString(name) else null }.any { it == column }
             }
             if (!exists) db.execSQL("ALTER TABLE `$table` ADD COLUMN `$column` $definition")
+        }
+
+        /** Tasks and list items can be starred for Today, and a task can repeat. */
+        val MIGRATION_17_18 = object : Migration(17, 18) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                addColumn(db, "tasks", "starred", "INTEGER NOT NULL DEFAULT 0")
+                addColumn(db, "tasks", "repeat", "TEXT")
+                addColumn(db, "groceries", "starred", "INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        /** Tasks can be put in their own order on the Lists tab. */
+        val MIGRATION_16_17 = object : Migration(16, 17) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                addColumn(db, "tasks", "position", "INTEGER NOT NULL DEFAULT 0")
+            }
         }
 
         /** List items get a due date, and done items and tasks keep the day they were done. */
@@ -378,5 +395,26 @@ abstract class HerDatabase : RoomDatabase() {
                 )
             }
         }
+
+        /** Every step from version 1 up, in order. Add a new one here when DB_VERSION goes up. */
+        val ALL_MIGRATIONS: Array<Migration> = arrayOf(
+            MIGRATION_1_2,
+            MIGRATION_2_3,
+            MIGRATION_3_4,
+            MIGRATION_4_5,
+            MIGRATION_5_6,
+            MIGRATION_6_7,
+            MIGRATION_7_8,
+            MIGRATION_8_9,
+            MIGRATION_9_10,
+            MIGRATION_10_11,
+            MIGRATION_11_12,
+            MIGRATION_12_13,
+            MIGRATION_13_14,
+            MIGRATION_14_15,
+            MIGRATION_15_16,
+            MIGRATION_16_17,
+            MIGRATION_17_18,
+        )
     }
 }

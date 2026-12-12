@@ -69,10 +69,14 @@
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
                 <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
+                <!-- The types the paperclip takes (ATTACH_TYPES); text/* covers shared text and links too. -->
+                <data android:mimeType="text/*" />
                 <data android:mimeType="image/*" />
                 <data android:mimeType="application/pdf" />
+                <data android:mimeType="application/json" />
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
             </intent-filter>
             <!-- Lets them pick Her as the phone's assistant app, so the assist gesture opens her. -->
             <intent-filter>
@@ -124,6 +128,18 @@
         </receiver>
 
         <receiver
+            android:name=".widget.HerListsWidget"
+            android:exported="true"
+            android:label="@string/today">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_lists_info" />
+        </receiver>
+
+        <receiver
             android:name=".widget.HerFeelingWidget"
             android:exported="true"
             android:label="@string/how_she_feels">
@@ -135,7 +151,7 @@
                 android:resource="@xml/widget_feeling_info" />
         </receiver>
 
-        <!-- The QR scanner for Her Cloud settings; the library locks it to landscape. -->
+        <!-- The QR scanner for model settings; the library locks it to landscape. -->
         <activity
             android:name="com.journeyapps.barcodescanner.CaptureActivity"
             android:screenOrientation="fullSensor"

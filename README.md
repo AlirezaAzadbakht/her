@@ -74,7 +74,8 @@ Core principles:
 | 💸 **Money help** | Notes what you spent and adds it up; keeps limits you set, who owes whom, bills and subscriptions, savings goals and split bills; helps you weigh a purchase and compares this month with last. Never gives investment advice. [How it works](wiki/Money.md) |
 | ✅ **Checklists** | "Help me get my room together" gets a few small steps you tick under her reply. She ticks things off when you say they're done, adds and renames steps, breaks a step that feels too big into smaller ones, moves one to the front, and clears or resets a list you are done with. Her changes can be undone |
 | 🛒 **Groceries & lists** | Maintains a shopping list from casual mentions, and any other list you name: packing, books to read, gift ideas. Ask what to buy and you can tick it off in the store |
-| 📝 **Lists tab** | Your tasks, groceries and every list in one place, like a to-do app: add, tick, edit, set due dates and see when things were done. Can be hidden in Settings |
+| 📝 **Lists tab** | Your tasks, groceries and every list in one place, like a to-do app: add, tick, edit, drag to reorder, swipe, share, undo, search, set due dates and times that ring, and see when things were done. Upcoming shows what is due from every list; tasks group by project and can repeat; groceries sort by aisle and suggest what you buy regularly. Can be hidden in Settings |
+| ⭐ **Today and follow-ups** | Star what matters and Today shows it with everything due, in the app and on a home-screen widget you can tick from. People shows what you promised and what others owe you. Paste meeting notes and she sorts out the action items; push anything to tomorrow from its notification |
 | 📇 **Contacts** | Looks up a phone number, email or birthday from the phone's contacts. Opens a text or an email to someone, the dialer to call them, the new-contact screen filled in from a business card, or the share sheet for WhatsApp or Telegram. You press send, call or save |
 | 📅 **Calendar** | Creates and reads events in the phone calendar |
 | 📍 **Place reminders** | "Remind me when I get home": say "this is home" once while you're there, and the reminder rings on arrival. Uses the phone's own location (no Google Play Services), and nothing runs while location is off |
@@ -92,7 +93,7 @@ Core principles:
 | 🖼️ **Attach photos and files** | Tap the paperclip and pick up to 5 photos, PDFs, text or Word files, or share one from another app. She reads the text in them (a ticket, receipt, poster or contract), up to the first 10 pages of a PDF. Share a photo of your day and she sees what's in it too, so she can react to it. Only the words are kept, never the file. Images and PDFs need a model that can read images |
 | 🧭 **Knows her own app** | Ask "what can you do?", "how do I move you to a new phone?" or "why don't you text me first?" and she answers with the real steps, the labels on your screen and which settings are on |
 | 🔎 **Web search** | Optional, when she needs current information, or to read a link you send her |
-| 🗄️ **Memory SQL navigator** | Inspect exactly what she has stored |
+| 🗄️ **Memory tab** | See what she has stored, and forget any of it |
 | 🔑 **Her Cloud** | No API key? Buy credit on [Her Cloud](https://cloud.her-project.ir/), then paste or scan the settings it gives you, on the first screen or in Settings |
 | 🔐 **Private by design** | API keys in Android Keystore-backed storage; never written to the database or a backup. Optional app lock asks for your fingerprint or screen lock, and widgets then hide what she said |
 
@@ -120,10 +121,10 @@ Get Her on [Cafe Bazaar](https://cafebazaar.ir/app/com.her), or grab the signed 
 ### First run
 
 1. Open the app. Give your name, then hers, or tap **Restore from a backup** to bring back a backup file.
-2. Enter an OpenAI-compatible **Base URL**, **API key**, and **Model**. No key? Tap **Get credit on Her Cloud**, then **Paste settings**, **Scan QR code**, or **Load QR image** (a saved card) with what [Her Cloud](https://cloud.her-project.ir/) gives you.
+2. Enter an OpenAI-compatible **Base URL**, **API key**, and **Model**. **Paste settings** can also read them from copied JSON, `.env` lines, or a curl example. No key? Tap **Get credit on Her Cloud**, then **Paste settings**, **Scan QR code**, or **Load QR image** (a saved card) with what [Her Cloud](https://cloud.her-project.ir/) gives you.
 3. Continue. She greets you by those names once the connection works.
 4. *Optional:* grant calendar permission, enable web search.
-5. *Optional:* Settings → Advanced → Experimental to hide the Memory SQL navigator (shown by default).
+5. *Optional:* Settings → Tabs to hide the Lists or Memory tab (both shown by default).
 
 ## Build from source
 
@@ -156,13 +157,13 @@ See [Local development](wiki/Local-development.md) for emulator and Make targets
 
 ## Testing
 
-**Unit tests** (run in CI):
+**Unit tests and lint** (run in CI):
 
 ```bash
-./gradlew testDebugUnitTest
+make test
 ```
 
-**Scenarios** exercise real behavior against a live LLM and are not part of CI. They read `LLM_API_BASE_URL`, `LLM_MODEL_IDENTIFIER`, and `LLM_API_SECRET_KEY` from the repo-root `.env`:
+**Scenarios** exercise real behavior against a live LLM. The full pool runs weekly in CI, and every push replays the `ci-core` scenarios offline from their scripted cassettes. Running them live reads `LLM_API_BASE_URL`, `LLM_MODEL_IDENTIFIER`, and `LLM_API_SECRET_KEY` from the repo-root `.env`:
 
 ```bash
 make scenarios
@@ -220,7 +221,7 @@ Then add these repository secrets (`Settings → Secrets and variables → Actio
 |------|----------------|
 | [Product](wiki/Product.md) | Personality, classification rules, what the user never has to say |
 | [Architecture](wiki/Architecture.md) | Packages, data flow, entry points |
-| [UI and flows](wiki/UI-and-flows.md) | Screens, first run, single-utterance Her, SQL Memory tab, share |
+| [UI and flows](wiki/UI-and-flows.md) | Screens, first run, single-utterance Her, Memory tab, share |
 | [Emotional understanding](wiki/Emotional-understanding.md) | Experiences, purpose, mixed feelings, corrections and reflection |
 | [Personality](wiki/Personality.md) | Her traits: seeded from her name, nightly growth, gradual change on request |
 | [Wondering](wiki/Wondering.md) | Memory review, unanswered questions and learning from answers |
@@ -242,6 +243,8 @@ Then add these repository secrets (`Settings → Secrets and variables → Actio
 ## Credits
 
 The loading orbs are [thinking-orbs](https://github.com/Jakubantalik/Libraries.dev/tree/main/packages/thinking-orbs) by Jakub Antalik (MIT), ported to Kotlin and checked against its golden vectors. See [`third_party/thinking-orbs`](third_party/thinking-orbs/README.md).
+
+The fonts are [Comfortaa](https://github.com/googlefonts/comfortaa) by Johan Aakerlund and [Vazirmatn](https://github.com/rastikerdar/vazirmatn) by Saber Rastikerdar, both under the SIL Open Font License 1.1. See [`third_party/comfortaa`](third_party/comfortaa/OFL.txt) and [`third_party/vazirmatn`](third_party/vazirmatn/OFL.txt).
 
 ## Contributing
 

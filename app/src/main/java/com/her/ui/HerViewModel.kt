@@ -1,10 +1,10 @@
 package com.her.ui
 
+import com.her.reminders.syncDueReminders
 import android.app.Application
 import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
-import android.widget.Toast
 import androidx.core.content.FileProvider
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -13,6 +13,7 @@ import com.her.R
 import com.her.agent.runner.AgentOrchestrator
 import com.her.agent.runner.Receipt
 import com.her.agent.runner.Receipts
+import com.her.agent.runner.TurnFailure
 import com.her.agent.runner.TurnResult
 import com.her.agent.runner.TurnState
 import com.her.core.redactSecrets
@@ -22,6 +23,7 @@ import com.her.data.remote.DOCX_TYPE
 import com.her.data.remote.PdfPages
 import com.her.data.remote.READ_IMAGE_SIDE
 import com.her.data.remote.decodeScaled
+import com.her.data.remote.jpeg
 import com.her.data.remote.readDocx
 import com.her.data.remote.readPages
 import com.her.data.remote.readTextFile
@@ -32,6 +34,7 @@ import com.her.domain.HerFeeling
 import com.her.domain.MAX_SHARED
 import com.her.domain.SharedItem
 import com.her.domain.UserProfile
+import com.her.domain.imageNames
 import com.her.domain.sharedText
 import com.her.reminders.rearmAll
 import kotlinx.coroutines.Dispatchers
@@ -156,7 +159,7 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
             val result = runCatching {
                 withContext(Dispatchers.IO) {
                     graph.secure.write(settings)
-                    // A Her Cloud code that names its embedding model turns embeddings on with it.
+                    // Imported settings that name an embedding model turn embeddings on with it.
                     settings.embeddingModel?.let { m -> graph.settings.update { it.copy(embeddingModel = m, embeddingsEnabled = true) } }
                     graph.llm.ping(graph.secure.read())
                 }
@@ -169,8 +172,8 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
                     }
                     connectionMessage.value = app.getString(R.string.connected)
                     connectionOk.value = true
-                    // A message stuck on the old settings can go now.
-                    if (notice.value != null) retry()
+                    // A message stuck on the old settings, or written before any model was connected, can go now.
+                    if (notice.value != null || pendingCount.value > 0) retry()
                 },
                 onFailure = {
                     connectionMessage.value = AgentOrchestrator.failureOf(it).let { f -> if (persianUi()) f.persian else f.english }
@@ -184,10 +187,12 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
     fun send(text: String) {
         // Taken now, so a second tap can't send the same files again.
         val shared = pendingShare.value.sharedText()
-        val trimmed = text.trim().ifEmpty { if (shared == null) return else "📎" }
+        val images = pendingShare.value.flatMap { it.images }
+        val trimmed = text.trim().ifEmpty { if (shared == null) return else ATTACHMENT_ONLY }
         pendingShare.value = emptyList()
+        val metadata = shared?.let { JSONObject().put("shared", it).apply { if (images.isNotEmpty()) put("images", org.json.JSONArray(images)) }.toString() }
         runPending {
-            graph.orchestrator.enqueueUserMessage(trimmed, shared?.let { JSONObject().put("shared", it).toString() })
+            graph.orchestrator.enqueueUserMessage(trimmed, metadata)
         }
     }
 
@@ -204,6 +209,29 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
         runPending {}
     }
 
+    /** Forgets one memory picked on the Memory tab, the same way as when they ask her to; [onDone] runs after. */
+    fun forgetMemory(id: String, onDone: () -> Unit) {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                graph.repo.forgetKnowledge(id)
+                graph.repo.logActivity("memory", "Forgotten from the Memory tab: $id")
+            }
+            onDone()
+        }
+    }
+
+    /** Into the app with no model yet: her greeting is there, and messages wait until one is connected. */
+    fun skipSetup() {
+        viewModelScope.launch(Dispatchers.IO) {
+            graph.settings.update { it.copy(setupSkipped = true) }
+            runCatching { graph.orchestrator.seedOnboardingIfNeeded() }
+        }
+    }
+
+    fun dismissNotice() {
+        notice.value = null
+    }
+
     /** A tick that did not save, so Try again can save it. */
     private var failedTick: Pair<String, Boolean>? = null
 
@@ -214,12 +242,17 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val tasks: StateFlow<List<com.her.domain.TaskItem>?> = graph.repo.observeTasks()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val followUps: StateFlow<List<com.her.domain.FollowUp>?> = graph.repo.observeFollowUps()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val projects: StateFlow<List<com.her.domain.Project>> = graph.repo.observeProjects()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** A change made on the Lists tab: no message, no reply. It finishes even if they leave the tab. False when it did not save. */
     suspend fun editLists(block: suspend com.her.data.repository.HerRepository.() -> Unit): Boolean =
         viewModelScope.async(Dispatchers.IO) {
             try {
                 graph.repo.block()
+                graph.reminderAlarms.syncDueReminders(graph.repo)
                 true
             } catch (e: kotlin.coroutines.cancellation.CancellationException) {
                 throw e
@@ -234,6 +267,7 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 graph.repo.setListItemDone(id, done)
+                graph.reminderAlarms.syncDueReminders(graph.repo)
             } catch (e: kotlin.coroutines.cancellation.CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -245,6 +279,14 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun runPending(before: suspend () -> Unit) {
         notice.value = null
+        if (!graph.settings.state.value.apiConfiguredOnce) {
+            // Nothing to answer with yet: keep the message and say where to connect a model.
+            viewModelScope.launch(Dispatchers.IO) {
+                before()
+                notice.value = TurnResult(null, failed = true, error = null, callsUsed = 0, runId = "", notice = app.getString(R.string.no_model_yet), failure = TurnFailure.BadSettings)
+            }
+            return
+        }
         turnJob?.cancel()
         turnJob = viewModelScope.launch {
             withContext(Dispatchers.IO) {
@@ -258,8 +300,31 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Words Stop took back, for the composer to put back; null once it has. */
+    val withdrawn = MutableStateFlow<String?>(null)
+
+    /**
+     * Stops her. Messages she hadn't answered yet are taken back, words to the composer and files to the chip,
+     * so they can be changed, and don't go out silently with the next message.
+     */
     fun cancelTurn() {
-        turnJob?.cancel()
+        val job = turnJob ?: return
+        job.cancel()
+        viewModelScope.launch(Dispatchers.IO) {
+            job.join()
+            val pending = graph.repo.pendingUserMessages()
+            if (pending.isEmpty()) return@launch
+            // She already answered them, and only marking them sent was cut short: leave them.
+            if ((latestAssistant.value?.createdAt ?: 0L) >= pending.first().createdAt) return@launch
+            val now = nowMillis()
+            pending.forEach { graph.repo.saveMessage(it.copy(deletedAt = now, updatedAt = now)) }
+            val files = pending.mapNotNull { message ->
+                message.metadataJson?.let { runCatching { JSONObject(it).optString("shared") }.getOrNull() }?.takeIf { it.isNotEmpty() }
+                    ?.let { SharedItem(null, it, message.imageNames()) }
+            }
+            if (files.isNotEmpty()) pendingShare.value = (pendingShare.value + files).take(MAX_SHARED)
+            withdrawn.value = pending.map { it.content }.filter { it != ATTACHMENT_ONLY }.joinToString("\n\n")
+        }
     }
 
     fun undoReceipts(messageId: String, receipts: List<Receipt>) {
@@ -305,10 +370,18 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
         if (pendingShare.value.size < MAX_SHARED) pendingShare.value += SharedItem(null, shared) else sayFull()
     }
 
-    private fun sayFull() = Toast.makeText(app, app.getString(R.string.attach_limit, MAX_SHARED), Toast.LENGTH_LONG).show()
+    private fun sayFull() {
+        notice.value = TurnResult(null, failed = true, error = null, callsUsed = 0, runId = "", notice = app.getString(R.string.attach_limit, MAX_SHARED))
+    }
+
+    fun removeShared(index: Int) {
+        val gone = pendingShare.value.getOrNull(index) ?: return
+        pendingShare.value = pendingShare.value.filterIndexed { i, _ -> i != index }
+        viewModelScope.launch(Dispatchers.IO) { graph.attachments.delete(gone.images) }
+    }
 
     /**
-     * Turns files into text for the next message, one after another and up to [MAX_SHARED] in all; only the text is kept.
+     * Turns files into text for the next message, one after another and up to [MAX_SHARED] in all. A photo is kept too, until she has answered it.
      * One that fails is named in the notice card and the rest still go. [type] is for a share, whose app names it.
      */
     fun attach(uris: List<Uri>, type: String? = null) {
@@ -318,15 +391,14 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
         readJobs += viewModelScope.launch {
             readTurn.withLock {
                 val fits = uris.take(MAX_SHARED - pendingShare.value.size)
-                if (fits.size < uris.size) sayFull()
                 val problems = linkedSetOf<String>()
+                if (fits.size < uris.size) problems += app.getString(R.string.attach_limit, MAX_SHARED)
                 try {
                     for ((i, uri) in fits.withIndex()) {
                         val which = if (fits.size > 1) app.getString(R.string.reading_count, i + 1, fits.size) + " " else ""
                         val name = withContext(Dispatchers.IO) { fileName(uri) }
                         try {
-                            val text = withContext(Dispatchers.IO) { readFile(uri, type) { reading.value = which + it } }
-                            pendingShare.value += SharedItem(name, text)
+                            pendingShare.value += withContext(Dispatchers.IO) { readFile(uri, name, type) { reading.value = which + it } }
                         } catch (e: kotlin.coroutines.cancellation.CancellationException) {
                             throw e
                         } catch (e: Unreadable) {
@@ -350,6 +422,8 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun attachmentFile(name: String) = graph.attachments.file(name)
+
     /** Stops reading; what was already read stays. */
     fun cancelReading() = readJobs.forEach { it.cancel() }
 
@@ -357,24 +431,25 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
         app.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
     }.getOrNull()
 
-    /** Images and PDF pages are read by the chat model, text and Word files on the phone. */
-    private suspend fun readFile(uri: Uri, sharedType: String?, onStep: (String) -> Unit): String {
+    /** Images and PDF pages are read by the chat model, text and Word files on the phone. A photo is also kept to send. */
+    private suspend fun readFile(uri: Uri, name: String?, sharedType: String?, onStep: (String) -> Unit): SharedItem {
         // Another app could share a path inside Her's own storage; a real share is always content://.
         if (uri.scheme != "content") throw Unreadable(R.string.file_unreadable)
         val type = sharedType ?: app.contentResolver.getType(uri).orEmpty()
-        return when {
-            type.startsWith("image/") -> {
-                onStep(app.getString(R.string.reading_image))
-                val bitmap = runCatching { decodeScaled(app, uri, READ_IMAGE_SIDE) }.getOrElse { throw Unreadable(R.string.image_unreadable) }
-                graph.imageReader.read(bitmap)
-            }
+        if (type.startsWith("image/")) {
+            onStep(app.getString(R.string.reading_image))
+            val jpeg = runCatching { decodeScaled(app, uri, READ_IMAGE_SIDE).jpeg() }.getOrElse { throw Unreadable(R.string.image_unreadable) }
+            val text = graph.imageReader.read(jpeg)
+            return SharedItem(name, text, listOf(graph.attachments.save(jpeg)))
+        }
+        return SharedItem(name, when {
             type == "application/pdf" -> {
                 onStep(app.getString(R.string.reading_pdf))
                 val pdf = runCatching { PdfPages(app, uri) }.getOrElse { throw Unreadable(R.string.pdf_unreadable) }
                 pdf.use {
                     if (pdf.count == 0) throw Unreadable(R.string.pdf_unreadable)
                     readPages(pdf.count, { page, of -> onStep(app.getString(R.string.reading_pdf_page, page, of)) }) { i ->
-                        graph.imageReader.read(runCatching { pdf.render(i, READ_IMAGE_SIDE) }.getOrElse { throw Unreadable(R.string.pdf_unreadable) }, photo = false)
+                        graph.imageReader.read(runCatching { pdf.render(i, READ_IMAGE_SIDE).jpeg() }.getOrElse { throw Unreadable(R.string.pdf_unreadable) }, photo = false)
                     }
                 }
             }
@@ -384,7 +459,7 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
                     .getOrNull()?.ifBlank { null } ?: throw Unreadable(R.string.file_unreadable)
             }
             else -> throw Unreadable(R.string.file_unreadable)
-        }
+        })
     }
 
     /** The shared file itself would not open; [res] says so. */
@@ -484,3 +559,6 @@ val BACKUP_TYPES = arrayOf("application/zip", "application/x-zip-compressed", "a
 
 /** What she can read when it is attached. */
 val ATTACH_TYPES = arrayOf("image/*", "application/pdf", "text/*", "application/json", DOCX_TYPE)
+
+/** The text of a message that is only files: the model reads the files, so it needs no words. */
+private const val ATTACHMENT_ONLY = "📎"

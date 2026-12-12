@@ -25,7 +25,7 @@
   "expect": {
     "tools_called": [
       "add_grocery",
-      "clear_purchased_groceries"
+      "tick_all"
     ],
     "no_tool_errors": true,
     "rows": [

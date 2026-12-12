@@ -65,7 +65,7 @@ She plays text games in chat ([Games](Games.md)). Game moves are play, not facts
 
 ## What the Memory page is for
 
-The Memory tab is an experimental, read-only SQL navigator over her local database — table list, row grid, free-form `SELECT`. Above the tables it shows how she feels and who she is (her trait web over the outline of who she was when you met). It is not a second chat and not a curated memory UI. Structured records still live in Room and still feed her context; you inspect them as tables. The tab can be hidden under Settings → Advanced → Experimental (default on). See [UI and flows](UI-and-flows.md).
+The Memory tab shows what she holds: how she feels, who she is (her trait web over the outline of who she was when you met), counts, what she learnt lately, topics and people. A memory can be forgotten from it; correcting one happens in chat. It is not a second chat. In developer mode it adds a read-only SQL navigator over her local database. The tab can be hidden under Settings → Tabs (default on). See [UI and flows](UI-and-flows.md).
 
 ## Ongoing support
 

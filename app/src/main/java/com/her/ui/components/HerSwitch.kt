@@ -29,7 +29,8 @@ import kotlin.math.sin
 @Composable
 fun HerSwitch(
     checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
+    /** Null when a whole row toggles: the switch is then drawn only, so TalkBack reads one control with its label. */
+    onCheckedChange: ((Boolean) -> Unit)?,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
@@ -45,16 +46,22 @@ fun HerSwitch(
         modifier
             .size(width = 46.dp, height = 28.dp)
             .graphicsLayer { alpha = if (enabled) 1f else 0.4f }
-            .toggleable(
-                value = checked,
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                enabled = enabled,
-                role = Role.Switch,
-            ) {
-                haptics.toggle(it)
-                onCheckedChange(it)
-            },
+            .then(
+                if (onCheckedChange == null) {
+                    Modifier
+                } else {
+                    Modifier.toggleable(
+                        value = checked,
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        enabled = enabled,
+                        role = Role.Switch,
+                    ) {
+                        haptics.toggle(it)
+                        onCheckedChange(it)
+                    }
+                },
+            ),
     ) {
         val p = progress.coerceIn(0f, 1f)
         val track = CornerRadius(size.height / 2)

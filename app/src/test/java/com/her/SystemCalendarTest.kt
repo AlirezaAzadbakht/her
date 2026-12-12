@@ -251,6 +251,27 @@ class SystemCalendarTest {
     }
 
     @Test
+    fun aFailedReadKeepsTheMirrorAndNotesNothing() = runBlocking {
+        calendar.seed("Dentist", parseWhen("tomorrow at 2pm"))
+        sync()
+        calendar.broken = true
+        assertEquals(listOf("Dentist"), sync().map { it.title })
+        val now = System.currentTimeMillis()
+        assertEquals(listOf("Dentist"), repo.calendarInRange(now, now + 2 * 86_400_000L).map { it.title })
+        assertTrue(changes().toString(), changes().isEmpty())
+    }
+
+    @Test
+    fun aFailedPhoneWriteIsReportedAndRoomIsUnchanged() = runBlocking {
+        val externalId = calendar.seed("Roadmap review", parseWhen("tomorrow at 10am"))
+        sync()
+        calendar.broken = true
+        assertTrue(!tools.execute("update_calendar_event", """{"id":"$externalId","when":"tomorrow at 3pm"}""").ok)
+        val now = System.currentTimeMillis()
+        assertEquals(listOf(parseWhen("tomorrow at 10am")), repo.calendarInRange(now, now + 2 * 86_400_000L).map { it.startAt })
+    }
+
+    @Test
     fun herOwnMoveIsNotNoted() = runBlocking {
         val externalId = calendar.seed("Roadmap review", parseWhen("tomorrow at 10am"))
         sync()

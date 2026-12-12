@@ -44,6 +44,8 @@ class SqlBrowserTest {
         assertEquals(listOf("learnt", "remembered"), recent.map { it.kind })
         assertEquals("Prefers mornings for deep work", recent.first().content)
         assertEquals(5L, recent.first().createdAt)
+        // Forget on the Memory tab needs the row behind each line.
+        assertEquals(listOf("u1", "l1"), recent.map { it.id })
     }
 
     @Test
@@ -54,6 +56,8 @@ class SqlBrowserTest {
         val recent = browser.recentMemories()
         assertEquals(listOf("dated", "remembered"), recent.map { it.kind })
         assertEquals("Ali's birthday · 1990-10-04", recent.first().content)
+        // Dates aren't forgotten from the Memory tab.
+        assertEquals(null, recent.first().id)
     }
 
     @Test
@@ -93,6 +97,7 @@ class SqlBrowserTest {
         val topics = browser.knownTopics()
         assertEquals(listOf("family", "taste", "rhythm"), topics.map { it.name })
         assertEquals(listOf("Has a sister", "Sara's birthday is 3 March"), topics.first().items)
+        assertEquals(listOf("l2", "l1"), topics.first().ids)
         assertEquals("learnt", topics.last().kind)
 
         val people = browser.people()
@@ -120,6 +125,25 @@ class SqlBrowserTest {
             "DELETE FROM tasks",
             "SELECT 1; DELETE FROM tasks",
         ).forEach { assertTrue(it, browser.queryRecords(it, 10).error != null) }
+    }
+
+    @Test
+    fun writesHiddenBehindAReadKeywordAreRolledBack() {
+        db.openHelper.writableDatabase.execSQL(
+            "INSERT INTO people(id, name, confidence, createdAt, updatedAt, deviceId, version) VALUES ('p1', 'Sara', 1, 0, 0, 'd', 1)",
+        )
+        val version = browser.query("PRAGMA user_version").rows.single().single()
+        listOf(
+            "WITH x AS (SELECT 1) DELETE FROM people",
+            "WITH x AS (SELECT 1) UPDATE people SET name = 'X'",
+            "WITH x AS (SELECT 1) INSERT INTO people(id, name, confidence, createdAt, updatedAt, deviceId, version) VALUES ('p2', 'Y', 1, 0, 0, 'd', 1)",
+            "PRAGMA user_version = 0",
+        ).forEach { browser.query(it) }
+        assertEquals(listOf(listOf<String?>("Sara")), browser.query("SELECT name FROM people").rows)
+        assertEquals(version, browser.query("PRAGMA user_version").rows.single().single())
+        // The agent's path takes the same route.
+        browser.queryRecords("WITH x AS (SELECT 1) DELETE FROM tasks", 10)
+        assertEquals("Sara", browser.query("SELECT name FROM people").rows.single().single())
     }
 
     private fun longMemory(id: String, content: String, at: Long) = LongTermMemoryEntity(

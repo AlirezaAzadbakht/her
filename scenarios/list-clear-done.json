@@ -1,0 +1,73 @@
+{
+  "id": "list-clear-done",
+  "title": "Ticked items are cleared off a list, open ones stay",
+  "tags": [
+    "lists",
+    "checklists"
+  ],
+  "attempts": 2,
+  "seed": {
+    "profile": {
+      "userName": "Alex",
+      "assistantName": "Her",
+      "timezone": "UTC",
+      "preferredLanguage": "English"
+    },
+    "tools": [
+      {
+        "name": "add_list_items",
+        "arguments": {
+          "list": "packing",
+          "items": [
+            "Passport",
+            "Charger",
+            "Sunscreen"
+          ]
+        }
+      },
+      {
+        "name": "tick_all",
+        "arguments": {
+          "list": "packing",
+          "except": [
+            "Sunscreen"
+          ]
+        }
+      }
+    ]
+  },
+  "turns": [
+    {
+      "user": "Clear the ticked things off my packing list, keep what's left."
+    }
+  ],
+  "expect": {
+    "tools_called": [
+      "clear_done"
+    ],
+    "no_tool_errors": true,
+    "rows": [
+      {
+        "table": "groceries",
+        "count": 1,
+        "where": {
+          "list": {
+            "equals": "packing"
+          }
+        }
+      },
+      {
+        "table": "groceries",
+        "count": 1,
+        "where": {
+          "name": {
+            "equals": "Sunscreen"
+          },
+          "status": {
+            "equals": "ACTIVE"
+          }
+        }
+      }
+    ]
+  }
+}

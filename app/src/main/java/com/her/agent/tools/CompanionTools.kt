@@ -169,7 +169,7 @@ internal fun ToolRegistry.registerCompanionTools() {
                         val loop = repo.getOpenLoop(parent)?.takeIf { it.deletedAt == null } ?: throw ToolValidationException("Existing open loop required")
                         val person = repo.getPerson(data.requiredString("personId"))?.takeIf { it.deletedAt == null }
                             ?: throw ToolValidationException("Existing person required")
-                        val status = when (data.getString("status")) { "RESOLVED" -> com.her.domain.OpenLoopStatus.CLOSED; "CANCELLED" -> com.her.domain.OpenLoopStatus.DROPPED; else -> com.her.domain.OpenLoopStatus.OPEN }
+                        val status = com.her.domain.waitingLoopStatus(data.getString("status"))
                         repo.saveOpenLoop(loop.copy(description = if (data.optBoolean("delegated")) data.requiredString("expectedOutcome") else loop.description, status = status, relatedEntityType = "people", relatedEntityId = person.id, updatedAt = nowMillis(), version = loop.version + 1))
                     }
                     "SESSION", "CAPACITY" -> {

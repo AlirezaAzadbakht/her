@@ -21,7 +21,6 @@ android {
         targetSdk = 36
         versionCode = envOrProp("VERSION_CODE")?.toIntOrNull() ?: 1
         versionName = envOrProp("VERSION_NAME") ?: "0.1.0"
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     val releaseStoreFilePath = envOrProp("RELEASE_STORE_FILE")
@@ -85,12 +84,23 @@ android {
         }
     }
 
+    // MigrationTestHelper reads each version's schema from the assets Robolectric sees, which are the debug build's.
+    // ponytail: adds the schemas' size to the debug APK only; a File-based helper if that ever matters.
+    sourceSets.getByName("debug").assets.srcDir("$projectDir/schemas")
+
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
 }
+
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
+// KSP writes a new version's schema; merge assets after it, so MigrationTest sees the file on the bump's first run.
+tasks.matching { it.name == "mergeDebugAssets" }.configureEach { dependsOn("kspDebugKotlin") }
 
 kotlin {
     compilerOptions {
@@ -107,7 +117,6 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
-    implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
     implementation(libs.androidx.core.splashscreen)
 
@@ -116,6 +125,8 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.foundation)
+    // Drag to reorder in a LazyColumn, which Compose has no API for.
+    implementation(libs.reorderable)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     implementation(libs.androidx.room.runtime)
@@ -151,15 +162,12 @@ val prefetchRobolectricJars = tasks.register<Copy>("prefetchRobolectricJars") {
 tasks.withType<Test>().configureEach {
     dependsOn(prefetchRobolectricJars)
     systemProperty("her.repoRoot", rootProject.projectDir.absolutePath)
+    systemProperty("her.recordCassettes", (findProperty("cassettes.record") ?: "false").toString())
 }
 
 afterEvaluate {
+    // testOptions.unitTests already keeps ScenarioEngineTest out of testDebugUnitTest.
     val unitTest = tasks.named<Test>("testDebugUnitTest")
-    unitTest.configure {
-        filter {
-            excludeTestsMatching("com.her.scenario.ScenarioEngineTest")
-        }
-    }
 
     tasks.register<Test>("scenarioTest") {
         group = "verification"

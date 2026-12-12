@@ -5,7 +5,6 @@ import androidx.work.Configuration
 import com.her.agent.runner.TurnState
 import com.her.di.AppGraph
 import com.her.reminders.rearmAll
-import com.her.work.HerWorkerFactory
 import com.her.widget.Widgets
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -26,7 +25,8 @@ class HerApplication : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
         graph = AppGraph(this)
-        graph.scheduler.enqueueAll()
+        // enqueueAll waits on WorkManager, so it stays off the main thread.
+        graph.io.execute { graph.scheduler.enqueueAll() }
         // Alarms are lost on reboot and force-stop; an overdue one armed here rings right away.
         graph.io.execute {
             runBlocking { runCatching { graph.reminderAlarms.rearmAll(graph.repo) } }
@@ -46,6 +46,10 @@ class HerApplication : Application(), Configuration.Provider {
             .distinctUntilChanged()
             .onEach { Widgets.refreshAll(this) }
             .launchIn(scope)
+        // A change made anywhere (the tab, her, a notification's Done) redraws the lists widget.
+        combine(graph.repo.observeTasks(), graph.repo.observeLists()) { _, _ -> }
+            .onEach { Widgets.refreshLists(this) }
+            .launchIn(scope)
     }
 
     /** The widgets' orb follows the light or dark palette, so redraw them when the phone switches. */
@@ -55,7 +59,5 @@ class HerApplication : Application(), Configuration.Provider {
     }
 
     override val workManagerConfiguration: Configuration
-        get() = Configuration.Builder()
-            .setWorkerFactory(HerWorkerFactory { graph })
-            .build()
+        get() = Configuration.Builder().build()
 }

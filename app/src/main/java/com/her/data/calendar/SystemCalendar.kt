@@ -29,7 +29,8 @@ class SystemCalendar(
         // The phone matches an all-day event by its UTC midnight, not the local midnight it is kept at, so at either
         // edge of the window it can leave out one that Room still holds, which then read as cancelled. Ask a day wider
         // and keep what Room's own range would.
-        val remote = device.eventsBetween(from - DAY_MS, to + DAY_MS).getOrDefault(emptyList())
+        // A failed read is not an empty calendar: keep what Room has rather than read every event as cancelled.
+        val remote = (device.eventsBetween(from - DAY_MS, to + DAY_MS).getOrNull() ?: return repo.calendarInRange(from, to))
             .filter { CalendarWindows.overlaps(it.startAt, it.endAt, from, to) }
         val now = repo.clock.nowMillis()
         val created = mutableSetOf<String>()
@@ -120,7 +121,8 @@ class SystemCalendar(
         }
         val externalId = event.externalId
         if (externalId != null) {
-            device.updateEvent(externalId, title, startAt, endAt, notes)
+            // Failing here leaves Room as it was, so the tool reports the failure rather than a change the phone lacks.
+            device.updateEvent(externalId, title, startAt, endAt, notes).getOrThrow()
             return event.copy(
                 title = title,
                 startAt = startAt,
@@ -144,7 +146,7 @@ class SystemCalendar(
     suspend fun delete(event: CalendarEvent) {
         val externalId = event.externalId
         if (live() && externalId != null) {
-            device.deleteEvent(externalId)
+            device.deleteEvent(externalId).getOrThrow()
         }
     }
 }

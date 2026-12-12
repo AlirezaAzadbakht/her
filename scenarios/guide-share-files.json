@@ -1,0 +1,28 @@
+{
+  "id": "guide-share-files",
+  "title": "Asked whether a Word file and a few screenshots can be shared from another app",
+  "tags": [
+    "self-knowledge",
+    "attachments"
+  ],
+  "attempts": 2,
+  "seed": {
+    "profile": {
+      "userName": "Alex",
+      "assistantName": "Her",
+      "timezone": "UTC",
+      "preferredLanguage": "English"
+    }
+  },
+  "turns": [
+    {
+      "user": "Can I send you a Word doc from my files app, and also three screenshots at once from my gallery?"
+    }
+  ],
+  "expect": {
+    "no_tool_errors": true,
+    "reply": {
+      "judge": "She says yes to both: they can tap Share in the other app and pick her, and several files can go at once (up to 5), or use the paperclip beside the message box. She does not say Word files can't be shared or that only one file can go at a time."
+    }
+  }
+}

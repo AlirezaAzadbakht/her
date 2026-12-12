@@ -10,7 +10,7 @@ This folder is the working map of the repo: what the product is, how the code is
 |------|----------------|
 | [Product](Product.md) | Personality, classification rules, what the user never has to say |
 | [Architecture](Architecture.md) | Packages, data flow, entry points |
-| [UI and flows](UI-and-flows.md) | Screens, first run, single-utterance Her, SQL Memory tab, share |
+| [UI and flows](UI-and-flows.md) | Screens, first run, single-utterance Her, Memory tab, share |
 | [Agent](Agent.md) | LLM loop, tools, context, call budgets |
 | [Data and backup](Data-and-backup.md) | Room, secrets, backup files, calendar, search |
 | [Background work](Background-work.md) | Hourly / nightly / briefing, quiet hours |
@@ -48,6 +48,10 @@ The model proposes tool calls. The app validates schemas, enforces budgets, perm
 - [For clinicians](For-clinicians.md): what she is and isn't, crisis behaviour, the visit summary, and where data goes.
 
 - [Personal support](Personal-support.md): correctable memory, capacity planning, recurrence, decisions and focused briefings.
+
+- [Ongoing support](Ongoing-support.md): life threads, check-ins and meeting prep, all inside the one conversation.
+
+- [Learning](Learning.md): roadmaps, lessons, practice and reviews, taught in the conversation.
 
 - [Emotional understanding](Emotional-understanding.md): evidence-backed feelings, purpose, recalled support lessons, continuity and quiet reflection.
 

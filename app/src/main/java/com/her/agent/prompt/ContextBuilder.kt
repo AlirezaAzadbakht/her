@@ -12,6 +12,7 @@ import com.her.data.calendar.CalendarWindows
 import com.her.data.calendar.SystemCalendar
 import com.her.data.calendar.allDay
 import com.her.domain.CalendarEvent
+import com.her.domain.dueAgain
 import com.her.domain.CalendarSource
 import com.her.domain.Reminder
 import com.her.domain.ReminderRepeat
@@ -24,6 +25,7 @@ import com.her.domain.LlmMessage
 import com.her.domain.MemoryHit
 import com.her.work.BackgroundRunPolicy
 import com.her.domain.MessageRole
+import com.her.domain.imageNames
 import com.her.domain.promptText
 import java.time.Instant
 import java.time.ZoneId
@@ -54,10 +56,11 @@ class ContextBuilder(
     private val ranker: MemoryRanker,
     private val settings: AppSettingsStore,
     private val calendar: CalendarDataSource,
-    private val extraSystem: String? = null,
     private val systemCalendar: SystemCalendar = SystemCalendar(repo, calendar, settings),
     /** Next alarm and low battery, only when worth saying (see com.her.data.device.phoneLines). */
     private val phone: (ZonedDateTime) -> List<String> = { emptyList() },
+    /** Where photos waiting to go are kept; null sends their text only. */
+    private val attachments: com.her.data.remote.Attachments? = null,
 ) {
     suspend fun build(latestUserText: String? = null, recentLimit: Int = 24): BuiltContext {
         val learning = com.her.learning.learningContext(repo)
@@ -92,7 +95,8 @@ class ContextBuilder(
         val people = repo.people().capped("People", 12).sortedBy { it.createdAt }
         val projects = repo.projects().capped("Projects", 10).sortedBy { it.createdAt }
         val goals = repo.goals().filter { it.status.name == "ACTIVE" }.capped("Goals", 10).sortedBy { it.createdAt }
-        val tasks = repo.tasks().filter { it.status.name == "OPEN" }.capped("Tasks", 12)
+        // Starred ones are what they picked for today, so they are never the ones cut.
+        val tasks = repo.tasks().filter { it.status.name == "OPEN" }.sortedByDescending { it.starred }.capped("Tasks", 12)
         val commitments = repo.commitments().filter { it.status.name == "OPEN" }.capped("Commitments", 12)
         val loops = repo.openLoops().filter { it.status.name == "OPEN" }.capped("Open loops", 8)
         val routineSchedules = repo.companionRecords().filter { it.kind == "SCHEDULE" }.associateBy { it.parentId }
@@ -251,8 +255,13 @@ class ContextBuilder(
                 }
                 "questionId=${it.id} v${it.version} [${it.status}] sourceId=${it.sourceId} sourceType=$sourceType: ${it.content}"
             })
-            appendSection("Tasks", tasks.map { "${it.id} | ${it.title} [${it.status}]${due(it.dueAt, now, zone)}" }, hidden["Tasks"] ?: 0)
-            appendSection("Commitments", commitments.map { "${it.id} | ${it.title} [${it.status}]${due(it.dueAt, now, zone)}" }, hidden["Commitments"] ?: 0)
+            val projectNames = projects.associate { it.id to it.name }
+            appendSection("Tasks", tasks.map {
+                "${it.id} | ${if (it.starred) "★ " else ""}${it.title} [${it.status}]${due(it.dueAt, now, zone)}" +
+                    (it.repeat?.let { r -> " repeats ${r.lowercase()}" } ?: "") +
+                    (it.relatedProjectId?.let { p -> " project: ${projectNames[p] ?: p}" } ?: "")
+            }, hidden["Tasks"] ?: 0)
+            appendSection("Commitments", commitments.map { "${it.id} | ${it.title}${it.promisedTo?.let { to -> " to $to" } ?: ""} [${it.status}]${due(it.dueAt, now, zone)}" }, hidden["Commitments"] ?: 0)
             appendSection("Reminders", reminders, hidden["Reminders"] ?: 0)
             // Names only: coordinates never go to the model.
             appendSection("Saved places (save_place)", places.map { it.name })
@@ -267,19 +276,20 @@ class ContextBuilder(
             val finished = lists.filter { (name, items) ->
                 name != com.her.domain.DEFAULT_LIST && items.all { it.status.name == "PURCHASED" } && items.maxOf { it.updatedAt } < nowMs - DAY_MS
             }
-            appendSection("Finished lists (show_list to see one, remove_list or clear_purchased_groceries untick=true to reuse)", finished.map { (name, items) -> "$name (${items.size} done)" })
+            appendSection("Finished lists (show_list to see one, remove_list or tick_all untick=true to reuse)", finished.map { (name, items) -> "$name (${items.size} done)" })
             (lists - finished.keys).entries.sortedBy { it.key != com.her.domain.DEFAULT_LIST }.forEach { (name, items) ->
                 if (name == com.her.domain.DEFAULT_LIST) {
-                    appendSection("Groceries", items.take(20).map { "${it.id} | ${listOfNotNull(it.name, it.quantity, it.reason).joinToString(" ")} [${it.status}]${due(it.dueAt, now, zone)}" }, (items.size - 20).coerceAtLeast(0))
+                    appendSection("Groceries", items.take(20).map { "${it.id} | ${if (it.starred) "★ " else ""}${listOfNotNull(it.name, it.quantity, it.reason).joinToString(" ")} [${it.status}]${due(it.dueAt, now, zone)}" }, (items.size - 20).coerceAtLeast(0))
                 } else {
                     val ordered = items.sortedWith(compareBy({ it.position }, { it.createdAt }))
                     // When it doesn't all fit, open steps win the room: they are what she acts on.
                     val shown = ordered.sortedBy { it.status.name == "PURCHASED" }.take(SECTION_LINES).toSet()
                     appendSection("List \"$name\" (checklist; grocery tools and add_list_items with list=\"$name\")", ordered.filter { it in shown }.map {
-                        "${it.id} | ${if (it.status.name == "PURCHASED") "[x]" else "[ ]"} ${listOfNotNull(it.name, it.quantity, it.reason).joinToString(" ")}${it.notes?.let { n -> " (note: $n)" }.orEmpty()}${if (it.status.name == "PURCHASED") "" else due(it.dueAt, now, zone)}"
+                        "${it.id} | ${if (it.status.name == "PURCHASED") "[x]" else "[ ]"} ${if (it.starred) "★ " else ""}${listOfNotNull(it.name, it.quantity, it.reason).joinToString(" ")}${it.notes?.let { n -> " (note: $n)" }.orEmpty()}${if (it.status.name == "PURCHASED") "" else due(it.dueAt, now, zone)}"
                     }, items.size - shown.size)
                 }
             }
+            appendSection("Usually bought, due again (offer to add one only when groceries come up)", repo.groceries().filter { it.dueAgain(nowMs) }.take(8).map { it.name })
             appendSection("Internal calendar", internalCal.map { "${it.id} | ${span(it, zone)} ${it.title}${soon(it.startAt)}" })
             appendCalendarSection(
                 "System calendar",
@@ -288,10 +298,6 @@ class ContextBuilder(
             )
             appendSection("Agent state", state.map { "${it.id} | ${it.kind}: ${it.content}" }, hidden["Agent state"] ?: 0)
             appendSection("Agent queue", queue.map { "${it.id} | ${it.description} [${it.status}]${due(it.dueAt, now, zone)}" }, hidden["Agent queue"] ?: 0)
-            extraSystem?.let {
-                appendLine()
-                appendLine(it)
-            }
         }
 
         val messages = buildList {
@@ -370,11 +376,13 @@ class ContextBuilder(
             val sent = Instant.ofEpochMilli(msg.createdAt).atZone(zone)
             val stamp = if (msg.role == MessageRole.USER && sent.toLocalDate() != today) "[sent ${sent.format(sentFormat)}] " else ""
             val saved = if (msg.role == MessageRole.USER) savedBefore(recent, recent.lastIndex - age) else ""
-            val text = saved + stamp + body(msg, if (age < FULL_RECENT) Int.MAX_VALUE else CLIPPED_CHARS)
+            // A photo goes as itself only while its message waits for her answer; after that its text stands in.
+            val images = if (msg.status == com.her.domain.MessageStatus.PENDING && attachments != null) msg.imageNames().mapNotNull(attachments::dataUrl) else emptyList()
+            val text = saved + stamp + body(msg, if (age < FULL_RECENT) Int.MAX_VALUE else CLIPPED_CHARS, photosAttached = images.isNotEmpty())
             val content = if (age < unanswered) "- ${sent.format(sentFormat)}: $text" else text
             if (age > 0 && chars + content.length > HISTORY_CHARS) break
             chars += content.length
-            if (age < unanswered) sentAlone.addFirst(content) else kept.addFirst(LlmMessage(role = msg.role.name.lowercase(), content = content))
+            if (age < unanswered) sentAlone.addFirst(content) else kept.addFirst(LlmMessage(role = msg.role.name.lowercase(), content = content, imageDataUrls = images))
         }
         if (sentAlone.isNotEmpty()) {
             kept.addLast(LlmMessage(role = "system", content = "$UNANSWERED_NOTE\n" + sentAlone.joinToString("\n")))
@@ -387,8 +395,8 @@ class ContextBuilder(
         metadataJson?.let { runCatching { org.json.JSONObject(it) }.getOrNull() }
             ?.let { it.optBoolean("proactive") || it.has("reminder") || it.optBoolean("focus") } == true
 
-    private fun body(msg: com.her.domain.ChatMessage, clip: Int = Int.MAX_VALUE): String {
-        val full = msg.promptText().let { if (msg.role == MessageRole.ASSISTANT) Receipts.stripLeaked(it) else it }
+    private fun body(msg: com.her.domain.ChatMessage, clip: Int = Int.MAX_VALUE, photosAttached: Boolean = false): String {
+        val full = msg.promptText(photosAttached).let { if (msg.role == MessageRole.ASSISTANT) Receipts.stripLeaked(it) else it }
         return if (full.length > clip) full.take(clip) + "…" else full
     }
 

@@ -34,13 +34,21 @@ import com.her.R
 import com.her.ui.components.HerButton
 import com.her.ui.theme.HerTheme
 
-/** The widget's Write button: one field over the home screen, queued like a notification reply. */
+/**
+ * The widget's Write button: one field over the home screen, queued like a notification reply. From the lists
+ * widget's + ([EXTRA_TASK]) it adds a starred task to Today instead, with no message to her.
+ */
 class QuickNoteActivity : ComponentActivity() {
+    companion object {
+        const val EXTRA_TASK = "task"
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val graph = (application as HerApplication).graph
+        val task = intent.getBooleanExtra(EXTRA_TASK, false)
         // Before first-run setup there is nobody to send to; the app walks them through it.
-        if (!graph.settings.read().apiConfiguredOnce) {
+        if (!task && !graph.settings.read().apiConfiguredOnce) {
             startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             finish()
             return
@@ -66,21 +74,26 @@ class QuickNoteActivity : ComponentActivity() {
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).focusRequester(focus),
                         decorationBox = { inner ->
                             if (draft.isEmpty()) {
-                                Text(getString(R.string.widget_write_hint), style = MaterialTheme.typography.bodyLarge, color = scheme.onBackground.copy(alpha = 0.5f))
+                                Text(getString(if (task) R.string.widget_add_hint else R.string.widget_write_hint), style = MaterialTheme.typography.bodyLarge, color = scheme.onBackground.copy(alpha = 0.5f))
                             }
                             inner()
                         },
                     )
                     Spacer(Modifier.height(16.dp))
                     HerButton(
-                        text = getString(R.string.widget_send),
+                        text = getString(if (task) R.string.widget_add else R.string.widget_send),
                         enabled = draft.isNotBlank(),
                         modifier = Modifier.fillMaxWidth(),
                         onClick = {
                             val text = draft.trim()
                             graph.io.execute {
                                 kotlinx.coroutines.runBlocking {
-                                    graph.queueFromOutside(text, "widget", "Note from the widget queued.")
+                                    if (task) {
+                                        graph.repo.addTask(text, starred = true)
+                                        Widgets.refreshLists(applicationContext)
+                                    } else {
+                                        graph.queueFromOutside(text, "widget", "Note from the widget queued.")
+                                    }
                                 }
                             }
                             finish()

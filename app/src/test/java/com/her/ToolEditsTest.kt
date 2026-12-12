@@ -251,11 +251,11 @@ class ToolEditsTest {
         assertEquals(setOf("passport", "charger", "rice"), names(tools.execute("get_groceries", """{"list":"Packing"}""").payloadJson))
 
         // Everything is packed except the charger: groceries are untouched.
-        tools.execute("clear_purchased_groceries", """{"list":"packing","except":["charger"]}""")
+        tools.execute("tick_all", """{"list":"packing","except":["charger"]}""")
         val active = repo.groceries().filter { it.status == GroceryStatus.ACTIVE }
         assertEquals(setOf("groceries" to "rice", "packing" to "charger"), active.map { it.list to it.name }.toSet())
         // And clearing groceries leaves the packing list alone.
-        tools.execute("clear_purchased_groceries", "{}")
+        tools.execute("tick_all", "{}")
         assertEquals(listOf("charger"), repo.groceries().filter { it.status == GroceryStatus.ACTIVE }.map { it.name })
 
         val charger = active.first { it.name == "charger" }.id

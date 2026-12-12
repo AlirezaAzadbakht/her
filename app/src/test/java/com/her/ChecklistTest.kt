@@ -13,7 +13,10 @@ import com.her.data.remote.WebSearchClient
 import com.her.data.repository.HerRepository
 import com.her.data.retrieval.HybridRanker
 import com.her.data.secure.AppSettingsStore
+import com.her.domain.DEFAULT_LIST
 import com.her.domain.GroceryStatus
+import com.her.domain.dueAgain
+import com.her.reminders.syncDueReminders
 import com.her.domain.TaskStatus
 import java.time.Instant
 import kotlinx.coroutines.flow.first
@@ -191,11 +194,11 @@ class ChecklistTest {
         repo.setListItemDone(desk, true)
         repo.setListItemDone(desk, false)
         val args = """{"list":"room"}"""
-        val done = call("clear_purchased_groceries", args)
+        val done = call("tick_all", args)
         assertEquals(listOf("Clear the desk"), (0 until done.getJSONArray("skipped").length()).map { done.getJSONArray("skipped").getString(it) })
         assertEquals(listOf(GroceryStatus.PURCHASED, GroceryStatus.ACTIVE, GroceryStatus.PURCHASED), items("room").map { it.status })
         tools.turnStartedAt = Long.MAX_VALUE
-        val receipt = Receipts.describe("clear_purchased_groceries", args, done.toString())!!
+        val receipt = Receipts.describe("tick_all", args, done.toString())!!
         assertTrue(receipt.undoable)
         assertTrue(tools.undoList(receipt.undo))
         assertTrue(items("room").all { it.status == GroceryStatus.ACTIVE })
@@ -218,6 +221,26 @@ class ChecklistTest {
         assertEquals(listOf("Put clothes in the basket", "Take out the trash"), names("room"))
         val bundle = ContextBuilder(repo, HybridRanker(repo), settings, CalendarDataSource(context)).build("hi").systemBundle
         assertFalse(bundle, bundle.contains("Clear the desk"))
+    }
+
+    @Test
+    fun undoOnTheListsTabBringsBackADeletedItemOrTask() = runBlocking {
+        room()
+        val desk = id("room", "Clear the desk")
+        repo.setListItemDone(desk, true)
+        val ticked = repo.getGrocery(desk)!!
+        repo.editListItem(desk) { it.copy(status = GroceryStatus.DROPPED) }
+        assertEquals(2, items("room").size)
+        repo.restoreListItems(listOf(ticked))
+        assertEquals(GroceryStatus.PURCHASED, items("room").single { it.name == "Clear the desk" }.status)
+
+        repo.addTask("Buy stamps")
+        val stamps = repo.observeTasks().first().single { it.title == "Buy stamps" }
+        val task = stamps.id
+        repo.editTask(task) { it.copy(status = com.her.domain.TaskStatus.DROPPED) }
+        assertTrue(repo.observeTasks().first().none { it.id == task })
+        repo.restoreTasks(listOf(stamps))
+        assertEquals(com.her.domain.TaskStatus.OPEN, repo.observeTasks().first().single { it.id == task }.status)
     }
 
     @Test
@@ -254,7 +277,7 @@ class ChecklistTest {
     @Test
     fun aListFinishedOverADayAgoShrinksToItsName() = runBlocking {
         room()
-        call("clear_purchased_groceries", """{"list":"room"}""")
+        call("tick_all", """{"list":"room"}""")
         assertTrue("just finished: ids stay so she can untick one", bundle().contains("[x] Clear the desk"))
         clock.advance(25 * 60 * 60 * 1000L)
         val later = bundle()
@@ -265,8 +288,8 @@ class ChecklistTest {
     @Test
     fun aWholeListIsRemovedOrResetAndUndoBringsItBack() = runBlocking {
         room()
-        call("clear_purchased_groceries", """{"list":"room"}""")
-        val reset = call("clear_purchased_groceries", """{"list":"room","untick":true}""")
+        call("tick_all", """{"list":"room"}""")
+        val reset = call("tick_all", """{"list":"room","untick":true}""")
         assertEquals(List(3) { GroceryStatus.ACTIVE }, items("room").map { it.status })
         assertTrue(tools.undoList(reset.getJSONArray("undo").toString()))
         assertEquals(List(3) { GroceryStatus.PURCHASED }, items("room").map { it.status })
@@ -280,6 +303,200 @@ class ChecklistTest {
         tools.turnStartedAt = Long.MAX_VALUE
         assertTrue(tools.undoList(removed.getJSONArray("undo").toString()))
         assertEquals(listOf("Put clothes in the basket", "Clear the desk", "Take out the trash"), names("room"))
+    }
+
+    @Test
+    fun aListIsRenamedWholeAndUndoBringsBackItsName() = runBlocking {
+        room()
+        val renamed = call("rename_list", """{"list":"room","to":"Bedroom"}""")
+        assertEquals("bedroom", renamed.getString("list"))
+        assertEquals(listOf("Put clothes in the basket", "Clear the desk", "Take out the trash"), names("bedroom"))
+        assertTrue(names("room").isEmpty())
+        assertTrue(tools.undoList(renamed.getJSONArray("undo").toString()))
+        assertEquals(3, names("room").size)
+
+        call("add_list_items", """{"list":"desk","items":["Lamp"]}""")
+        for (args in listOf("""{"list":"room","to":"desk"}""", """{"list":"groceries","to":"food"}""", """{"list":"nope","to":"x"}""")) {
+            assertFalse(args, tools.execute("rename_list", args).ok)
+        }
+        assertEquals(3, names("room").size)
+    }
+
+    @Test
+    fun undoOnTheTabPutsBackDeletedItemsAndTasks() = runBlocking {
+        room()
+        repo.addTask("Call the bank")
+        val before = items("room")
+        val task = repo.tasks().single()
+        repo.editList("room") { it.copy(status = GroceryStatus.DROPPED) }
+        repo.editTask(task.id) { it.copy(status = TaskStatus.DROPPED) }
+        assertTrue(names("room").isEmpty())
+        assertTrue(repo.tasks().isEmpty())
+        repo.restoreListItems(before)
+        repo.restoreTasks(listOf(task))
+        assertEquals(before.map { it.name }, names("room"))
+        assertEquals(listOf("Call the bank"), repo.tasks().map { it.title })
+    }
+
+    @Test
+    fun milkBoughtWeeklyComesBackAsBuyAgainAfterAWeek() = runBlocking {
+        suspend fun buyMilk() {
+            repo.addListItem(DEFAULT_LIST, "Milk")
+            clock.advance(7 * DAY)
+            repo.setListItemDone(id(DEFAULT_LIST, "Milk"), true)
+        }
+        suspend fun bundle() = ContextBuilder(repo, HybridRanker(repo), settings, CalendarDataSource(context)).build("hi").systemBundle
+        buyMilk()
+        clock.advance(30 * DAY)
+        assertFalse("bought once is not a habit", items(DEFAULT_LIST).single().dueAgain(clock.peek()))
+        buyMilk()
+        val milk = items(DEFAULT_LIST).single()
+        assertEquals(2.0, milk.recurrenceScore, 0.0)
+        repo.editListItem(milk.id) { it.copy(notes = "oat") }
+        assertEquals("an edit is not a buy", 2.0, items(DEFAULT_LIST).single().recurrenceScore, 0.0)
+        // First added 44 days before the second buy, so about every 22 days.
+        clock.advance(21 * DAY)
+        assertFalse(items(DEFAULT_LIST).single().dueAgain(clock.peek()))
+        assertFalse(bundle().contains("due again"))
+        clock.advance(DAY)
+        assertTrue(items(DEFAULT_LIST).single().dueAgain(clock.peek()))
+        assertTrue(bundle().contains("Usually bought, due again"))
+        repo.addListItem(DEFAULT_LIST, "Milk")
+        assertFalse("on the list again", items(DEFAULT_LIST).single().dueAgain(clock.peek()))
+    }
+
+    @Test
+    fun aDueTimeRingsUntilItIsDoneButADueDayDoesNot() = runBlocking {
+        val alarms = com.her.reminders.FakeReminderAlarms()
+        suspend fun sync() = alarms.syncDueReminders(repo)
+        val zone = repo.profileZone()
+        val at = clock.peek() + 3 * 60 * 60 * 1000L + 17 * 60 * 1000L
+        repo.addTask("Call the bank")
+        val task = repo.tasks().single().id
+        repo.editTask(task) { it.copy(dueAt = at) }
+        repo.addListItem("room", "Clear the desk")
+        val desk = id("room", "Clear the desk")
+        val tomorrow = java.time.Instant.ofEpochMilli(clock.peek()).atZone(zone).toLocalDate().plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+        repo.editListItem(desk) { it.copy(dueAt = tomorrow) }
+        sync()
+        assertEquals("a day with no time rings nothing", mapOf("due-$task" to at), alarms.armed)
+
+        repo.editListItem(desk) { it.copy(dueAt = at + DAY) }
+        repo.editTask(task) { it.copy(dueAt = at + 60_000) }
+        sync()
+        assertEquals(mapOf("due-$task" to at + 60_000, "due-$desk" to at + DAY), alarms.armed.toMap())
+        assertEquals("groceries", repo.getReminder("due-$desk")?.onlyIfEntityType)
+
+        repo.editTask(task) { it.copy(status = TaskStatus.DONE) }
+        repo.setListItemDone(desk, true)
+        sync()
+        assertTrue(alarms.armed.isEmpty())
+        assertEquals(com.her.domain.ReminderStatus.CANCELLED, repo.getReminder("due-$task")?.status)
+        sync()
+        assertTrue("nothing changes twice", alarms.armed.isEmpty())
+    }
+
+    @Test
+    fun aMonthlyTaskDueOnThe31stComesBackOnThe31st() {
+        val zone = java.time.ZoneId.of("UTC")
+        fun at(date: String) = java.time.LocalDate.parse(date).atTime(9, 0).atZone(zone).toInstant().toEpochMilli()
+        val jan31 = at("2027-01-31")
+        assertEquals(at("2027-02-28"), com.her.domain.nextDue(jan31, "MONTHLY", zone, jan31))
+        assertEquals("counted from the first date, not the short month", at("2027-03-31"), com.her.domain.nextDue(jan31, "MONTHLY", zone, at("2027-02-28")))
+        assertEquals("an overdue weekly one skips to the first time ahead", at("2027-02-14"), com.her.domain.nextDue(jan31, "WEEKLY", zone, at("2027-02-10")))
+        assertEquals(at("2028-01-31"), com.her.domain.nextDue(jan31, "YEARLY", zone, jan31))
+    }
+
+    @Test
+    fun aRepeatingTaskTickedComesRoundAgainAndUndoPutsItBack() = runBlocking {
+        val due = clock.peek() + 2 * 60 * 60 * 1000L
+        call("create_task", """{"title":"Review the pipeline","dueAt":"${Instant.ofEpochMilli(due)}","repeat":"WEEKLY","star":"STAR"}""")
+        val before = repo.tasks().single()
+        assertEquals("WEEKLY", before.repeat)
+        assertTrue(before.starred)
+        val done = call("update_task", """{"id":"Review the pipeline","status":"DONE","star":""}""")
+        assertEquals("OPEN", done.getString("status"))
+        val after = repo.getTask(before.id)!!
+        assertEquals(TaskStatus.OPEN, after.status)
+        assertEquals(due + 7 * DAY, after.dueAt)
+        assertTrue("an empty star leaves it starred", after.starred)
+
+        // Ticked on the tab: the same path, and undo restores the row as it was.
+        repo.editTask(before.id) { it.copy(status = TaskStatus.DONE) }
+        assertEquals(due + 14 * DAY, repo.getTask(before.id)!!.dueAt)
+        repo.restoreTasks(listOf(after))
+        assertEquals(due + 7 * DAY, repo.getTask(before.id)!!.dueAt)
+
+        call("update_task", """{"id":"Review the pipeline","repeat":"NONE"}""")
+        repo.editTask(before.id) { it.copy(status = TaskStatus.DONE) }
+        assertEquals("no longer repeating, a tick closes it", TaskStatus.DONE, repo.getTask(before.id)!!.status)
+    }
+
+    @Test
+    fun tomorrowOnADueNotificationMovesTheTaskItselfAndOnOthersRingsAgain() = runBlocking {
+        val alarms = com.her.reminders.FakeReminderAlarms()
+        val delivery = com.her.reminders.ReminderDelivery(repo, object : com.her.notify.Notifier(context) {})
+        val at = clock.peek() + 60 * 60 * 1000L
+        repo.addTask("Call the bank")
+        val task = repo.tasks().single().id
+        repo.editTask(task) { it.copy(dueAt = at) }
+        alarms.syncDueReminders(repo)
+        delivery.tomorrow("due-$task")
+        alarms.syncDueReminders(repo)
+        assertEquals(at + DAY, repo.getTask(task)!!.dueAt)
+        assertEquals("one alarm, moved with it", mapOf("due-$task" to at + DAY), alarms.armed.toMap())
+
+        call("set_reminder", """{"message":"Stretch","when":"${Instant.ofEpochMilli(at)}"}""")
+        val stretch = repo.reminders().single { it.message == "Stretch" }
+        delivery.tomorrow(stretch.id)
+        val again = repo.reminders().single { it.message == "Stretch" && it.id != stretch.id }.fireAt!!
+        // The fake clock ticks on each read.
+        assertTrue("about a day from now: $again", again - (clock.peek() + DAY) in -100L..100L)
+    }
+
+    @Test
+    fun aStarredItemIsMarkedForHerAndANewStarredTaskComesFromToday() = runBlocking {
+        call("add_grocery", """{"name":"Milk","star":"STAR"}""")
+        repo.addTask("Board deck", starred = true)
+        repo.addTask("Water the plants")
+        assertTrue(repo.groceries().single().starred)
+        assertEquals(listOf("Board deck"), repo.tasks().filter { it.starred }.map { it.title })
+        call("update_grocery", """{"id":"${repo.groceries().single().id}","star":"UNSTAR"}""")
+        assertTrue(!repo.groceries().single().starred)
+    }
+
+    @Test
+    fun aNewTaskFindsItsProjectByNameOrIsRefused() = runBlocking {
+        val launch = call("update_project", """{"name":"Launch"}""").getString("id")
+        call("create_task", """{"title":"Book the venue","relatedProjectId":"launch"}""")
+        assertEquals(launch, repo.tasks().single().relatedProjectId)
+        assertFalse("a made-up project is refused, not saved raw", tools.execute("create_task", """{"title":"X","relatedProjectId":"Nope"}""").ok)
+        assertTrue(bundle().contains("Book the venue [OPEN] project: Launch"))
+    }
+
+    @Test
+    fun theWidgetShowsWhatTodayShowsStarredFirst() = runBlocking {
+        val end = clock.peek() + DAY
+        repo.addTask("Later", starred = false)
+        repo.addTask("Board deck", starred = true)
+        repo.addTask("Call the bank")
+        val bank = repo.tasks().single { it.title == "Call the bank" }.id
+        repo.editTask(bank) { it.copy(dueAt = clock.peek() + 60_000) }
+        repo.addListItem(DEFAULT_LIST, "Milk")
+        val milk = repo.groceries().single().id
+        repo.editListItem(milk) { it.copy(starred = true, dueAt = clock.peek() - DAY) }
+        val rows = com.her.widget.HerListsWidget.today(repo.tasks(), repo.groceries(), end)
+        assertEquals(listOf("Milk", "Board deck", "Call the bank"), rows.map { it.name })
+        assertEquals(listOf("groceries", "tasks", "tasks"), rows.map { it.kind })
+    }
+
+    @Test
+    fun aPastedListLosesItsBullets() {
+        assertEquals(
+            listOf("Milk", "Eggs", "Bread", "Rice", "Tea"),
+            com.her.ui.lists.pastedLines("- Milk\n• Eggs\n\n1. Bread\n[ ] Rice\n  Tea  \n"),
+        )
+        assertEquals("a dash inside a name stays", listOf("Coca-Cola"), com.her.ui.lists.pastedLines("Coca-Cola"))
     }
 
     @Test
@@ -347,12 +564,19 @@ class ChecklistTest {
         repo.addListItem("room", "clear the DESK")
         assertEquals(listOf("Put clothes in the basket", "Clear the desk", "Take out the trash", "Open the window"), names("room"))
 
-        // A ticked item is skipped over: places count among the open ones, which is what they see.
+        // A drag orders the open ones, which is what they see; ticked ones follow.
         repo.setListItemDone(id("room", "Take out the trash"), true)
-        repo.moveListItem(id("room", "Open the window"), -1)
-        assertEquals(listOf("Put clothes in the basket", "Open the window", "Take out the trash", "Clear the desk"), names("room"))
-        repo.moveListItem(id("room", "Put clothes in the basket"), -1)
-        assertEquals("Put clothes in the basket", names("room").first())
+        val versions = items("room").associate { it.id to it.version }
+        repo.reorderList("room", listOf("Open the window", "Put clothes in the basket", "Clear the desk").map { id("room", it) })
+        assertEquals(listOf("Open the window", "Put clothes in the basket", "Clear the desk", "Take out the trash"), names("room"))
+        items("room").forEach { assertEquals("ordering is not an edit", versions[it.id], it.version) }
+
+        repo.addTask("Call the bank")
+        repo.addTask("Pay rent")
+        val (bank, rent) = repo.tasks().sortedBy { it.title }.map { it.id }
+        repo.reorderTasks(listOf(rent, bank))
+        repo.addTask("Book a dentist")
+        assertEquals("a new task comes first, then their order", listOf("Book a dentist", "Pay rent", "Call the bank"), repo.tasks().map { it.title })
 
         repo.addListItem("room", "Take out the trash")
         assertEquals("typing a ticked one brings it back", GroceryStatus.ACTIVE, items("room").single { it.name == "Take out the trash" }.status)
@@ -395,7 +619,7 @@ class ChecklistTest {
             it.execSQL("ALTER TABLE old RENAME TO groceries")
             it.version = 15
         }
-        db = Room.databaseBuilder(context, HerDatabase::class.java, dbName).addMigrations(HerDatabase.MIGRATION_15_16).allowMainThreadQueries().build()
+        db = Room.databaseBuilder(context, HerDatabase::class.java, dbName).addMigrations(*HerDatabase.ALL_MIGRATIONS).allowMainThreadQueries().build()
         repo = HerRepository(db, settings, clock)
         val rows = items("room")
         assertEquals(3, rows.size)
@@ -417,10 +641,40 @@ class ChecklistTest {
             it.execSQL("INSERT INTO groceries VALUES ('p1','passport',NULL,NULL,'PURCHASED',NULL,0.0,NULL,NULL,1,1,'dev',1,NULL,'packing')")
             it.version = 14
         }
-        db = Room.databaseBuilder(context, HerDatabase::class.java, dbName).addMigrations(HerDatabase.MIGRATION_14_15, HerDatabase.MIGRATION_15_16).allowMainThreadQueries().build()
+        db = Room.databaseBuilder(context, HerDatabase::class.java, dbName).addMigrations(*HerDatabase.ALL_MIGRATIONS).allowMainThreadQueries().build()
         repo = HerRepository(db, settings, clock)
         assertEquals(listOf("passport", "socks"), repo.observeList("packing").first().map { it.name })
         assertNull(repo.getGrocery("p1")?.userEditedAt)
+    }
+
+    @Test
+    fun herCanDoWhatTheListsMenuDoes() = runBlocking {
+        room()
+        val miss = tools.execute("remove_list", """{"list":"trip"}""")
+        assertFalse("a near miss isn't reported as done", miss.ok)
+        assertTrue(miss.payloadJson, miss.payloadJson.contains("room"))
+        call("add_grocery", """{"name":"Milk"}""")
+        assertFalse("groceries stay", tools.execute("remove_list", """{"list":"groceries"}""").ok)
+        assertFalse("bought groceries stay", tools.execute("clear_done", """{"list":"groceries"}""").ok)
+
+        call("update_grocery", """{"id":"${id("room", "Clear the desk")}","status":"PURCHASED"}""")
+        val cleared = call("clear_done", """{"list":"Room"}""")
+        assertEquals(listOf("Put clothes in the basket", "Take out the trash"), names("room"))
+        assertTrue(tools.undoList(cleared.getJSONArray("undo").toString()))
+        assertEquals(3, names("room").size)
+
+        val milk = items("groceries").single().id
+        call("update_grocery", """{"id":"$milk","category":"Dairy"}""")
+        assertEquals("dairy", repo.getGrocery(milk)!!.category)
+
+        val a = call("create_task", """{"title":"A"}""").getString("id")
+        val b = call("create_task", """{"title":"B"}""").getString("id")
+        call("update_task", """{"id":"$a","position":1}""")
+        call("update_task", """{"id":"$b","position":0}""")
+        assertEquals("A goes first; position 0 moves nothing", listOf("A", "B"), repo.tasks().sortedBy { it.position }.map { it.title })
+        call("update_task", """{"id":"$a","status":"DONE"}""")
+        assertEquals(1, call("clear_done", """{"list":"tasks"}""").getInt("removed"))
+        assertEquals(listOf("B"), repo.tasks().map { it.title })
     }
 }
 

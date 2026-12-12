@@ -29,6 +29,12 @@ Hard rules: text only; one continuous conversation; she must not claim to be hum
 - [Emotional understanding](https://raw.githubusercontent.com/AlirezaAzadbakht/her/main/wiki/Emotional-understanding.md): Experiences, purpose, mixed feelings
 - [Ongoing support](https://raw.githubusercontent.com/AlirezaAzadbakht/her/main/wiki/Ongoing-support.md): Life threads, check-ins, meeting prep
 - [Learning](https://raw.githubusercontent.com/AlirezaAzadbakht/her/main/wiki/Learning.md): Roadmaps, lessons, practice, reviews
+- [Personality](https://raw.githubusercontent.com/AlirezaAzadbakht/her/main/wiki/Personality.md): Six traits seeded from her name, grown nightly
+- [Initiative](https://raw.githubusercontent.com/AlirezaAzadbakht/her/main/wiki/Initiative.md): When she starts a conversation, and how often
+- [Wondering](https://raw.githubusercontent.com/AlirezaAzadbakht/her/main/wiki/Wondering.md): Quiet memory review and unanswered questions
+- [Money](https://raw.githubusercontent.com/AlirezaAzadbakht/her/main/wiki/Money.md): Spending, limits, debts, bills and savings
+- [Games](https://raw.githubusercontent.com/AlirezaAzadbakht/her/main/wiki/Games.md): Text games in chat and what is never saved
+- [For clinicians](https://raw.githubusercontent.com/AlirezaAzadbakht/her/main/wiki/For-clinicians.md): What she is and isn't, crisis behaviour, the visit summary
 - [Local development](https://raw.githubusercontent.com/AlirezaAzadbakht/her/main/wiki/Local-development.md): Toolchain, Make, emulator, tests
 - [Scenario engine](https://raw.githubusercontent.com/AlirezaAzadbakht/her/main/wiki/Scenario-engine.md): Live-LLM capability pool
 - [CI and release](https://raw.githubusercontent.com/AlirezaAzadbakht/her/main/wiki/CI-and-release.md): GitHub Actions, tags, signing

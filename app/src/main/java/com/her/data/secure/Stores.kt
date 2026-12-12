@@ -17,19 +17,43 @@ data class LlmSettings(
     val baseUrl: String,
     val apiKey: String,
     val model: String,
-    /** The embedding model a Her Cloud code names, if any. Carried from a scan or paste only, never stored with the key. */
+    /** The embedding model the imported settings name, if any. Carried from a scan or paste only, never stored with the key. */
     val embeddingModel: String? = null,
 ) {
     val isConfigured: Boolean
         get() = baseUrl.isNotBlank() && apiKey.isNotBlank() && model.isNotBlank()
 
     companion object {
-        /** Reads the settings Her Cloud gives out, as copied text or as the QR code of the same JSON. */
-        fun fromJson(text: String): LlmSettings? = runCatching {
-            val json = JSONObject(text.trim())
-            LlmSettings(json.getString("base_url"), json.getString("api_key"), json.getString("model_name"),
-                json.optString("embedding_model_name").trim().takeIf { it.isNotEmpty() })
-        }.getOrNull()?.takeIf { it.isConfigured }
+        private fun labelled(names: String, value: String) =
+            Regex("""(?:$names)["']?[ \t]*[:=][ \t]*["']?($value)""", RegexOption.IGNORE_CASE)
+
+        private const val URL = """https?://[^\s"'`,;<>()\{\}]+"""
+        private const val WORD = """[^\s"'`,;<>()\{\}]+"""
+        private val baseUrlField = labelled("""base[ _-]?url|api[ _-]?(?:base|url)|endpoint""", URL)
+        private val keyField = labelled("""api[ _-]?key|api[ _-]?token|auth[ _-]?token""", WORD)
+        private val modelField = labelled("""(?<!embedding[ _-])model(?:[ _-]?(?:name|id))?""", WORD)
+        private val embeddingField = labelled("""embedding[ _-]model(?:[ _-]?name)?""", WORD)
+        private val anyUrl = Regex(URL, RegexOption.IGNORE_CASE)
+        private val bareKey = Regex("""\bBearer[ \t]+([\w.-]{8,})|\b(sk-[\w-]{8,})""")
+        private val requestPath = Regex("""/(?:chat/completions|models)?/*$""")
+        private val versionedPath = Regex("""/v\d+\w*$""")
+
+        /**
+         * Reads model settings from any provider out of copied text or a QR code: Her Cloud's JSON, other JSON,
+         * .env lines, "Base URL: …" notes, or a curl example. What the text lacks is left blank, so check
+         * [isConfigured]; null means it holds neither a Base URL nor a key.
+         */
+        fun fromText(text: String): LlmSettings? {
+            val plain = text.replace("\\", "") // JSON and shell escapes, as in https:\/\/
+            fun Regex.value() = find(plain)?.groupValues?.drop(1)?.firstOrNull { it.isNotEmpty() }.orEmpty()
+            val key = keyField.value().ifEmpty { bareKey.value() }
+            // An unlabelled link counts only beside a key or when it looks like an API, so a store link isn't taken for one.
+            val url = baseUrlField.value().replace(requestPath, "").ifEmpty {
+                anyUrl.find(plain)?.value.orEmpty().replace(requestPath, "").takeIf { key.isNotEmpty() || versionedPath.containsMatchIn(it) }.orEmpty()
+            }
+            if (url.isEmpty() && key.isEmpty()) return null
+            return LlmSettings(url, key, modelField.value(), embeddingField.value().ifEmpty { null })
+        }
     }
 }
 
@@ -85,6 +109,8 @@ data class AppSettings(
     val lastBriefingDate: String,
     val onboardingSeeded: Boolean,
     val apiConfiguredOnce: Boolean,
+    /** They went on without a model at first run; she answers once one is connected in Settings. */
+    val setupSkipped: Boolean = false,
     val lastNotificationKey: String,
     val lastNotificationAt: Long,
     val memoryTabEnabled: Boolean,
@@ -168,6 +194,7 @@ class AppSettingsStore(context: Context, prefsName: String = "her_app_settings")
             lastBriefingDate = prefs.getString(KEY_BRIEFING, "") ?: "",
             onboardingSeeded = prefs.getBoolean(KEY_ONBOARD, false),
             apiConfiguredOnce = prefs.getBoolean(KEY_API_ONCE, false),
+            setupSkipped = prefs.getBoolean(KEY_SETUP_SKIPPED, false),
             lastNotificationKey = prefs.getString(KEY_NOTIF, "") ?: "",
             lastNotificationAt = prefs.getLong(KEY_NOTIF_AT, 0L),
             memoryTabEnabled = prefs.getBoolean(KEY_MEMORY_TAB, true),
@@ -195,6 +222,8 @@ class AppSettingsStore(context: Context, prefsName: String = "her_app_settings")
         )
     }
 
+    /** Read, change and write back in one step, so the UI and background runs don't undo each other's changes. */
+    @Synchronized
     fun update(transform: (AppSettings) -> AppSettings) {
         val next = transform(read())
         prefs.edit {
@@ -213,6 +242,7 @@ class AppSettingsStore(context: Context, prefsName: String = "her_app_settings")
             putString(KEY_BRIEFING, next.lastBriefingDate)
             putBoolean(KEY_ONBOARD, next.onboardingSeeded)
             putBoolean(KEY_API_ONCE, next.apiConfiguredOnce)
+            putBoolean(KEY_SETUP_SKIPPED, next.setupSkipped)
             putString(KEY_NOTIF, next.lastNotificationKey)
             putLong(KEY_NOTIF_AT, next.lastNotificationAt)
             putBoolean(KEY_MEMORY_TAB, next.memoryTabEnabled)
@@ -269,6 +299,7 @@ class AppSettingsStore(context: Context, prefsName: String = "her_app_settings")
         private const val KEY_BRIEFING = "last_briefing"
         private const val KEY_ONBOARD = "onboarding_seeded"
         private const val KEY_API_ONCE = "api_configured_once"
+        private const val KEY_SETUP_SKIPPED = "setup_skipped"
         private const val KEY_NOTIF = "last_notif_key"
         private const val KEY_NOTIF_AT = "last_notif_at"
         private const val KEY_MEMORY_TAB = "memory_tab_enabled"

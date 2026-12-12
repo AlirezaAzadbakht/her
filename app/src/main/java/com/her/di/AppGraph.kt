@@ -1,6 +1,7 @@
 package com.her.di
 
 import android.content.Context
+import android.util.Log
 import com.her.agent.prompt.ContextBuilder
 import com.her.agent.runner.AgentOrchestrator
 import com.her.agent.tools.ToolRegistry
@@ -31,7 +32,10 @@ import java.util.concurrent.Executors
 
 class AppGraph(context: Context) {
     val appContext: Context = context.applicationContext
-    val io = Executors.newSingleThreadExecutor()
+    /** Broadcast and widget work. A task that throws is logged, not allowed to take the whole app down. */
+    val io = Executors.newSingleThreadExecutor { task ->
+        Thread(task, "her-io").apply { setUncaughtExceptionHandler { _, e -> Log.e("Her", "Background task failed", e) } }
+    }
 
     val settings = AppSettingsStore(appContext)
     val secure = SecureSettingsStore(appContext)
@@ -53,6 +57,7 @@ class AppGraph(context: Context) {
     val calendar = CalendarDataSource(appContext)
     val llm = LlmClient()
     val webSearch = WebSearchClient(llm = llm, llmSettings = { secure.read() })
+    val attachments by lazy { com.her.data.remote.Attachments(java.io.File(appContext.filesDir, "attachments")) }
     val imageReader by lazy { com.her.data.remote.ImageReader(repo, llm) { secure.read() } }
     val notifier = Notifier(appContext)
     val policy = NotificationPolicy(settings)
@@ -64,7 +69,7 @@ class AppGraph(context: Context) {
     val focus = FocusTimer(settings, repo, notifier, AndroidFocusAlarm(appContext))
 
     private val contextBuilder: ContextBuilder by lazy {
-        ContextBuilder(repo, ranker, settings, calendar, phone = com.her.data.device.androidPhoneLines(appContext))
+        ContextBuilder(repo, ranker, settings, calendar, phone = com.her.data.device.androidPhoneLines(appContext), attachments = attachments)
     }
 
     val tools: ToolRegistry by lazy {
@@ -78,7 +83,8 @@ class AppGraph(context: Context) {
         AgentOrchestrator(repo, llm, { secure.read() }, settings, contextBuilder, tools, notifier, policy,
             appraiser = FastAppraiser(repo, llm) { secure.read() },
             weekStart = { java.time.temporal.WeekFields.of(java.util.Locale.getDefault()).firstDayOfWeek },
-            weatherNote = { location.weatherPoint(fresh = false)?.let { (lat, lng) -> weather.forecast(lat, lng) }?.toString() })
+            weatherNote = { location.weatherPoint(fresh = false)?.let { (lat, lng) -> weather.forecast(lat, lng) }?.toString() },
+            attachments = attachments)
     }
 
     /** A message written outside the app (notification reply, widget): queue it and let the outbox worker send it. */

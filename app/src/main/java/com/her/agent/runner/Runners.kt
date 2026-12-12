@@ -12,6 +12,9 @@ import com.her.data.repository.HerRepository
 import com.her.data.secure.AppSettingsStore
 import com.her.data.secure.LlmSettings
 import com.her.domain.AgentQueueItem
+import com.her.domain.PHOTO_LABEL
+import com.her.domain.PHOTO_REFUSED_LABEL
+import com.her.domain.imageNames
 import com.her.domain.promptText
 import com.her.domain.AgentRun
 import com.her.domain.AgentRunStatus
@@ -105,6 +108,8 @@ class AgentOrchestrator(
     private val weekStart: () -> java.time.DayOfWeek? = { null },
     /** Today's forecast as JSON for the morning note, or null when weather is off or unavailable. */
     private val weatherNote: suspend () -> String? = { null },
+    /** Photos waiting to go, let go once she has answered them. */
+    private val attachments: com.her.data.remote.Attachments? = null,
 ) {
     // ponytail: one lock for every run; a waiting chat makes a background run stop at its next round,
     // so chat waits at most one background call. Cancel that in-flight call too if one round is still too long.
@@ -154,6 +159,7 @@ class AgentOrchestrator(
         )
         if (!result.failed) {
             repo.markSent(pending.map { it.id })
+            attachments?.delete(pending.flatMap { it.imageNames() })
             // The reply is already on screen; feeling how the message landed comes after it.
             result.assistantText?.let { appraiser?.appraise(pending, it) }
         }
@@ -301,7 +307,6 @@ class AgentOrchestrator(
         return result
     }
 
-    /** The topics on their watch list for the morning note to look up, only while web search is on. */
     /** A sustained drop in their energy, said once a week at most, in the morning note. */
     private suspend fun energyNote(): String {
         val now = nowMillis()
@@ -311,6 +316,7 @@ class AgentOrchestrator(
         return "\n\n" + Identity.BRIEFING_ENERGY_PROMPT + "\nThis week's average energy: $recent of 5. The three weeks before: $before."
     }
 
+    /** The topics on their watch list for the morning note to look up, only while web search is on. */
     private suspend fun watchNote(): String {
         if (!settings.read().webSearchEnabled) return ""
         // ponytail: three topics a morning keeps the briefing inside its 8 calls; rotate through the rest if lists grow.
@@ -390,7 +396,7 @@ class AgentOrchestrator(
                 val roundTools = if (budget.isFinalCall() || withholdTools) emptyList() else tools.specsFor(type).filter { offers(it.name) }
                 budget.consume()
                 val round = StringBuilder()
-                val response = callWithRetry(type) {
+                suspend fun ask() = callWithRetry(type) {
                     round.clear()
                     if (streamToUi) {
                         llm.stream(configured, messages, roundTools) { delta ->
@@ -400,6 +406,14 @@ class AgentOrchestrator(
                     } else {
                         llm.complete(configured, messages, roundTools)
                     }
+                }
+                val response = try {
+                    ask()
+                } catch (e: LlmException) {
+                    // A text-only model turns the photo down; without this every Try again would send it and fail again.
+                    if (!dropImages(messages, e)) throw e
+                    repo.logActivity("llm", "The model can't take images; answering from the photo's reading.")
+                    ask()
                 }
                 repo.recordUsage(
                     type,
@@ -573,6 +587,15 @@ class AgentOrchestrator(
             tools.afterReply.clear()
             if (streamToUi) _turnState.value = TurnState.Idle
         }
+    }
+
+    /** Takes the photos out of [messages] when [e] is the model refusing them. True when it did. */
+    private fun dropImages(messages: MutableList<LlmMessage>, e: LlmException): Boolean {
+        if (e.status == null || failureOf(e) != TurnFailure.BadSettings || messages.none { it.imageDataUrls.isNotEmpty() }) return false
+        messages.replaceAll { m ->
+            if (m.imageDataUrls.isEmpty()) m else m.copy(imageDataUrls = emptyList(), content = m.content?.replace(PHOTO_LABEL, PHOTO_REFUSED_LABEL))
+        }
+        return true
     }
 
     private suspend fun callWithRetry(type: AgentRunType, call: suspend () -> LlmResponse): LlmResponse {

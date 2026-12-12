@@ -170,6 +170,9 @@ interface ProjectDao {
     @Query("SELECT * FROM projects WHERE deletedAt IS NULL ORDER BY importance DESC, updatedAt DESC")
     suspend fun allActive(): List<ProjectEntity>
 
+    @Query("SELECT * FROM projects WHERE deletedAt IS NULL ORDER BY importance DESC, updatedAt DESC")
+    fun observeActive(): Flow<List<ProjectEntity>>
+
     @Query("SELECT * FROM projects WHERE deletedAt IS NULL AND (name LIKE :q OR description LIKE :q OR summary LIKE :q)")
     suspend fun search(q: String): List<ProjectEntity>
 
@@ -200,10 +203,10 @@ interface TaskDao {
     @Query("SELECT * FROM tasks WHERE id = :id LIMIT 1")
     suspend fun get(id: String): TaskEntity?
 
-    @Query("SELECT * FROM tasks WHERE deletedAt IS NULL ORDER BY dueAt IS NULL, dueAt ASC")
+    @Query("SELECT * FROM tasks WHERE deletedAt IS NULL ORDER BY position, dueAt IS NULL, dueAt ASC")
     suspend fun allActive(): List<TaskEntity>
 
-    @Query("SELECT * FROM tasks WHERE deletedAt IS NULL ORDER BY dueAt IS NULL, dueAt ASC")
+    @Query("SELECT * FROM tasks WHERE deletedAt IS NULL ORDER BY position, dueAt IS NULL, dueAt ASC")
     fun observeAll(): Flow<List<TaskEntity>>
 
     @Query("UPDATE tasks SET deletedAt = :at, updatedAt = :at, version = version + 1 WHERE id = :id")
@@ -403,6 +406,15 @@ interface LogDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertUsage(entity: ApiUsageEntity)
+
+    @Query("DELETE FROM activity_log WHERE createdAt < :before")
+    suspend fun pruneActivity(before: Long)
+
+    @Query("DELETE FROM debug_events WHERE createdAt < :before")
+    suspend fun pruneDebug(before: Long)
+
+    @Query("DELETE FROM agent_runs WHERE startedAt < :before")
+    suspend fun pruneRuns(before: Long)
 
     @Query("SELECT * FROM activity_log ORDER BY createdAt DESC LIMIT :limit")
     fun observeActivity(limit: Int): Flow<List<ActivityLogEntity>>

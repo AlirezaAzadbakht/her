@@ -24,6 +24,9 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -49,6 +52,8 @@ fun ReceiptLine(
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val accent = MaterialTheme.colorScheme.primary
     val haptics = rememberHerHaptics()
+    val undoLabel = stringResource(R.string.undo)
+    val undoAllLabel = stringResource(R.string.undo_all)
     val shown = receipts.take(MaxShown)
     val extra = receipts.size - shown.size
     val pending = receipts.filter { it.undoable && !it.undone }
@@ -102,15 +107,17 @@ fun ReceiptLine(
                     when (current) {
                         ReceiptAction.Undone -> Text(" · " + stringResource(R.string.undone), color = muted, fontSize = 13.sp)
                         ReceiptAction.Undo -> Text(
-                            " · " + stringResource(R.string.undo),
+                            " · " + undoLabel,
                             color = accent,
                             fontSize = 13.sp,
                             modifier = Modifier
                                 .clip(CircleShape)
-                                .clickable {
+                                .clickable(role = Role.Button) {
                                     haptics.soft()
                                     onUndo(listOf(receipt))
                                 }
+                                // Read as "undo", not " · undo".
+                                .semantics { contentDescription = undoLabel }
                                 .padding(vertical = 4.dp, horizontal = 2.dp),
                         )
                         ReceiptAction.None -> Unit
@@ -124,15 +131,16 @@ fun ReceiptLine(
                 if (extra > 0) Text(stringResource(R.string.receipt_more, extra), color = muted, fontSize = 13.sp)
                 if (pending.size > 1) {
                     Text(
-                        (if (extra > 0) " · " else "") + stringResource(R.string.undo_all),
+                        (if (extra > 0) " · " else "") + undoAllLabel,
                         color = accent,
                         fontSize = 13.sp,
                         modifier = Modifier
                             .clip(CircleShape)
-                            .clickable {
+                            .clickable(role = Role.Button) {
                                 haptics.soft()
                                 onUndo(pending)
                             }
+                            .semantics { contentDescription = undoAllLabel }
                             .padding(vertical = 4.dp, horizontal = 2.dp),
                     )
                 }

@@ -9,6 +9,7 @@ import com.her.data.secure.LlmSettings
 import com.her.data.secure.embeddingModelFor
 import com.her.ui.onboarding.qrTexts
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,16 +31,16 @@ class LlmSettingsJsonTest {
         """
         assertEquals(
             LlmSettings("https://api.her-project.ir/v1", "sk-her-abc", "her-model"),
-            LlmSettings.fromJson(copied),
+            LlmSettings.fromText(copied),
         )
     }
 
     @Test
     fun readsTheEmbeddingModelANewerCodeNames() {
         val named = """{"base_url":"https://api.her-project.ir/v1","model_name":"her-model","api_key":"sk-her-abc","embedding_model_name":"her-embedding"}"""
-        assertEquals("her-embedding", LlmSettings.fromJson(named)!!.embeddingModel)
+        assertEquals("her-embedding", LlmSettings.fromText(named)!!.embeddingModel)
         val blank = """{"base_url":"https://api.her-project.ir/v1","model_name":"her-model","api_key":"sk-her-abc","embedding_model_name":" "}"""
-        assertNull(LlmSettings.fromJson(blank)!!.embeddingModel)
+        assertNull(LlmSettings.fromText(blank)!!.embeddingModel)
     }
 
     /** Gift cards already sent name no embedding model: on Her Cloud the old default means Her Cloud's own. */
@@ -56,11 +57,30 @@ class LlmSettingsJsonTest {
     }
 
     @Test
-    fun rejectsAnythingIncomplete() {
-        assertNull(LlmSettings.fromJson("""{"base_url":"https://x/v1","model_name":"m"}"""))
-        assertNull(LlmSettings.fromJson("""{"base_url":"https://x/v1","model_name":"m","api_key":" "}"""))
-        assertNull(LlmSettings.fromJson("sk-her-abc"))
-        assertNull(LlmSettings.fromJson(""))
+    fun readsAnyProvidersSettings() {
+        val own = LlmSettings("https://api.gapgpt.app/v1", "sk-own-12345678", "gpt-5.6-luna")
+        listOf(
+            """{"baseURL":"https:\/\/api.gapgpt.app\/v1","apiKey":"sk-own-12345678","model":"gpt-5.6-luna"}""",
+            "OPENAI_BASE_URL=https://api.gapgpt.app/v1/\nexport OPENAI_API_KEY='sk-own-12345678'\nOPENAI_MODEL=gpt-5.6-luna",
+            "Base URL: https://api.gapgpt.app/v1\nAPI key: sk-own-12345678\nModel: gpt-5.6-luna",
+            "https://api.gapgpt.app/v1\nsk-own-12345678\nmodel: gpt-5.6-luna",
+            "curl https://api.gapgpt.app/v1/chat/completions -H \"Authorization: Bearer sk-own-12345678\" -d '{\"model\": \"gpt-5.6-luna\"}'",
+        ).forEach { assertEquals(it, own, LlmSettings.fromText(it)) }
+        assertEquals("vendor/model:free", LlmSettings.fromText("api_key=abc\nembedding_model=e\nmodel=vendor/model:free")!!.model)
+    }
+
+    @Test
+    fun keepsWhatItFindsWhenSomethingIsMissing() {
+        assertEquals(LlmSettings("https://x/v1", "", "m"), LlmSettings.fromText("""{"base_url":"https://x/v1","model_name":"m","api_key":" "}"""))
+        assertEquals(LlmSettings("", "", "m").copy(apiKey = "k"), LlmSettings.fromText("API_KEY=k\nBASE_URL=\nMODEL=m"))
+        assertEquals(LlmSettings("", "sk-her-abcdef", ""), LlmSettings.fromText("sk-her-abcdef"))
+        assertEquals(LlmSettings("https://x/v1", "", ""), LlmSettings.fromText("https://x/v1"))
+        assertFalse(LlmSettings.fromText("https://x/v1")!!.isConfigured)
+    }
+
+    @Test
+    fun rejectsTextWithoutSettings() {
+        listOf("", "hello there", "https://cafebazaar.ir/app/com.her", "model: m").forEach { assertNull(it, LlmSettings.fromText(it)) }
     }
 
     @Test
@@ -84,7 +104,7 @@ class LlmSettingsJsonTest {
         assertEquals(2, texts.size)
         assertEquals(
             LlmSettings("https://api.her-project.ir/v1", "sk-her-abc", "her-model"),
-            texts.firstNotNullOfOrNull(LlmSettings::fromJson),
+            texts.firstNotNullOfOrNull(LlmSettings::fromText),
         )
         assertEquals(emptyList<String>(), qrTexts(IntArray(100 * 100) { -1 }, 100, 100))
     }

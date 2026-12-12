@@ -91,7 +91,7 @@ class HerSimulationTest {
 
         user("I bought everything except eggs. We still need eggs.")
         call("add_grocery", """{"name":"eggs","reason":"still need"}""")
-        call("clear_purchased_groceries", """{"except":["eggs"]}""")
+        call("tick_all", """{"except":["eggs"]}""")
         assistant("Coffee and rice are off the list. Eggs stay.")
 
         assistant(
