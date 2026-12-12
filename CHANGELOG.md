@@ -4,6 +4,8 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [0.3.6] - 2026-12-12
+
 ### Added
 - Ask Her to clear what's done from a list or from your tasks, set an item's aisle, or move a task up or down, as you can in the **Lists** tab.
 - In the **Lists** tab: share a list with someone (⋮ → Share list), clear what's done from tasks and lists, and paste several lines at once to add them as separate items.
@@ -469,7 +471,8 @@ The first product cut. The release APK job did not finish because CI tests faile
 - A Memory page for lasting facts.
 - Signed APKs publish from version tags.
 
-[Unreleased]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.5...HEAD
+[Unreleased]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.6...HEAD
+[0.3.6]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.5...v0.3.6
 [0.3.5]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/AlirezaAzadbakht/her/compare/v0.3.2...v0.3.3
