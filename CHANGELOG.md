@@ -43,6 +43,7 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - On the Memory tab, a memory opens under its section's name in normal type, and the tab updates after each reply.
 
 ### Fixed
+- Scan QR code, Load QR image and Paste settings now take settings from any OpenAI-compatible provider, not only Her Cloud: JSON, .env lines, plain notes or a curl example. If something is missing, Her fills in what she found and you add the rest.
 - Asked to delete a list by a name that doesn't quite match, Her now says which lists you have instead of saying it's done. She also no longer sends you to the Lists tab for things she can do herself.
 - Her no longer deletes your whole grocery list, which Buy again learns from; she removes items instead, as the Lists tab does.
 - When Her added a task to a project by its name, the task could end up under no project.

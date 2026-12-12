@@ -121,7 +121,7 @@ Get Her on [Cafe Bazaar](https://cafebazaar.ir/app/com.her), or grab the signed 
 ### First run
 
 1. Open the app. Give your name, then hers, or tap **Restore from a backup** to bring back a backup file.
-2. Enter an OpenAI-compatible **Base URL**, **API key**, and **Model**. No key? Tap **Get credit on Her Cloud**, then **Paste settings**, **Scan QR code**, or **Load QR image** (a saved card) with what [Her Cloud](https://cloud.her-project.ir/) gives you.
+2. Enter an OpenAI-compatible **Base URL**, **API key**, and **Model**. **Paste settings** can also read them from copied JSON, `.env` lines, or a curl example. No key? Tap **Get credit on Her Cloud**, then **Paste settings**, **Scan QR code**, or **Load QR image** (a saved card) with what [Her Cloud](https://cloud.her-project.ir/) gives you.
 3. Continue. She greets you by those names once the connection works.
 4. *Optional:* grant calendar permission, enable web search.
 5. *Optional:* Settings → Tabs to hide the Lists or Memory tab (both shown by default).

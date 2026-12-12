@@ -76,10 +76,11 @@
     <string name="my_name">My name</string>
     <string name="setup_intro">Before we talk, I need a place to think.</string>
     <string name="own_endpoint">Use my own API endpoint</string>
-    <string name="qr_prompt">Point at the QR code on Her Cloud</string>
+    <string name="qr_prompt">Point at the QR code with your model settings</string>
     <string name="get_credit">No code yet? Get credit on Her Cloud</string>
-    <string name="not_her_cloud">That isn\'t Her Cloud settings. Get them again from Her Cloud.</string>
-    <string name="from_cloud_card">From your Her Cloud card</string>
+    <string name="settings_not_found">I couldn\'t find model settings there. Copy the Base URL, API key and model together, or type them below.</string>
+    <string name="settings_partly_found">I filled in what I found. Add what\'s missing below.</string>
+    <string name="from_cloud_card">From Her Cloud or your own provider</string>
     <string name="her_mind_desc">Which model she thinks with</string>
     <string name="what_she_can_use">What she can use</string>
     <string name="what_she_can_use_desc">What she\'s allowed to reach</string>

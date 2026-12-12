@@ -151,7 +151,7 @@
                 android:resource="@xml/widget_feeling_info" />
         </receiver>
 
-        <!-- The QR scanner for Her Cloud settings; the library locks it to landscape. -->
+        <!-- The QR scanner for model settings; the library locks it to landscape. -->
         <activity
             android:name="com.journeyapps.barcodescanner.CaptureActivity"
             android:screenOrientation="fullSensor"

@@ -224,13 +224,17 @@ fun SettingsScreen(vm: HerViewModel) {
         item(key = "mind") {
             SectionCard(stringResource(R.string.her_mind), Modifier.animateItem().introRise(1, intro), stringResource(R.string.her_mind_desc)) {
                 if (model.isNotBlank()) Hint(stringResource(if (connectedCheck) R.string.connected_model else R.string.using_model, model))
-                HerCloudConnect(checking = checking) { cloud ->
-                    base = cloud.baseUrl
-                    key = cloud.apiKey
-                    model = cloud.model
-                    embeddingModel = cloud.embeddingModel ?: com.her.data.secure.embeddingModelFor(cloud.baseUrl, app.embeddingModel)
-                    testedHere = true
-                    vm.saveAndTest(cloud)
+                HerCloudConnect(checking = checking) { found ->
+                    if (found.baseUrl.isNotBlank()) base = found.baseUrl
+                    if (found.apiKey.isNotBlank()) key = found.apiKey
+                    if (found.model.isNotBlank()) model = found.model
+                    if (found.isConfigured) {
+                        embeddingModel = found.embeddingModel ?: com.her.data.secure.embeddingModelFor(found.baseUrl, app.embeddingModel)
+                        testedHere = true
+                        vm.saveAndTest(found)
+                    } else {
+                        endpointOpen = true
+                    }
                 }
                 val failedCheck = !checking && !connectedCheck && connection != null && !connectionOk
                 // A failed check opens it, so the fields that need fixing are in view.

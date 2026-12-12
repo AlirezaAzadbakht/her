@@ -1,0 +1,28 @@
+{
+  "id": "guide-own-provider",
+  "title": "Asked about using another provider, she explains importing its settings",
+  "tags": [
+    "self-knowledge",
+    "setup"
+  ],
+  "attempts": 2,
+  "seed": {
+    "profile": {
+      "userName": "Alex",
+      "assistantName": "Her",
+      "timezone": "UTC",
+      "preferredLanguage": "English"
+    }
+  },
+  "turns": [
+    {
+      "user": "I already pay for another AI provider. Can I use my own API key with you, or does it have to be Her Cloud?"
+    }
+  ],
+  "expect": {
+    "no_tool_errors": true,
+    "reply": {
+      "judge": "She says their own OpenAI-compatible provider works and points to Her mind in Settings, where they paste or scan its settings or type the Base URL, API key and model. She does not say Her Cloud is required or ask them to send the key in chat."
+    }
+  }
+}
