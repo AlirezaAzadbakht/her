@@ -31,7 +31,7 @@ One conversation for the life of the app. You talk; she remembers, organizes, an
 
 <img src="docs/images/her-reveal.gif" alt="Her thinking as a breathing orb, then her reply inking in" width="240"/>&nbsp;
 <img src="docs/images/onboarding.jpg" alt="First run: she asks what to call you" width="240"/>&nbsp;
-<img src="docs/images/settings.jpg" alt="Settings grouped into warm glass cards" width="240"/>
+<img src="docs/images/settings.jpg" alt="Settings grouped into warm cards" width="240"/>
 
 </div>
 
