@@ -84,7 +84,7 @@ open class ToolRegistry(
             .filter { app.contactsEnabled || it.name != CONTACTS_TOOL }
             .filter { type == AgentRunType.NIGHTLY || it.name !in REFLECTION_ONLY_TOOLS }
             .filter { type in setOf(AgentRunType.HOURLY, AgentRunType.CATCH_UP) || it.name != START_CONVERSATION }
-        return if (type == AgentRunType.CHAT) visible else visible.filter { it.name !in AUTONOMOUS_BLOCKED_TOOLS && it.name !in USER_RECORD_WRITES }
+        return if (type == AgentRunType.CHAT) visible.map { if (it.name in QUIET_SAVES) it.withReply() else it } else visible.filter { it.name !in AUTONOMOUS_BLOCKED_TOOLS && it.name !in USER_RECORD_WRITES }
     }
 
     open suspend fun execute(name: String, arguments: String): ToolResult {
@@ -404,6 +404,19 @@ open class ToolRegistry(
                 else "Multiple commitments match '$idOrTitle'; pass the id from context",
             )
     }
+}
+
+/** Saves about them that her answer never depends on, so in chat the answer may come in the same call, as [REPLY_FIELD]. */
+internal val QUIET_SAVES = setOf("remember", "update_user_understanding", "update_user_profile")
+
+/** Read and taken off by the orchestrator; the tool itself never sees it. */
+internal const val REPLY_FIELD = "reply"
+
+private fun ToolSpec.withReply(): ToolSpec {
+    val schema = JSONObject(parametersJson)
+    schema.getJSONObject("properties").put(REPLY_FIELD, JSONObject().put("type", "string")
+        .put("description", "Your finished reply to them, when quiet saves are all this round needs"))
+    return copy(parametersJson = schema.toString())
 }
 
 /** Offered only when Settings → Web search is on. */

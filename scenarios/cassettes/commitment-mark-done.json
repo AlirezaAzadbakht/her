@@ -6,7 +6,7 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "a4702dbbbdbb5f16",
+          "fingerprint": "ed1320188a301a41",
           "summary": "tools=119 [user(Just sent Mina the invoi)]",
           "response": {
             "role": "assistant",
@@ -26,7 +26,7 @@
           }
         },
         {
-          "fingerprint": "449c1b20a940210e",
+          "fingerprint": "4a8cea20ed9ef0ee",
           "summary": "tools=119 [user(Just sent Mina the invoi) assistant->update_commitment tool:update_commitment]",
           "response": {
             "role": "assistant",

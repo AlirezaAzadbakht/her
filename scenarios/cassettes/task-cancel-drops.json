@@ -6,7 +6,7 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "93f4e886751acc37",
+          "fingerprint": "d6db93c4784673ba",
           "summary": "tools=119 [user(The conference got cance)]",
           "response": {
             "role": "assistant",
@@ -26,7 +26,7 @@
           }
         },
         {
-          "fingerprint": "ad7981d41bdada8d",
+          "fingerprint": "39040988f006019b",
           "summary": "tools=119 [user(The conference got cance) assistant->update_task tool:update_task]",
           "response": {
             "role": "assistant",

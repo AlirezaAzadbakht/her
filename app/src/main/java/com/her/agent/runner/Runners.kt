@@ -2,6 +2,8 @@ package com.her.agent.runner
 
 import com.her.agent.prompt.ContextBuilder
 import com.her.agent.prompt.Identity
+import com.her.agent.tools.QUIET_SAVES
+import com.her.agent.tools.REPLY_FIELD
 import com.her.agent.tools.ToolRegistry
 import com.her.agent.tools.energyAverages
 import com.her.core.redactSecrets
@@ -35,6 +37,7 @@ import java.io.IOException
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -429,7 +432,14 @@ class AgentOrchestrator(
                 )
                 val msg = response.message
                 val roundText = Receipts.stripLeaked(msg.content.orEmpty()).ifBlank { visibleText(round.toString()) }
-                val calls = msg.toolCalls.orEmpty()
+                var replyWithSave: String? = null
+                val calls = msg.toolCalls.orEmpty().map { call ->
+                    val args = if (call.name in QUIET_SAVES) runCatching { org.json.JSONObject(call.arguments) }.getOrNull() else null
+                    if (args?.has(REPLY_FIELD) != true) return@map call
+                    replyWithSave = visibleText(Receipts.stripLeaked(args.optString(REPLY_FIELD))).ifBlank { replyWithSave }
+                    args.remove(REPLY_FIELD)
+                    call.copy(arguments = args.toString())
+                }
                 repo.logDebug("llm", "responseChars=${response.rawJson.length} contentChars=${roundText.length} toolCalls=${calls.size}")
                 if (calls.isEmpty()) {
                     if (Identity.isSilence(roundText)) break
@@ -458,8 +468,18 @@ class AgentOrchestrator(
                     withholdTools = true
                     continue
                 }
+                // Quiet saves need no second call: the reply she sent with them goes out once they are all saved.
+                val readyReply = replyWithSave?.takeIf {
+                    type == AgentRunType.CHAT && calls.size <= MAX_CALLS_PER_ROUND && calls.all { call -> call.name in QUIET_SAVES } && isReply(it, latestUserText.orEmpty())
+                }
+                var allSaved = true
                 if (streamToUi) _turnState.value = TurnState.Thinking
                 messages += msg
+                // Only these wait on the network, so they run together. Everything else is a quick local write or read, kept in order.
+                val lookups = calls.take(MAX_CALLS_PER_ROUND)
+                    .filter { call -> call.name in NETWORK_LOOKUPS && priorWrites.none { it.name == call.name && it.arguments == call.arguments } && (failedSame["${call.name}\n${call.arguments}"] ?: 0) < 2 }
+                    .distinctBy { it.name to it.arguments }
+                    .associate { call -> "${call.name}\n${call.arguments}" to async { tools.execute(call.name, call.arguments) } }
                 calls.forEachIndexed { index, call ->
                     val key = "${call.name}\n${call.arguments}"
                     val replayed = priorWrites.firstOrNull { it.name == call.name && it.arguments == call.arguments }
@@ -470,7 +490,7 @@ class AgentOrchestrator(
                             com.her.domain.ToolResult(call.name, true, replayed.payloadJson)
                         (failedSame[key] ?: 0) >= 2 ->
                             com.her.domain.ToolResult(call.name, false, org.json.JSONObject().put("ok", false).put("error", "This tool call already failed twice; stop retrying it.").toString())
-                        else -> tools.execute(call.name, call.arguments).also { executed ->
+                        else -> (lookups[key]?.await() ?: tools.execute(call.name, call.arguments)).also { executed ->
                             if (executed.ok) {
                                 priorWrites += TurnWrites.Write(call.name, call.arguments, executed.payloadJson)
                                 anchor?.let { current ->
@@ -487,6 +507,7 @@ class AgentOrchestrator(
                             }
                         }
                     }
+                    if (!result.ok) allSaved = false
                     if (result.ok && replayed == null) Receipts.describe(call.name, call.arguments, result.payloadJson)?.let { receipts += it }
                     if (result.ok && call.name in Receipts.SHOWN_LIST_TOOLS) {
                         org.json.JSONObject(result.payloadJson).optString("list").takeIf { it.isNotBlank() && (it != com.her.domain.DEFAULT_LIST || call.name == "show_list" || call.name == "get_groceries") }?.let { shownLists += it }
@@ -514,6 +535,10 @@ class AgentOrchestrator(
                         toolCallId = call.id,
                         name = call.name,
                     )
+                }
+                if (readyReply != null && allSaved) {
+                    lastText = readyReply
+                    break
                 }
                 elideToolResults(messages)
             }
@@ -652,6 +677,8 @@ class AgentOrchestrator(
         const val MAX_TOOL_PAYLOAD_CHARS = 8_000
         const val MAX_CALLS_PER_ROUND = 8
         const val MAX_TURN_CHARS = 80_000
+
+        private val NETWORK_LOOKUPS = com.her.agent.tools.WEB_TOOLS + "get_weather"
         const val YIELDED = "yielded to chat"
 
         /** Rate limits, server errors, truncated streams, and malformed bodies are worth another try. */
@@ -717,6 +744,12 @@ class AgentOrchestrator(
         /** Persian if the person just wrote in Persian, English otherwise; a random line so it doesn't feel canned. */
         internal fun creditNotice(lastUserText: String, random: kotlin.random.Random = kotlin.random.Random.Default): String =
             (if (persianScript.containsMatchIn(lastUserText)) persianCreditNotices else englishCreditNotices).random(random)
+
+        /**
+         * A reply sent with quiet saves that can go out as it is. No Persian in answer to Persian means working notes, not a reply.
+         */
+        internal fun isReply(text: String, lastUserText: String): Boolean = text.isNotBlank() && !Identity.isSilence(text) && !isCannedRefusal(text) &&
+            (!persianScript.containsMatchIn(lastUserText) || persianScript.containsMatchIn(text))
 
         // ponytail: matches the one-line stock refusals seen from providers; add a variant when a new one shows up.
         private val cannedRefusal = Regex(
