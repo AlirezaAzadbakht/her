@@ -1,23 +1,24 @@
 package com.her.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.her.ui.theme.CardShape
 import com.her.ui.theme.Her
 
-/** A titled glass group, with an optional one-line [description] under the title. */
+/** A titled card, with an optional one-line [description] under the title. */
 @Composable
 fun SectionCard(
     title: String,
@@ -25,33 +26,40 @@ fun SectionCard(
     description: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val colors = Her.colors
-    val shape = RoundedCornerShape(24.dp)
     Column(modifier.fillMaxWidth()) {
-        Text(
-            title.uppercase(),
-            color = MaterialTheme.colorScheme.primary,
-            fontSize = 11.sp,
-            letterSpacing = 1.8.sp,
-            modifier = Modifier.padding(start = 6.dp, bottom = if (description == null) 10.dp else 2.dp),
-        )
+        SectionTitle(title, Modifier.padding(bottom = if (description == null) 8.dp else 0.dp))
         if (description != null) {
             Text(
                 description,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 12.sp,
+                style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(start = 6.dp, bottom = 10.dp),
             )
         }
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .background(colors.glassFill)
-                .border(1.dp, colors.glassStroke, shape)
-                .padding(horizontal = 18.dp, vertical = 16.dp),
+            modifier = Modifier.card().padding(horizontal = 18.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
             content = content,
         )
     }
+}
+
+/** The heading over a card or a group of rows. */
+@Composable
+fun SectionTitle(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        color = MaterialTheme.colorScheme.onBackground,
+        style = ownScriptStyle(MaterialTheme.typography.titleSmall),
+        modifier = modifier.padding(start = 6.dp).semantics { heading() },
+    )
+}
+
+@Composable
+fun Modifier.card(): Modifier = fillMaxWidth().clip(CardShape).background(Her.colors.glassFill)
+
+/** A hairline between two rows of a card. */
+@Composable
+fun RowDivider(modifier: Modifier = Modifier) {
+    HorizontalDivider(modifier, thickness = 1.dp, color = Her.colors.glassStroke)
 }

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="her_bg">#140E0B</color>
-    <color name="her_accent">#F6A77A</color>
+    <color name="her_accent">#FF9670</color>
     <color name="her_text">#F3E6DA</color>
     <color name="her_glow">#2EFF9E6E</color>
     <color name="her_glow_clear">#00FF9E6E</color>

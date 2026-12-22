@@ -377,7 +377,6 @@ private fun FloatingNav(dest: Dest, tabs: List<Dest>, onSelect: (Dest) -> Unit) 
                             fontFamily = HerFontFamily,
                             fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
                             fontSize = 14.sp,
-                            letterSpacing = 1.2.sp,
                         )
                     }
                 }
