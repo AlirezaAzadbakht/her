@@ -95,7 +95,7 @@ internal fun ToolRegistry.registerReminderTools() {
     }
 
     register(
-        "get_weather",
+        WEATHER_TOOL,
         "Today's and tomorrow's forecast where they are. Use it when the weather changes what they should do: what to wear, an umbrella, plans outside. Say only what it returns, in plain words, never the numbers as a list.",
         objSchema(),
     ) { _ ->

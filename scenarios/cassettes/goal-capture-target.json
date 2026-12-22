@@ -6,8 +6,8 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "b70de858bb7f73bf",
-          "summary": "tools=119 [user(I want to run a half mar)]",
+          "fingerprint": "1ff060889c3cd800",
+          "summary": "tools=118 [user(I want to run a half mar)]",
           "response": {
             "role": "assistant",
             "content": null,
@@ -26,8 +26,8 @@
           }
         },
         {
-          "fingerprint": "80d4c7ff33259652",
-          "summary": "tools=119 [user(I want to run a half mar) assistant->create_goal tool:create_goal]",
+          "fingerprint": "1a25297834996ff8",
+          "summary": "tools=118 [user(I want to run a half mar) assistant->create_goal tool:create_goal]",
           "response": {
             "role": "assistant",
             "content": "I'll keep the half marathon as a goal for March.",

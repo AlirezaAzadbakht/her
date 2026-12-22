@@ -82,6 +82,7 @@ open class ToolRegistry(
         val app = settings.read()
         val visible = (if (app.webSearchEnabled) all else all.filter { it.name !in WEB_TOOLS })
             .filter { app.contactsEnabled || it.name != CONTACTS_TOOL }
+            .filter { app.weatherEnabled || it.name != WEATHER_TOOL }
             .filter { type == AgentRunType.NIGHTLY || it.name !in REFLECTION_ONLY_TOOLS }
             .filter { type in setOf(AgentRunType.HOURLY, AgentRunType.CATCH_UP) || it.name != START_CONVERSATION }
         return if (type == AgentRunType.CHAT) visible.map { if (it.name in QUIET_SAVES) it.withReply() else it } else visible.filter { it.name !in AUTONOMOUS_BLOCKED_TOOLS && it.name !in USER_RECORD_WRITES }
@@ -421,6 +422,9 @@ private fun ToolSpec.withReply(): ToolSpec {
 
 /** Offered only when Settings → Web search is on. */
 internal val WEB_TOOLS = setOf("web_search", "fetch_url")
+
+/** Offered only when Settings → Weather is on; the context says so when it is off. */
+internal const val WEATHER_TOOL = "get_weather"
 
 internal val AUTONOMOUS_BLOCKED_TOOLS = setOf("forget_memory", "delete_calendar_event", "update_user_profile", "ask_wondering", COMPOSE_TOOL, SHARE_TOOL, CALL_TOOL, EMAIL_TOOL, SAVE_CONTACT_TOOL, "save_place", "hangman", APP_GUIDE_TOOL)
 

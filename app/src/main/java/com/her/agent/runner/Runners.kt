@@ -678,7 +678,7 @@ class AgentOrchestrator(
         const val MAX_CALLS_PER_ROUND = 8
         const val MAX_TURN_CHARS = 80_000
 
-        private val NETWORK_LOOKUPS = com.her.agent.tools.WEB_TOOLS + "get_weather"
+        private val NETWORK_LOOKUPS = com.her.agent.tools.WEB_TOOLS + com.her.agent.tools.WEATHER_TOOL
         const val YIELDED = "yielded to chat"
 
         /** Rate limits, server errors, truncated streams, and malformed bodies are worth another try. */

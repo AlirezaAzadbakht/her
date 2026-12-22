@@ -6,8 +6,8 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "3fa3a03784e1b4a8",
-          "summary": "tools=119 [user(Cancel the dentist tomor)]",
+          "fingerprint": "da91af80c2749495",
+          "summary": "tools=118 [user(Cancel the dentist tomor)]",
           "response": {
             "role": "assistant",
             "content": null,
@@ -26,8 +26,8 @@
           }
         },
         {
-          "fingerprint": "ae9c01fe5c742413",
-          "summary": "tools=119 [user(Cancel the dentist tomor) assistant->delete_calendar_event tool:delete_calendar_event]",
+          "fingerprint": "85c4d5b644ac8c7d",
+          "summary": "tools=118 [user(Cancel the dentist tomor) assistant->delete_calendar_event tool:delete_calendar_event]",
           "response": {
             "role": "assistant",
             "content": "The dentist appointment is deleted.",
@@ -59,8 +59,8 @@
           }
         },
         {
-          "fingerprint": "cb0428bbce692732",
-          "summary": "tools=119 [user(Cancel the dentist tomor) assistant user(Yes, delete it.)]",
+          "fingerprint": "6059fdcdd14e57ce",
+          "summary": "tools=118 [user(Cancel the dentist tomor) assistant user(Yes, delete it.)]",
           "response": {
             "role": "assistant",
             "content": null,
@@ -79,8 +79,8 @@
           }
         },
         {
-          "fingerprint": "4e6992f9495cc9cf",
-          "summary": "tools=119 [user(Cancel the dentist tomor) assistant user(Yes, delete it.) assistant->delete_calendar_event tool:delete_calendar_event]",
+          "fingerprint": "18b51f5e16a69c1d",
+          "summary": "tools=118 [user(Cancel the dentist tomor) assistant user(Yes, delete it.) assistant->delete_calendar_event tool:delete_calendar_event]",
           "response": {
             "role": "assistant",
             "content": "The dentist appointment is deleted.",

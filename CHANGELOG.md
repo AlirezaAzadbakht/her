@@ -13,6 +13,7 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - In **Settings**, Share, Import and Export as text are their own rows under **Save backup**.
 - Her answers sooner when you tell her something about yourself: she saves it and replies in one step instead of two.
 - When Her looks up several things online, she looks them up at the same time.
+- With **Weather** off, Her goes straight to web search for the forecast, if that's on, instead of trying the weather switch first.
 
 ## [0.3.6] - 2026-12-12
 
