@@ -4,6 +4,14 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+### Changed
+- A clearer look, still warm: solid cards instead of see-through ones, filled buttons and boxes to type in, stronger colours in light mode, less grain behind everything, and larger, plainer headings.
+- The **Lists** tab shows your things first. Your lists are in one row that scrolls sideways, the open list's name is at the top, and each group of tasks sits on its own card.
+- **Search** in the **Lists** tab moved from the end of the lists to the magnifier at the top; Back or ✕ returns to the list you were on. The ⋮ menu is beside it.
+- Editing a task or item puts the date right under its name, with one big **Save** button.
+- The **Memory** tab opens with one card for how she feels, why, and how much she remembers. Memories show two lines instead of one.
+- In **Settings**, Share, Import and Export as text are their own rows under **Save backup**.
+
 ## [0.3.6] - 2026-12-12
 
 ### Added
