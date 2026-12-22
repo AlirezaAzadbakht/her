@@ -115,6 +115,8 @@ data class HarnessOutcome(
     val error: String?,
     val cachedInputTokens: Long = 0,
     val toolNames: Set<String> = emptySet(),
+    val chatCalls: Int = 0,
+    val chatMs: Long = 0,
 )
 
 class ScenarioHarness(
@@ -249,6 +251,8 @@ class ScenarioHarness(
             llmCalls = llm.calls,
             error = error,
             cachedInputTokens = llm.cachedInputTokens,
+            chatCalls = llm.chatCalls,
+            chatMs = llm.chatMs,
             toolNames = (tools.specsFor(AgentRunType.CHAT) + tools.specsFor(AgentRunType.NIGHTLY)).map { it.name }.toSet(),
         )
     }
