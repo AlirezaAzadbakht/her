@@ -82,9 +82,10 @@ open class ToolRegistry(
         val app = settings.read()
         val visible = (if (app.webSearchEnabled) all else all.filter { it.name !in WEB_TOOLS })
             .filter { app.contactsEnabled || it.name != CONTACTS_TOOL }
+            .filter { app.weatherEnabled || it.name != WEATHER_TOOL }
             .filter { type == AgentRunType.NIGHTLY || it.name !in REFLECTION_ONLY_TOOLS }
             .filter { type in setOf(AgentRunType.HOURLY, AgentRunType.CATCH_UP) || it.name != START_CONVERSATION }
-        return if (type == AgentRunType.CHAT) visible else visible.filter { it.name !in AUTONOMOUS_BLOCKED_TOOLS && it.name !in USER_RECORD_WRITES }
+        return if (type == AgentRunType.CHAT) visible.map { if (it.name in QUIET_SAVES) it.withReply() else it } else visible.filter { it.name !in AUTONOMOUS_BLOCKED_TOOLS && it.name !in USER_RECORD_WRITES }
     }
 
     open suspend fun execute(name: String, arguments: String): ToolResult {
@@ -406,8 +407,24 @@ open class ToolRegistry(
     }
 }
 
+/** Saves about them that her answer never depends on, so in chat the answer may come in the same call, as [REPLY_FIELD]. */
+internal val QUIET_SAVES = setOf("remember", "update_user_understanding", "update_user_profile")
+
+/** Read and taken off by the orchestrator; the tool itself never sees it. */
+internal const val REPLY_FIELD = "reply"
+
+private fun ToolSpec.withReply(): ToolSpec {
+    val schema = JSONObject(parametersJson)
+    schema.getJSONObject("properties").put(REPLY_FIELD, JSONObject().put("type", "string")
+        .put("description", "Your finished reply to them, when quiet saves are all this round needs"))
+    return copy(parametersJson = schema.toString())
+}
+
 /** Offered only when Settings → Web search is on. */
 internal val WEB_TOOLS = setOf("web_search", "fetch_url")
+
+/** Offered only when Settings → Weather is on; the context says so when it is off. */
+internal const val WEATHER_TOOL = "get_weather"
 
 internal val AUTONOMOUS_BLOCKED_TOOLS = setOf("forget_memory", "delete_calendar_event", "update_user_profile", "ask_wondering", COMPOSE_TOOL, SHARE_TOOL, CALL_TOOL, EMAIL_TOOL, SAVE_CONTACT_TOOL, "save_place", "hangman", APP_GUIDE_TOOL)
 

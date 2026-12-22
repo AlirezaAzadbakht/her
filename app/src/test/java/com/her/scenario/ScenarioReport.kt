@@ -25,6 +25,8 @@ data class ScenarioRunResult(
     val inputTokens: Long get() = attempts.sumOf { it.outcome.inputTokens }
     val outputTokens: Long get() = attempts.sumOf { it.outcome.outputTokens }
     val cachedInputTokens: Long get() = attempts.sumOf { it.outcome.cachedInputTokens }
+    val chatCalls: Int get() = attempts.sumOf { it.outcome.chatCalls }
+    val chatMs: Long get() = attempts.sumOf { it.outcome.chatMs }
     val elapsedMs: Long get() = attempts.sumOf { it.elapsedMs }
 }
 
@@ -66,6 +68,8 @@ object ScenarioReport {
                                 .put("attempts", result.attempts.size)
                                 .put("inputTokens", result.inputTokens)
                                 .put("outputTokens", result.outputTokens)
+                                .put("chatCalls", result.chatCalls)
+                                .put("chatMs", result.chatMs)
                                 .put("skipped", result.skipped ?: JSONObject.NULL),
                         )
                     }
@@ -81,7 +85,7 @@ object ScenarioReport {
         results.forEach { result ->
             appendLine(
                 "${mark(result)} ${result.spec.id} ${result.passCount}/${result.attempts.size} " +
-                    "tokens=${result.inputTokens}+${result.outputTokens} cached=${result.cachedInputTokens} ${result.elapsedMs}ms" +
+                    "tokens=${result.inputTokens}+${result.outputTokens} cached=${result.cachedInputTokens} chat=${result.chatCalls} calls/${result.chatMs}ms ${result.elapsedMs}ms" +
                     (result.skipped?.let { " ($it)" } ?: ""),
             )
         }

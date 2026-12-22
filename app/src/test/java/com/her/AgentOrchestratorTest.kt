@@ -114,6 +114,71 @@ class AgentOrchestratorTest {
     }
 
     @Test
+    fun aReplySentWithAQuietSaveNeedsNoSecondCall() = runBlocking {
+        val llm = ScriptedLlm({ toolCall("remember", """{"content":"The hall lamp takes an E27 bulb","reply":"E27, the classic one."}""", text = "Saving the bulb type.") })
+        val turns = orchestrator(llm)
+        turns.enqueueUserMessage("The hall lamp takes an E27 bulb")
+
+        assertEquals("E27, the classic one.", turns.processOutbox()!!.assistantText)
+        assertEquals(1, llm.calls)
+        assertEquals("The hall lamp takes an E27 bulb", repo.activeLong().single().content)
+        val saved = repo.recentMessages(1).single()
+        assertEquals("E27, the classic one.", saved.content)
+        assertEquals(1, com.her.agent.runner.Receipts.fromMetadata(saved.metadataJson).size)
+    }
+
+    @Test
+    fun aReplySentWithASaveWaitsWhenItCannotGoOutAsItIs() = runBlocking {
+        fun save(arguments: String) = LlmToolCall("call_1", "remember", arguments)
+        fun round(vararg calls: LlmToolCall) = LlmResponse(LlmMessage("assistant", toolCalls = calls.toList()), LlmUsage(10, 5, 1), "{}")
+        val cases = listOf(
+            // The save failed.
+            "I like tea" to round(save("""{"reply":"Tea it is."}""")),
+            // Not only quiet saves.
+            "I like tea, remind me to buy some" to round(save("""{"content":"Likes tea","reply":"Tea it is."}"""), LlmToolCall("call_2", "create_task", """{"title":"Buy tea"}""")),
+            // Working notes in answer to Persian.
+            "من چای دوست دارم" to round(save("""{"content":"Likes tea","reply":"Saving the preference."}""")),
+        )
+        for ((message, first) in cases) {
+            val llm = ScriptedLlm({ first }, { reply("باشه, done.") })
+            val turns = orchestrator(llm)
+            turns.enqueueUserMessage(message)
+            assertEquals(message, "باشه, done.", turns.processOutbox()!!.assistantText)
+            assertEquals(message, 2, llm.calls)
+        }
+    }
+
+    @Test
+    fun webLookupsInOneRoundRunTogetherAndAnswerInOrder() = runBlocking {
+        val started = java.util.concurrent.atomic.AtomicInteger()
+        val bothStarted = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val web = object : WebSearchClient() {
+            override suspend fun search(query: String, settings: com.her.data.secure.AppSettings, country: String?, timezone: String?): String {
+                if (started.incrementAndGet() == 2) bothStarted.complete(Unit)
+                // One at a time, the first would wait here for a second that never starts.
+                kotlinx.coroutines.withTimeout(5_000) { bothStarted.await() }
+                return JSONObject().put("ok", true).put("snippets", query).toString()
+            }
+        }
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        settings.update { it.copy(webSearchEnabled = true) }
+        tools = ToolRegistry(repo, HybridRanker(repo), settings, CalendarDataSource(context), web)
+        fun search(id: String, query: String) = LlmToolCall(id, "web_search", JSONObject().put("query", query).toString())
+        val llm = ScriptedLlm(
+            { LlmResponse(LlmMessage("assistant", null, toolCalls = listOf(search("a", "dollar"), search("b", "euro"), search("c", "dollar"))), LlmUsage(10, 5, 1), "{}") },
+            { reply("Both are up.") },
+        )
+        val turns = orchestrator(llm)
+        turns.enqueueUserMessage("Dollar and euro today?")
+        assertEquals("Both are up.", turns.processOutbox()!!.assistantText)
+
+        val results = llm.messagesSeen[1].filter { it.role == "tool" }
+        assertEquals(listOf("a", "b", "c"), results.map { it.toolCallId })
+        assertEquals(listOf("dollar", "euro", "dollar"), results.map { JSONObject(it.content!!).getString("snippets") })
+        assertEquals("the same search is not run twice", 2, started.get())
+    }
+
+    @Test
     fun aZeroExpiryKeepsAShortTermMemoryVisible() = runBlocking {
         tools.execute("remember", """{"content":"Parked at P3, spot 118","scope":"short_term","expiresAt":"0"}""")
         assertEquals(listOf("Parked at P3, spot 118"), repo.activeShort().map { it.content })

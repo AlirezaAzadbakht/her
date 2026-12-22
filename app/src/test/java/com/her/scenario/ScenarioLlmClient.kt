@@ -176,6 +176,12 @@ class ScenarioLlmClient(
     var cachedInputTokens: Long = 0
         private set
 
+    /** Only chat replies stream, so these leave out the judge, the feelings call and background passes. */
+    var chatCalls: Int = 0
+        private set
+    var chatMs: Long = 0
+        private set
+
     override suspend fun complete(
         settings: LlmSettings,
         messages: List<LlmMessage>,
@@ -191,8 +197,16 @@ class ScenarioLlmClient(
         messages: List<LlmMessage>,
         tools: List<ToolSpec>,
         onDelta: (String) -> Unit,
-    ): LlmResponse = exchange(messages, tools, onReplay = { response -> response.message.content?.let(onDelta) }) {
-        requireDelegate().stream(settings, messages, tools, onDelta)
+    ): LlmResponse {
+        val started = System.nanoTime()
+        try {
+            return exchange(messages, tools, onReplay = { response -> response.message.content?.let(onDelta) }) {
+                requireDelegate().stream(settings, messages, tools, onDelta)
+            }
+        } finally {
+            chatCalls += 1
+            chatMs += (System.nanoTime() - started) / 1_000_000
+        }
     }
 
     private suspend fun exchange(

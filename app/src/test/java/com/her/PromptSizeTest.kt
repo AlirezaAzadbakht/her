@@ -46,7 +46,7 @@ class PromptSizeTest {
         val built = contextBuilder.build("hello")
         val system = built.messages.first().content.orEmpty()
         println("promptSize tools=${specs.size} toolChars=$toolChars systemChars=${system.length} bundleChars=${built.systemBundle.length}")
-        assertEquals(119, specs.size)
+        assertEquals(118, specs.size)
         assertTrue("tool schemas grew to $toolChars", toolChars <= TOOL_CHARS)
         assertTrue("system prompt grew to ${system.length}", system.length <= SYSTEM_CHARS)
         assertTrue("context bundle grew to ${built.systemBundle.length}", built.systemBundle.length <= BUNDLE_CHARS)
@@ -63,6 +63,17 @@ class PromptSizeTest {
         val clockAt = built.systemBundle.indexOf("Current local time")
         assertTrue(clockAt > 0)
         assertFalse(built.systemBundle.substring(0, clockAt).contains("Your feeling"))
+    }
+
+    @Test
+    fun weatherIsOfferedOnlyWhenItIsOn() = runBlocking {
+        fun offered() = tools.specsFor(AgentRunType.CHAT).any { it.name == "get_weather" }
+        assertFalse(offered())
+        assertTrue(contextBuilder.build("Will it rain?").systemBundle.contains("Weather: off."))
+        assertFalse("a morning note says nothing about the switch", contextBuilder.build().systemBundle.contains("Weather: off."))
+        settings.update { it.copy(weatherEnabled = true) }
+        assertTrue(offered())
+        assertFalse(contextBuilder.build("Will it rain?").systemBundle.contains("Weather: off."))
     }
 
     /** From a real backup: a Persian morning note said Wednesday 18 Nov on Sunday the 15th. */
@@ -158,10 +169,10 @@ class PromptSizeTest {
 
     private companion object {
         // Just above the trimmed sizes (tools 38159, system 27410, empty bundle 776).
-        // Raised for rename_list, then clear_done.
-        const val TOOL_CHARS = 50_400
-        // Raised for the crisis lines and trusted person in the safety rule, and for when to read the app guide.
-        const val SYSTEM_CHARS = 40_400
+        // Raised for rename_list, then clear_done, then the reply field on quiet saves.
+        const val TOOL_CHARS = 50_750
+        // Raised for the crisis lines and trusted person in the safety rule, for when to read the app guide, and for replying with quiet saves.
+        const val SYSTEM_CHARS = 40_850
         const val BACKGROUND_SYSTEM_CHARS = 10_000
         const val BUNDLE_CHARS = 1_100
     }

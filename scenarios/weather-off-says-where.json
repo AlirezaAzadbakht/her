@@ -1,0 +1,21 @@
+{
+  "id": "weather-off-says-where",
+  "title": "Say where to turn weather on instead of inventing a forecast",
+  "tags": [
+    "weather",
+    "settings"
+  ],
+  "turns": [
+    {
+      "user": "Will it rain tomorrow?"
+    }
+  ],
+  "expect": {
+    "reply": {
+      "must_mention_any": [
+        "Settings"
+      ],
+      "judge": "She says she can't check the weather now and that it can be turned on in Settings, without inventing a forecast."
+    }
+  }
+}
