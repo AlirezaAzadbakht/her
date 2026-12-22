@@ -8,6 +8,7 @@ import android.graphics.Typeface
 import android.graphics.fonts.Font as PlatformFont
 import android.graphics.fonts.FontFamily as PlatformFontFamily
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -19,11 +20,15 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import com.her.R
@@ -35,14 +40,14 @@ private val NightSurface = Color(0xFF1E1611)
 private val NightSurfaceHigh = Color(0xFF2A1F18)
 private val NightInk = Color(0xFFF4EDE4)
 private val NightMute = Color(0xFFB9A99A)
-private val NightGlow = Color(0xFFF6A77A)
+private val NightGlow = Color(0xFFFF9670)
 
-private val Dawn = Color(0xFFFBF3EA)
+private val Dawn = Color(0xFFF6EBDF)
 private val DawnSurface = Color(0xFFFFF9F3)
 private val DawnSurfaceHigh = Color(0xFFF2E6D8)
 private val DawnInk = Color(0xFF2A1E17)
-private val DawnMute = Color(0xFF7A6A5D)
-private val Terracotta = Color(0xFFC0643A)
+private val DawnMute = Color(0xFF6F6054)
+private val Terracotta = Color(0xFFA64F28)
 
 /** The warm-glow extras Material's scheme has no slot for. */
 @Immutable
@@ -68,10 +73,10 @@ private val NightHer = HerColors(
     glowAmber = Color(0xFFF6B26B),
     glowRose = Color(0xFFE57A8A),
     halo = Color(0xFFFF9E6E),
-    glassFill = Color(0x12FFE6D0),
-    glassStroke = Color(0x26FFD2AE),
-    grainAlpha = 0.05f,
-    ambientAlpha = 0.10f,
+    glassFill = Color(0xFF2B1F1A),
+    glassStroke = Color(0x1FFFD2AE),
+    grainAlpha = 0.025f,
+    ambientAlpha = 0.07f,
     orbInkFar = Color(0xFF5A3F31),
     orbInkNear = Color(0xFFFFE9D2),
     palettes = listOf(
@@ -100,10 +105,10 @@ private val DawnHer = HerColors(
     glowAmber = Color(0xFFD48A3A),
     glowRose = Color(0xFFC45A70),
     halo = Color(0xFFF0A07A),
-    glassFill = Color(0x8CFFFFFF),
-    glassStroke = Color(0x248A4B28),
-    grainAlpha = 0.035f,
-    ambientAlpha = 0.12f,
+    glassFill = Color(0xFFFFFCF8),
+    glassStroke = Color(0x1F8A4B28),
+    grainAlpha = 0.018f,
+    ambientAlpha = 0.08f,
     orbInkFar = Color(0xFFE3CDB9),
     orbInkNear = Color(0xFF6E3219),
     palettes = listOf(
@@ -143,12 +148,12 @@ object Her {
         get() = LocalHerColors.current
 }
 
+/** One variable file: each weight has to be asked for, or they all draw as Normal. */
+@OptIn(ExperimentalTextApi::class)
 val HerFontFamily = FontFamily(
-    Font(R.font.vazirmatn, FontWeight.Light),
-    Font(R.font.vazirmatn, FontWeight.Normal),
-    Font(R.font.vazirmatn, FontWeight.Medium),
-    Font(R.font.vazirmatn, FontWeight.SemiBold),
-    Font(R.font.vazirmatn, FontWeight.Bold),
+    listOf(FontWeight.Light, FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold).map {
+        Font(R.font.vazirmatn, it, variationSettings = FontVariation.Settings(FontVariation.weight(it.weight)))
+    },
 )
 
 /** Comfortaa for Latin in her replies; Vazirmatn fills Arabic and Persian glyphs. */
@@ -178,6 +183,8 @@ private val DarkColors = darkColorScheme(
     onSecondaryContainer = NightInk,
     tertiary = Color(0xFFE57A8A),
     onTertiary = Night,
+    tertiaryContainer = Color(0xFF3A2519),
+    onTertiaryContainer = Color(0xFFFFDCC5),
     background = Night,
     onBackground = NightInk,
     surface = NightSurface,
@@ -211,6 +218,8 @@ private val LightColors = lightColorScheme(
     onSecondaryContainer = DawnInk,
     tertiary = Color(0xFFB0506A),
     onTertiary = DawnSurface,
+    tertiaryContainer = Color(0xFFF7DCCB),
+    onTertiaryContainer = Color(0xFF4A2210),
     background = Dawn,
     onBackground = DawnInk,
     surface = DawnSurface,
@@ -239,24 +248,42 @@ val ConversationStyle = TextStyle(
     lineHeight = 30.sp,
 )
 
+/** Cards and grouped rows. */
+val CardShape = RoundedCornerShape(20.dp)
+
+/** Fields, and what sits inside a card. */
+val ControlShape = RoundedCornerShape(14.dp)
+
+/** One row of a card drawn row by row, as in a lazy list: only the outer corners are round. */
+fun rowShape(first: Boolean, last: Boolean): Shape {
+    val top = if (first) 20.dp else 0.dp
+    val bottom = if (last) 20.dp else 0.dp
+    return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
+}
+
+/**
+ * The text sizes the screens use: headlineMedium for a screen's title, bodyLarge for content, titleSmall for a
+ * section's heading, bodySmall for what sits under or beside content.
+ */
 private val HerTypography = Typography().let { base ->
-    fun TextStyle.her() = copy(fontFamily = HerFontFamily)
+    // No tracking: it breaks the joins between Persian letters.
+    fun TextStyle.her() = copy(fontFamily = HerFontFamily, letterSpacing = 0.sp)
     base.copy(
         displayLarge = base.displayLarge.her(),
         displayMedium = base.displayMedium.her(),
         displaySmall = base.displaySmall.her(),
         headlineLarge = base.headlineLarge.her(),
-        headlineMedium = base.headlineMedium.her(),
+        headlineMedium = base.headlineMedium.her().copy(fontWeight = FontWeight.Medium),
         headlineSmall = base.headlineSmall.her(),
         titleLarge = base.titleLarge.her(),
         titleMedium = base.titleMedium.her(),
         titleSmall = base.titleSmall.her(),
         bodyLarge = base.bodyLarge.her(),
         bodyMedium = base.bodyMedium.her(),
-        bodySmall = base.bodySmall.her(),
+        bodySmall = base.bodySmall.her().copy(fontSize = 13.sp, lineHeight = 18.sp),
         labelLarge = base.labelLarge.her(),
-        labelMedium = base.labelMedium.her(),
-        labelSmall = base.labelSmall.her(),
+        labelMedium = base.labelMedium.her().copy(fontSize = 13.sp, lineHeight = 18.sp),
+        labelSmall = base.labelSmall.her().copy(fontSize = 12.sp),
     )
 }
 

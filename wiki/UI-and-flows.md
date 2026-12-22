@@ -12,18 +12,22 @@ The Lists tab (`ui/lists/ListsScreen.kt`) is a to-do app over the `tasks` and `g
 - A change is saved at once and sends no message; her next turn reads it from context. `userEditedAt` keeps a reply already being written from overwriting a list item.
 - A list exists while it has items, so a new one asks for its first item.
 - Dates read in Jalali when the app is in Persian, and the date picker shows a Jalali month grid, Saturday first. A due time can be set too.
+- The open list's name is the title, with search (`SEARCH`, closed by ✕ or Back to the list before it) and the ⋮ menu beside it. The lists are one `LazyRow` under it that scrolls to the open one, **New list** last.
+- Each section is one card drawn row by row: `rowShape(first, last)` rounds only its ends, so the list stays lazy. `key(list)` gives each list its own state, so switching doesn't animate one list's rows over another's.
 - It defaults on (`listsTabEnabled`), and can be hidden under Settings → Tabs.
 
 The Memory tab shows what she knows (counts, topics, people), what she has recently learnt and how she feels; a memory can be forgotten from it. In developer mode it also has a read-only SQL navigator under Advanced. It defaults on (`memoryTabEnabled`), and can be hidden under Settings → Tabs.
 
 ## Look and motion
 
-The look is warm glow. A deep warm night palette applies in dark mode and a dawn palette in light mode, following the system. Tokens live in `ui/theme/Theme.kt`, including `HerColors` for glow, glass, grain, and orb ink.
+The look is warm glow. A deep warm night palette applies in dark mode and a dawn palette in light mode, following the system. Tokens live in `ui/theme/Theme.kt`, including `HerColors` for glow, card fill (`glassFill`, solid), grain, and orb ink.
 - **Background:** `AmbientBackground` paints the ground, two slow drifting warm lights, and faint film grain. The grain is an AGSL shader on API 33+ and a tiled noise bitmap below that.
+- **Text and corners:** screens take sizes from `MaterialTheme.typography` (headlineMedium for a screen's title, titleSmall for a section's heading, bodyLarge for content, bodySmall under it) and corners from `CardShape` and `ControlShape`. In Lists and Memory wrap them in `ownScriptStyle`, or a passed style loses the per-script direction. No letter spacing: it breaks Persian joins.
+- **Icons:** line drawables named `ic_*`, never typed symbols, in `HerIconButton` when they can be tapped.
 - **Motion tokens:** every animation uses `ui/theme/Motion.kt`: durations, emphasized easings, and gentle/snappy springs.
 - **Reduced motion:** when the system animator scale is 0, `LocalReducedMotion` freezes ambient drift, halos, and orbs on a still frame.
 - **Haptics:** `ui/theme/Haptics.kt` names each moment: send (confirm), her first words (soft), tab change and buttons (tick), toggles, and errors (reject).
-- **Components:** reusable pieces live in `ui/components/`: `GlassPill`, `HerButton` (label → loading orb → drawn check), `HerTextField` (warming label and a gradient underline that grows from the centre), `HerSwitch`, `NoteWithDetails`, `SectionCard`, `ShimmerText`, `SkeletonRows`, and `StaggeredText`.
+- **Components:** reusable pieces live in `ui/components/`: `GlassPill`, `HerButton` (label → loading orb → drawn check), `HerTextField` (a filled box whose label and edge warm on focus), `HerSwitch`, `NoteWithDetails`, `SectionCard`, `SectionTitle`, `card()`, `RowDivider`, `ShimmerText`, `SkeletonRows`, and `StaggeredText`.
 
 ### Loaders
 
@@ -120,9 +124,9 @@ Shared words and links (`ACTION_SEND` with `EXTRA_TEXT`) land in the same conver
 
 `SqlNavigatorScreen` reads top to bottom:
 
-- **How she feels:** her projected feeling (`HerViewModel.feeling`) as a big word beside a still orb. The second feeling in the blend shows as "and a little …". The cause line is the projection's `note` from `feelingCause()`, which picks the recent emotional event that weighs most toward that feeling (its interpretation, else its quoted evidence) or, for concern, the nearest deadline.
-- **At a glance:** one wrapping line of counts ("128 memories · 14 insights · …") for active, unforgotten long-term memories, understandings, short-term notes, people and important dates (`SqlBrowser.memoryCounts()`); zero counts are left out.
-- **Lately:** the three newest rows across `long_term_memories`, `short_term_memories`, `user_understandings`, and `important_dates` (`SqlBrowser.recentMemories()`, skipping forgotten and non-active ones); **Show more** extends it to thirty. Each reads Remembered, Noted, Learnt, or Updated, with a relative time, over one line of its text. Tap one for the full text in a bottom sheet, titled by its section; **Forget this** (after a confirmation, no undo) runs `HerRepository.forgetKnowledge`, the same as asking her to forget it. Important dates can't be forgotten here. The tab reads again after each of her replies.
+- **How she feels:** her projected feeling (`HerViewModel.feeling`) as a big word beside a still orb in the feeling's colour, on the opening card. The second feeling in the blend shows as "and a little …". The cause line is the projection's `note` from `feelingCause()`, which picks the recent emotional event that weighs most toward that feeling (its interpretation, else its quoted evidence) or, for concern, the nearest deadline.
+- **At a glance:** at the foot of that card, one wrapping line of counts ("128 memories · 14 insights · …") for active, unforgotten long-term memories, understandings, short-term notes, people and important dates (`SqlBrowser.memoryCounts()`); zero counts are left out.
+- **Lately:** the three newest rows across `long_term_memories`, `short_term_memories`, `user_understandings`, and `important_dates` (`SqlBrowser.recentMemories()`, skipping forgotten and non-active ones); **Show more** extends it to thirty. Each reads Remembered, Noted, Learnt, or Updated, with a relative time, under up to two lines of its text. Tap one for the full text in a bottom sheet, titled by its section; **Forget this** (after a confirmation, no undo) runs `HerRepository.forgetKnowledge`, the same as asking her to forget it. Important dates can't be forgotten here. The tab reads again after each of her replies.
 - **Who she is:** her six traits (`HerViewModel.persona`) as a web drawn on a `Canvas`. The dashed outline is the seed from her name, the fill is who she is now, and a caption names any trait she is working on because they asked. See [Personality](Personality.md).
 - **What she knows:** long-term memories by `category` and understandings by `facet` (`SqlBrowser.knownTopics()`), as wrapping chips, biggest topic first, each with its count. Tap a chip to open its items below the chips, most important first; tap an item for the full text, with **Forget this**.
 - **People she knows:** `people` by last mentioned (`SqlBrowser.people()`), with relationship. Tap one for their notes, preferences and birthday.
@@ -130,7 +134,7 @@ Shared words and links (`ACTION_SEND` with `EXTRA_TEXT`) land in the same conver
   - The table list (counted only once Advanced first opens), from `sqlite_master` with row-count badges, shows six tables per page. Skeleton rows appear if loading is slow.
   - Tap a table → `SELECT * FROM "<table>" ORDER BY rowid DESC`, and the list scrolls down to its rows.
   - Free-form query card (must start with `SELECT`, `WITH`, `PRAGMA`, or `EXPLAIN`; stacked statements are rejected). The Run button shows a `searching` orb while a query runs.
-  - Results come 50 rows per page with ‹ › controls. `SqlBrowser.query(offset = …)` skips rows on the cursor, so any read-only statement pages without rewriting its SQL.
+  - Results come 50 rows per page with previous and next controls. `SqlBrowser.query(offset = …)` skips rows on the cursor, so any read-only statement pages without rewriting its SQL.
   - Result grid with alternating rows; the first rows rise in. Tap a cell to open the full value in a bottom sheet.
   - Errors show in a card that shakes once.
 
@@ -138,7 +142,7 @@ Writes (`DELETE`, `UPDATE`, `INSERT`, `DROP`, …) are rejected by `SqlGuard`.
 
 ## Settings
 
-Settings is grouped into glass cards that rise in on first open. Each `SectionCard` has a one-line `description` under its title.
+Settings is grouped into cards that rise in on first open. Each `SectionCard` has a one-line `description` under its title.
 
 - **Her mind:** connection only: the model in use, then the same `HerCloudConnect` buttons as setup. LLM endpoint, key, and model sit under the folded **Endpoint details** row, which opens by itself when a check fails. **Save & test** shows the connecting orb, then a drawn check.
 - **What she can use:** calendar, contacts, web search, and embeddings. The custom search endpoint and key appear under web search only while it is on; the embedding model appears under embeddings only while that is on, and shows the model actually used (`her-embedding` on Her Cloud unless they chose another).
@@ -152,7 +156,7 @@ Settings is grouped into glass cards that rise in on first open. Each `SectionCa
   - Recents shows a blank card (`setRecentsScreenshotEnabled`; before Android 13 `FLAG_SECURE`, which also blocks screenshots).
   - Widgets say "Open Her to read what she said." and drop her feeling note; **Write** still works. Notifications follow Android's own setting for sensitive content on the lock screen.
   - If the phone's screen lock is removed later, Her opens without asking rather than lock them out of their own data.
-- **Backup:** **Save backup** (system file picker, `her-backup-YYYY-MM-DD.zip`), **Share** (share sheet), **Import**, which asks "Import this backup?" before it replaces everything and restarts the app, and **Export as text**. The result or error shows under the buttons.
+- **Backup:** **Save backup** (system file picker, `her-backup-YYYY-MM-DD.zip`), then a row each for **Share** (share sheet), **Import**, which asks "Import this backup?" before it replaces everything and restarts the app, and **Export as text**. The result or error shows under the buttons.
 - **Advanced:** expands with a turning chevron.
   - **Usage today:** API usage numbers that count up.
   - **Background thinking:** background model and daily background token cap.

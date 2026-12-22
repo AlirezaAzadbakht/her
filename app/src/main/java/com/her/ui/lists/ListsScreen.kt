@@ -2,9 +2,9 @@ package com.her.ui.lists
 
 import android.content.Intent
 import android.text.format.DateFormat
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,18 +13,24 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
@@ -32,21 +38,30 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -55,18 +70,34 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.her.R
@@ -76,20 +107,30 @@ import com.her.core.nowMillis
 import com.her.data.repository.HerRepository
 import com.her.domain.DEFAULT_LIST
 import com.her.domain.FollowUp
-import com.her.domain.ProjectStatus
-import com.her.domain.REPEATS
 import com.her.domain.GroceryItem
 import com.her.domain.GroceryStatus
 import com.her.domain.MAX_ITEM_LENGTH
+import com.her.domain.ProjectStatus
+import com.her.domain.REPEATS
 import com.her.domain.TaskItem
 import com.her.domain.TaskStatus
 import com.her.domain.dueAgain
 import com.her.domain.listName
 import com.her.ui.HerViewModel
+import com.her.ui.components.HerButton
+import com.her.ui.components.HerIconButton
 import com.her.ui.components.HerTextField
+import com.her.ui.components.RowDivider
+import com.her.ui.components.SectionTitle
+import com.her.ui.components.ownScriptStyle
 import com.her.ui.her.CheckBox
+import com.her.ui.orbs.OrbSize
+import com.her.ui.orbs.OrbState
+import com.her.ui.orbs.ThinkingOrb
+import com.her.ui.theme.ControlShape
 import com.her.ui.theme.Her
 import com.her.ui.theme.rememberHerHaptics
+import com.her.ui.theme.rowShape
 import com.her.work.BackgroundRunPolicy
 import java.time.Instant
 import java.time.LocalDate
@@ -99,27 +140,10 @@ import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import kotlinx.coroutines.launch
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.graphics.Color
-import androidx.compose.foundation.layout.height
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.ui.text.style.TextDirection
-import sh.calvin.reorderable.rememberReorderableLazyListState
-import sh.calvin.reorderable.ReorderableItem
 import kotlin.math.abs
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.material3.rememberSwipeToDismissBoxState
-import androidx.compose.material3.SwipeToDismissBoxValue
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.fillMaxHeight
+import kotlinx.coroutines.launch
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
 
 /** Her tasks sit beside the named lists; no list can have a blank name. */
 private const val TASKS = ""
@@ -214,6 +238,8 @@ fun ListsScreen(vm: HerViewModel) {
     var selected by rememberSaveable { mutableStateOf(TODAY) }
     var draft by rememberSaveable { mutableStateOf("") }
     var query by rememberSaveable { mutableStateOf("") }
+    // Where closing the search goes back to.
+    var beforeSearch by rememberSaveable { mutableStateOf(TODAY) }
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
     var creating by rememberSaveable { mutableStateOf(false) }
     var renaming by rememberSaveable { mutableStateOf(false) }
@@ -319,7 +345,11 @@ fun ListsScreen(vm: HerViewModel) {
         else -> null
     }
     val buyAgain = if (list == DEFAULT_LIST) loadedItems.filter { it.dueAgain(nowMillis()) }.sortedBy { it.doneAt } else emptyList()
-    val listState = rememberLazyListState()
+    // Each list opens at its top, and its rows don't animate over the ones shown before.
+    val listState = key(list) { rememberLazyListState() }
+    val pickerState = rememberLazyListState()
+    LaunchedEffect(list) { lists.indexOf(list).takeIf { it >= 0 }?.let { pickerState.animateScrollToItem(it) } }
+    BackHandler(enabled = list == SEARCH) { selected = beforeSearch }
 
     fun saveOrder(order: List<Todo>) {
         val ids = order.map { it.id }
@@ -392,59 +422,88 @@ fun ListsScreen(vm: HerViewModel) {
     }
 
     Box(Modifier.fillMaxSize()) {
-        LazyColumn(
+        key(list) { LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 16.dp, bottom = 88.dp),
+            contentPadding = PaddingValues(start = Edge, end = Edge, top = 16.dp, bottom = 88.dp),
         ) {
-            item(key = "lists") {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.padding(bottom = 20.dp),
-                ) {
-                    lists.forEach { name -> Chip(label(name), name == list) { selected = name } }
-                    Chip(stringResource(R.string.new_list), null) { creating = true }
-                    Chip(label(SEARCH), list == SEARCH) { selected = SEARCH }
+            item(key = "title") {
+                Row(Modifier.padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        title,
+                        color = scheme.onBackground,
+                        style = ownScriptStyle(MaterialTheme.typography.headlineMedium),
+                        modifier = Modifier.weight(1f).semantics { heading() },
+                    )
+                    if (list == SEARCH) {
+                        HerIconButton(R.drawable.ic_close, stringResource(R.string.close_search)) { selected = beforeSearch }
+                    } else {
+                        HerIconButton(R.drawable.ic_search, stringResource(R.string.search)) {
+                            beforeSearch = list
+                            query = ""
+                            selected = SEARCH
+                        }
+                        if (menu.isNotEmpty()) ListMenu(menu)
+                    }
                 }
             }
             if (list == SEARCH) item(key = "search") {
-                HerTextField(stringResource(R.string.search_hint), query, keyboard = KeyboardType.Text) { query = it.replace('\n', ' ') }
+                val focus = remember { FocusRequester() }
+                LaunchedEffect(Unit) { if (query.isEmpty()) focus.requestFocus() }
+                HerTextField(
+                    stringResource(R.string.search_hint), query, keyboard = KeyboardType.Text, labelInside = true,
+                    modifier = Modifier.focusRequester(focus),
+                ) { query = it.replace('\n', ' ') }
+            } else item(key = "lists") {
+                LazyRow(
+                    state = pickerState,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(horizontal = Edge),
+                    modifier = Modifier.pastEdges(Edge).padding(bottom = 16.dp),
+                ) {
+                    items(lists, key = { it }) { name -> Chip(label(name), name == list) { selected = name } }
+                    item { Chip(stringResource(R.string.new_list), null) { creating = true } }
+                }
             }
             if (list !in VIEWS || list == TODAY) item(key = "add") {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    HerTextField(
-                        stringResource(if (list == TASKS || list == TODAY) R.string.add_task else R.string.add_item),
-                        draft,
-                        keyboard = KeyboardType.Text,
-                        modifier = Modifier.weight(1f),
-                        // A lambda, not ::addDraft: references to it compare equal, so the field would keep adding to the list chosen before.
-                        onDone = { addDraft() },
-                    ) { typed(it) }
-                    TextButton(onClick = { addDraft() }, enabled = draft.isNotBlank()) { Text(stringResource(R.string.add)) }
-                    if (menu.isNotEmpty()) ListMenu(menu)
-                }
+                HerTextField(
+                    stringResource(if (list == TASKS || list == TODAY) R.string.add_task else R.string.add_item),
+                    draft,
+                    keyboard = KeyboardType.Text,
+                    labelInside = true,
+                    // A lambda, not ::addDraft: references to it compare equal, so the field would keep adding to the list chosen before.
+                    onDone = { addDraft() },
+                    trailing = {
+                        HerIconButton(R.drawable.ic_add, stringResource(R.string.add), enabled = draft.isNotBlank(), tint = scheme.primary) { addDraft() }
+                    },
+                ) { typed(it) }
             }
             error?.let {
                 item(key = "error") {
                     Text(
-                        stringResource(it), color = scheme.error, fontSize = 13.sp,
+                        stringResource(it), color = scheme.error, style = ownScriptStyle(MaterialTheme.typography.bodySmall),
                         modifier = Modifier.padding(bottom = 12.dp).semantics { liveRegion = LiveRegionMode.Polite },
                     )
                 }
             }
             if (todos.isEmpty() && !(list == SEARCH && query.isBlank())) {
                 item(key = "empty") {
-                    Text(
-                        stringResource(when (list) { UPCOMING -> R.string.upcoming_empty; TODAY -> R.string.today_empty; PEOPLE -> R.string.people_empty; SEARCH -> R.string.nothing_found; else -> R.string.list_empty }),
-                        color = scheme.onSurfaceVariant, fontSize = 14.sp,
-                    )
+                    Column(Modifier.fillMaxWidth().padding(vertical = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        ThinkingOrb(OrbState.Breathing, size = OrbSize.Px64, displaySize = 64.dp, paused = true)
+                        Text(
+                            stringResource(when (list) { UPCOMING -> R.string.upcoming_empty; TODAY -> R.string.today_empty; PEOPLE -> R.string.people_empty; SEARCH -> R.string.nothing_found; else -> R.string.list_empty }),
+                            color = scheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyMedium,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(top = 16.dp).widthIn(max = 300.dp),
+                        )
+                    }
                 }
             }
             if (buyAgain.isNotEmpty()) {
                 item(key = "buy-again") {
-                    Column(Modifier.padding(bottom = 12.dp)) {
-                        Text(stringResource(R.string.buy_again), color = scheme.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.padding(start = 6.dp, bottom = 8.dp).semantics { heading() })
+                    Column(Modifier.padding(bottom = 16.dp)) {
+                        SectionTitle(stringResource(R.string.buy_again), Modifier.padding(bottom = 8.dp))
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             buyAgain.forEach { item -> Chip("+ ${item.name}", null) { edit { addListItem(DEFAULT_LIST, item.name) } } }
                         }
@@ -453,15 +512,11 @@ fun ListsScreen(vm: HerViewModel) {
             }
             if (sections != null) sections.forEach { (heading, rows) ->
                 item(key = "section:$heading") {
-                    Text(
-                        heading,
-                        color = scheme.onSurfaceVariant, fontSize = 13.sp,
-                        modifier = Modifier.padding(start = 6.dp, top = 8.dp, bottom = 2.dp).semantics { heading() },
-                    )
+                    SectionTitle(heading, Modifier.animateItem().padding(top = 12.dp, bottom = 8.dp))
                 }
-                items(rows, key = { it.id }) { todo ->
+                itemsIndexed(rows, key = { _, it -> it.id }) { index, todo ->
                     Swipeable(
-                        todo.done,
+                        todo.done, first = index == 0, last = index == rows.lastIndex,
                         onTick = { tickOne(todo, true) },
                         onDelete = { undoable(resources.getString(R.string.deleted_item, todo.name), listOf(todo)) { delete(todo) } },
                         modifier = Modifier.animateItem(),
@@ -483,7 +538,7 @@ fun ListsScreen(vm: HerViewModel) {
                     )
                     val handle = if (shownOpen.size > 1) Modifier.draggableHandle(onDragStopped = { dragged?.let { saveOrder(it) } }) else null
                     Swipeable(
-                        todo.done,
+                        todo.done, first = place == 0, last = place == shownOpen.lastIndex,
                         onTick = { tickOne(todo, true) },
                         onDelete = { undoable(resources.getString(R.string.deleted_item, todo.name), listOf(todo)) { delete(todo) } },
                     ) {
@@ -493,24 +548,26 @@ fun ListsScreen(vm: HerViewModel) {
             }
             if (done.isNotEmpty()) {
                 item(key = "done") {
-                    Text(
-                        stringResource(R.string.done_count, done.size) + if (showDone) "  ▾" else "  ▸",
-                        color = scheme.onSurfaceVariant,
-                        fontSize = 13.sp,
-                        modifier = Modifier
+                    val turn by animateFloatAsState(if (showDone) 90f else 0f, label = "done-chevron")
+                    Row(
+                        Modifier
                             .padding(top = 12.dp)
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(ControlShape)
                             .toggleable(showDone, role = Role.Button) { showDone = it }
-                            .padding(start = 6.dp, top = 14.dp)
-                            .semantics { heading() },
-                    )
+                            .padding(end = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        SectionTitle(stringResource(R.string.done_count, done.size), Modifier.weight(1f))
+                        Chevron(turn)
+                    }
                 }
                 val newest = done.sortedByDescending { it.doneAt }
-                if (showDone) items(if (allDone) newest else newest.take(DONE_SHOWN), key = { it.id }) { todo ->
+                val doneRows = if (allDone) newest else newest.take(DONE_SHOWN)
+                if (showDone) itemsIndexed(doneRows, key = { _, it -> it.id }) { index, todo ->
                     Swipeable(
-                        todo.done,
+                        todo.done, first = index == 0, last = index == doneRows.lastIndex,
                         onTick = { edit { tick(todo, false) } },
                         onDelete = { undoable(resources.getString(R.string.deleted_item, todo.name), listOf(todo)) { delete(todo) } },
                         modifier = Modifier.animateItem(),
@@ -526,7 +583,7 @@ fun ListsScreen(vm: HerViewModel) {
                     }
                 }
             }
-        }
+        } }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
     }
 
@@ -607,23 +664,46 @@ private fun label(list: String): String = when (list) {
     else -> list.replaceFirstChar { it.uppercase() }
 }
 
+/** Rows, titles and fields start and end this far from the screen's sides. */
+private val Edge = 22.dp
+
+/** Lets a sideways-scrolling row reach the screen's sides from inside a list padded by [by]. */
+private fun Modifier.pastEdges(by: Dp) = layout { measurable, constraints ->
+    val extra = by.roundToPx()
+    val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = constraints.maxWidth + extra * 2))
+    layout(placeable.width - extra * 2, placeable.height) { placeable.place(-extra, 0) }
+}
+
 /** [selected] is null for a chip that does something rather than picking a list. */
 @Composable
 private fun Chip(text: String, selected: Boolean?, onClick: () -> Unit) {
-    val colors = Her.colors
     val scheme = MaterialTheme.colorScheme
     Box(
         Modifier
             .heightIn(min = 48.dp)
             .clip(CircleShape)
             .then(if (selected == null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier.selectable(selected, role = Role.Tab, onClick = onClick))
-            .background(if (selected == true) colors.glowCoral.copy(alpha = 0.22f) else colors.glassFill)
-            .border(1.dp, colors.glassStroke, CircleShape)
+            // A 40dp pill inside a 48dp target.
+            .padding(vertical = 4.dp)
+            .heightIn(min = 40.dp)
+            .background(if (selected == true) scheme.primary else scheme.onSurfaceVariant.copy(alpha = 0.12f), CircleShape)
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, color = if (selected == false) scheme.onBackground else scheme.primary, fontSize = 14.sp, maxLines = 1)
+        Text(
+            text,
+            color = if (selected == true) scheme.onPrimary else if (selected == null) scheme.primary else scheme.onBackground,
+            style = ownScriptStyle(MaterialTheme.typography.labelLarge),
+            maxLines = 1,
+        )
     }
+}
+
+@Composable
+private fun Chevron(degrees: Float) {
+    // Turning toward down is clockwise left to right, and the other way when the icon is mirrored.
+    val turn = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -degrees else degrees
+    Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(18.dp).rotate(turn), tint = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable
@@ -642,12 +722,13 @@ private fun TodoRow(
     val scheme = MaterialTheme.colorScheme
     val haptics = rememberHerHaptics()
     val fill by animateFloatAsState(if (todo.done) 1f else 0f, label = "check")
-    val shape = RoundedCornerShape(14.dp)
+    val shape = ControlShape
+    val small = ownScriptStyle(MaterialTheme.typography.bodySmall)
     Row(
         modifier
             .fillMaxWidth()
-            .clip(shape)
-            .then(if (dragging) Modifier.background(Her.colors.glassFill) else Modifier)
+            .background(if (dragging) scheme.surfaceContainerHighest else Her.colors.glassFill)
+            .heightIn(min = 56.dp)
             .semantics { if (moves.isNotEmpty()) customActions = moves },
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -668,28 +749,38 @@ private fun TodoRow(
                 .heightIn(min = 48.dp)
                 .clip(shape)
                 .clickable(onClickLabel = stringResource(R.string.edit_item), onClick = onEdit)
-                .padding(horizontal = 8.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.Center,
+                .padding(horizontal = 4.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
         ) {
             Text(
                 todo.name,
                 color = if (todo.done) scheme.onSurfaceVariant else scheme.onBackground,
-                fontSize = 16.sp,
+                style = ownScriptStyle(MaterialTheme.typography.bodyLarge),
                 textDecoration = if (todo.done) TextDecoration.LineThrough else null,
             )
-            listOfNotNull(listLabel, todo.quantity, todo.repeat?.let { "↻ " + repeatLabel(it) }, todo.note).filter { it.isNotBlank() }.forEach {
-                Text(it, color = scheme.onSurfaceVariant, fontSize = 13.sp)
-            }
             val date = if (todo.done) todo.doneAt else todo.dueAt
-            if (date != null) {
-                val overdue = !todo.done && BackgroundRunPolicy.deadlineState(date, Instant.ofEpochMilli(nowMillis()).atZone(zone)) == "overdue"
-                val text = if (todo.done) R.string.done_on else if (overdue) R.string.overdue_on else R.string.due_on
-                // The minute it was ticked is noise; a due time is not.
-                Text(
-                    stringResource(text, dateLabel(date, zone, withTime = !todo.done)),
-                    color = if (overdue) scheme.error else scheme.onSurfaceVariant,
-                    fontSize = 13.sp,
-                )
+            val facts = listOfNotNull(listLabel, todo.quantity).filter { it.isNotBlank() }
+            if (facts.isNotEmpty() || todo.repeat != null || date != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (date != null) {
+                    val overdue = !todo.done && BackgroundRunPolicy.deadlineState(date, Instant.ofEpochMilli(nowMillis()).atZone(zone)) == "overdue"
+                    val text = if (todo.done) R.string.done_on else if (overdue) R.string.overdue_on else R.string.due_on
+                    // The minute it was ticked is noise; a due time is not.
+                    Text(
+                        stringResource(text, dateLabel(date, zone, withTime = !todo.done)),
+                        color = if (overdue) scheme.error else scheme.onSurfaceVariant,
+                        style = small,
+                    )
+                }
+                facts.forEach { Text(it, color = scheme.onSurfaceVariant, style = small) }
+                todo.repeat?.let {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Icon(painterResource(R.drawable.ic_repeat), null, Modifier.size(13.dp), tint = scheme.onSurfaceVariant)
+                        Text(repeatLabel(it), color = scheme.onSurfaceVariant, style = small)
+                    }
+                }
+            }
+            todo.note?.takeIf { it.isNotBlank() }?.let {
+                Text(it, color = scheme.onSurfaceVariant, style = small, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
         if (onStar != null && !todo.done) {
@@ -705,32 +796,35 @@ private fun TodoRow(
                     .semantics { contentDescription = description },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(if (todo.starred) "★" else "☆", color = if (todo.starred) scheme.primary else scheme.onSurfaceVariant, fontSize = 20.sp)
+                Icon(
+                    painterResource(if (todo.starred) R.drawable.ic_star_filled else R.drawable.ic_star), null, Modifier.size(20.dp),
+                    tint = if (todo.starred) scheme.primary else scheme.onSurfaceVariant,
+                )
             }
         }
         if (handle != null) {
             // Drag here; with TalkBack, the row's Move up and Move down actions do the same.
             Box(handle.size(48.dp).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
-                Text("⠿", color = scheme.onSurfaceVariant, fontSize = 20.sp)
+                Icon(painterResource(R.drawable.ic_drag), null, Modifier.size(20.dp), tint = scheme.onSurfaceVariant)
             }
         }
     }
 }
 
-/** Swipe toward the end to tick (or untick), toward the start to delete; the row springs back either way. */
+/** A row of a card, [first] and [last] rounding its ends. Swipe toward the end to tick (or untick), toward the start to delete; the row springs back either way. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Swipeable(done: Boolean, onTick: () -> Unit, onDelete: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+private fun Swipeable(done: Boolean, first: Boolean, last: Boolean, onTick: () -> Unit, onDelete: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val scope = rememberCoroutineScope()
     val state = rememberSwipeToDismissBoxState()
     SwipeToDismissBox(
         state,
-        modifier = modifier,
+        modifier = modifier.clip(rowShape(first, last)),
         backgroundContent = {
             val deleting = state.dismissDirection == SwipeToDismissBoxValue.EndToStart
             if (state.dismissDirection == SwipeToDismissBoxValue.Settled) return@SwipeToDismissBox
-            // Only the uncovered strip is coloured: the row itself has no background of its own.
+            // The strip the row has uncovered, so the word sits in the middle of it.
             val width = with(LocalDensity.current) { abs(runCatching { state.requireOffset() }.getOrDefault(0f)).toDp() }
             Box(Modifier.fillMaxSize()) {
                 Box(
@@ -738,14 +832,13 @@ private fun Swipeable(done: Boolean, onTick: () -> Unit, onDelete: () -> Unit, m
                         .align(if (deleting) Alignment.CenterEnd else Alignment.CenterStart)
                         .fillMaxHeight()
                         .width(width)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(if (deleting) scheme.errorContainer else Her.colors.glowCoral.copy(alpha = 0.22f)),
+                        .background(if (deleting) scheme.errorContainer else scheme.primaryContainer),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (width > 72.dp) Text(
                         stringResource(if (deleting) R.string.delete else if (done) R.string.mark_not_done else R.string.mark_done),
-                        color = if (deleting) scheme.onErrorContainer else scheme.primary,
-                        fontSize = 13.sp,
+                        color = if (deleting) scheme.onErrorContainer else scheme.onPrimaryContainer,
+                        style = MaterialTheme.typography.labelMedium,
                         maxLines = 1,
                     )
                 }
@@ -755,7 +848,12 @@ private fun Swipeable(done: Boolean, onTick: () -> Unit, onDelete: () -> Unit, m
             if (value == SwipeToDismissBoxValue.EndToStart) onDelete() else onTick()
             scope.launch { state.snapTo(SwipeToDismissBoxValue.Settled) }
         },
-    ) { content() }
+    ) {
+        Box {
+            content()
+            if (!first) RowDivider(Modifier.padding(start = 52.dp))
+        }
+    }
 }
 
 /** "Today", "Tomorrow", or the day in the calendar of the app's language. */
@@ -781,8 +879,7 @@ private fun longDate(date: LocalDate, locale: Locale, withYear: Boolean): String
 private fun ListMenu(entries: List<Pair<Int, () -> Unit>>) {
     var open by remember { mutableStateOf(false) }
     Box {
-        val description = stringResource(R.string.list_options)
-        TextButton(onClick = { open = true }, Modifier.semantics { contentDescription = description }) { Text("⋮", fontSize = 20.sp) }
+        HerIconButton(R.drawable.ic_more, stringResource(R.string.list_options)) { open = true }
         DropdownMenu(open, onDismissRequest = { open = false }) {
             entries.forEach { (text, onClick) ->
                 DropdownMenuItem(
@@ -872,53 +969,45 @@ private fun EditSheet(
     ) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp).padding(bottom = 20.dp)) {
             HerTextField(stringResource(R.string.item_name), name, keyboard = KeyboardType.Text) { name = it }
-            if (todo.list != TASKS && todo.list != PEOPLE) HerTextField(stringResource(R.string.quantity), quantity, keyboard = KeyboardType.Text) { quantity = it }
-            if (list == DEFAULT_LIST) HerTextField(stringResource(R.string.aisle), category, keyboard = KeyboardType.Text) { category = it }
-            if (todo.list != PEOPLE) HerTextField(stringResource(R.string.note), note, keyboard = KeyboardType.Text) { note = it }
 
-            Text(stringResource(R.string.due_date), color = scheme.onSurfaceVariant, fontSize = 12.sp)
             // A day or a week from today, at the time it already had.
             fun from(days: Long): Long {
                 val time = dueAt?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalTime() } ?: LocalTime.MIDNIGHT
                 return LocalDate.now(zone).plusDays(days).atTime(time).atZone(zone).toInstant().toEpochMilli()
             }
-            FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip(stringResource(R.string.tomorrow), null) { dueAt = from(1) }
-                Chip(stringResource(R.string.next_week), null) { dueAt = from(7) }
-            }
-            FlowRow(Modifier.padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = { picking = true }) { Text(dueAt?.let { dateLabel(it, zone, withTime = false) } ?: stringResource(R.string.set_date)) }
+            Choices(stringResource(R.string.due_date)) {
+                Chip(dueAt?.let { dateLabel(it, zone, withTime = false) } ?: stringResource(R.string.set_date), if (dueAt == null) null else true) { picking = true }
                 dueAt?.let { Instant.ofEpochMilli(it).atZone(zone) }?.let { at ->
                     val dateOnly = BackgroundRunPolicy.isDateOnly(at)
-                    TextButton(onClick = { timing = true }) { Text(if (dateOnly) stringResource(R.string.add_time) else localDigits(at.format(DateTimeFormatter.ofPattern("HH:mm")), LocalConfiguration.current.locales[0])) }
-                    TextButton(onClick = { dueAt = null }) { Text(stringResource(R.string.remove_date)) }
+                    Chip(
+                        if (dateOnly) stringResource(R.string.add_time) else localDigits(at.format(DateTimeFormatter.ofPattern("HH:mm")), LocalConfiguration.current.locales[0]),
+                        if (dateOnly) null else true,
+                    ) { timing = true }
                 }
+                Chip(stringResource(R.string.tomorrow), null) { dueAt = from(1) }
+                Chip(stringResource(R.string.next_week), null) { dueAt = from(7) }
+                if (dueAt != null) Chip(stringResource(R.string.remove_date), null) { dueAt = null }
             }
             if (todo.list == TASKS) {
-                Text(stringResource(R.string.repeats), color = scheme.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 10.dp)) {
+                Choices(stringResource(R.string.repeats)) {
                     Chip(stringResource(R.string.repeat_none), repeat == null) { repeat = null }
                     REPEATS.forEach { r -> Chip(repeatLabel(r), repeat == r) { repeat = r } }
                 }
                 // A task under a project that has since closed keeps it until they pick another.
-                if (projects.isNotEmpty() || todo.project != null) {
-                    Text(stringResource(R.string.project), color = scheme.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 10.dp)) {
-                        Chip(stringResource(R.string.no_project), project == null) { project = null }
-                        projects.forEach { (id, name) -> Chip(name, project == id) { project = id } }
-                    }
+                if (projects.isNotEmpty() || todo.project != null) Choices(stringResource(R.string.project)) {
+                    Chip(stringResource(R.string.no_project), project == null) { project = null }
+                    projects.forEach { (id, name) -> Chip(name, project == id) { project = id } }
                 }
             }
             if (todo.list != TASKS && todo.list != PEOPLE) {
-                Text(stringResource(R.string.on_list), color = scheme.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 10.dp)) {
-                    lists.forEach { Chip(label(it), it == list) { list = it } }
-                }
+                Choices(stringResource(R.string.on_list)) { lists.forEach { Chip(label(it), it == list) { list = it } } }
+                HerTextField(stringResource(R.string.quantity), quantity, keyboard = KeyboardType.Text) { quantity = it }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(onClick = onDelete) { Text(stringResource(R.string.delete), color = scheme.error) }
-                TextButton(enabled = name.isNotBlank(), onClick = { onSave(edited()) }) { Text(stringResource(R.string.save)) }
-            }
+            if (list == DEFAULT_LIST) HerTextField(stringResource(R.string.aisle), category, keyboard = KeyboardType.Text) { category = it }
+            if (todo.list != PEOPLE) HerTextField(stringResource(R.string.note), note, keyboard = KeyboardType.Text) { note = it }
+
+            HerButton(stringResource(R.string.save), onClick = { onSave(edited()) }, modifier = Modifier.fillMaxWidth(), enabled = name.isNotBlank())
+            TextButton(onClick = onDelete, Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp)) { Text(stringResource(R.string.delete), color = scheme.error) }
         }
     }
     if (picking) {
@@ -934,6 +1023,19 @@ private fun EditSheet(
             timing = false
         }
     }
+}
+
+/** A labelled set of chips in the edit sheet. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Choices(title: String, chips: @Composable () -> Unit) {
+    Text(
+        title,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodySmall,
+        modifier = Modifier.padding(start = 4.dp, bottom = 2.dp),
+    )
+    FlowRow(Modifier.padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { chips() }
 }
 
 /** A time on the day already picked; "No time" puts it back to any time that day. */
@@ -1030,7 +1132,7 @@ private fun JalaliDateDialog(initial: LocalDate, locale: java.util.Locale, onDis
                 }
                 Row {
                     listOf("ش", "ی", "د", "س", "چ", "پ", "ج").forEach {
-                        Text(it, Modifier.weight(1f).clearAndSetSemantics {}, color = scheme.onSurfaceVariant, fontSize = 12.sp, textAlign = TextAlign.Center)
+                        Text(it, Modifier.weight(1f).clearAndSetSemantics {}, color = scheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
                     }
                 }
                 val first = JalaliDate.toGregorian(year, month, 1)

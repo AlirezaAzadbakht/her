@@ -318,7 +318,7 @@
     <string name="overdue">عقب افتاده</string>
     <string name="later">بعدتر</string>
     <string name="upcoming_empty">هیچ چیز موعدی ندارد. با زدن روی یک کار یا مورد، موعد بگذارید.</string>
-    <string name="today_empty">برای امروز چیزی نیست. روی ☆ یک کار یا مورد بزن تا اینجا بیاید.</string>
+    <string name="today_empty">برای امروز چیزی نیست. روی ستارهٔ یک کار یا مورد بزن تا اینجا بیاید.</string>
     <string name="starred">ستاره‌دار</string>
     <string name="star">ستاره برای امروز</string>
     <string name="unstar">برداشتن از امروز</string>
@@ -341,6 +341,7 @@
     <string name="no_project">بدون پروژه</string>
     <string name="search">جست‌وجو</string>
     <string name="search_hint">پیدا کردن در همهٔ فهرست‌ها</string>
+    <string name="close_search">بستن جست‌وجو</string>
     <string name="found">%1$d مورد پیدا شد</string>
     <string name="nothing_found">در هیچ فهرستی، حتی بین کارهای انجام‌شده، چیزی پیدا نشد.</string>
 </resources>

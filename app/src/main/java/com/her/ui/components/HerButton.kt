@@ -30,22 +30,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.her.ui.orbs.OrbSize
 import com.her.ui.orbs.OrbState
 import com.her.ui.orbs.ThinkingOrb
-import com.her.ui.theme.Her
 import com.her.ui.theme.HerMotion
 import com.her.ui.theme.rememberHerHaptics
 
@@ -69,7 +66,6 @@ fun HerButton(
     success: Boolean = false,
     tone: HerButtonTone = HerButtonTone.Primary,
 ) {
-    val colors = Her.colors
     val scheme = MaterialTheme.colorScheme
     val haptics = rememberHerHaptics()
     val interaction = remember { MutableInteractionSource() }
@@ -82,16 +78,7 @@ fun HerButton(
         else -> ButtonFace.Label
     }
     val primary = tone == HerButtonTone.Primary
-    val fill = if (primary) {
-        Brush.horizontalGradient(listOf(colors.glowCoral.copy(alpha = 0.22f), colors.glowAmber.copy(alpha = 0.14f)))
-    } else {
-        SolidColor(Color.Transparent)
-    }
-    val edge = if (primary) {
-        Brush.horizontalGradient(listOf(colors.glowCoral.copy(alpha = 0.75f), colors.glowAmber.copy(alpha = 0.5f), colors.glowRose.copy(alpha = 0.65f)))
-    } else {
-        SolidColor(if (tone == HerButtonTone.Outline) colors.glassStroke else Color.Transparent)
-    }
+    val ink = if (primary) scheme.onPrimary else if (tone == HerButtonTone.Quiet) scheme.primary else scheme.onBackground
     Box(
         modifier = modifier
             .graphicsLayer {
@@ -100,8 +87,8 @@ fun HerButton(
                 this.alpha = alpha
             }
             .clip(CircleShape)
-            .background(fill)
-            .border(1.dp, edge, CircleShape)
+            .background(if (primary) scheme.primary else Color.Transparent)
+            .border(1.dp, if (tone == HerButtonTone.Outline) scheme.outline else Color.Transparent, CircleShape)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -112,7 +99,7 @@ fun HerButton(
                 onClick()
             }
             .animateContentSize(HerMotion.gentle())
-            .padding(horizontal = if (tone == HerButtonTone.Quiet) 12.dp else 22.dp, vertical = 11.dp),
+            .padding(horizontal = if (tone == HerButtonTone.Quiet) 12.dp else 22.dp, vertical = 14.dp),
         contentAlignment = Alignment.Center,
     ) {
         AnimatedContent(
@@ -127,8 +114,9 @@ fun HerButton(
             when (current) {
                 ButtonFace.Label -> Text(
                     text,
-                    color = if (tone == HerButtonTone.Quiet) scheme.primary else scheme.onBackground,
-                    style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 0.6.sp),
+                    color = ink,
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.labelLarge,
                 )
                 ButtonFace.Loading -> Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -136,10 +124,10 @@ fun HerButton(
                 ) {
                     ThinkingOrb(loadingOrb, size = OrbSize.Px20, displaySize = 22.dp)
                     if (loadingText != null) {
-                        ShimmerText(loadingText, style = MaterialTheme.typography.labelLarge, color = scheme.onBackground)
+                        ShimmerText(loadingText, style = MaterialTheme.typography.labelLarge, color = ink)
                     }
                 }
-                ButtonFace.Success -> DrawnCheck(scheme.primary)
+                ButtonFace.Success -> DrawnCheck(ink)
             }
         }
     }
