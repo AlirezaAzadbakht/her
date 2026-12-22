@@ -4,11 +4,11 @@ import android.app.AlarmManager
 import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
-import android.text.format.DateFormat
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
+import android.text.format.DateFormat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -21,10 +21,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -35,13 +32,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -61,13 +60,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDecoration
@@ -88,12 +92,12 @@ import com.her.ui.components.HerButtonTone
 import com.her.ui.components.HerSwitch
 import com.her.ui.components.HerTextField
 import com.her.ui.components.NoteWithDetails
+import com.her.ui.components.RowDivider
 import com.her.ui.components.SectionCard
 import com.her.ui.onboarding.Disclosure
 import com.her.ui.onboarding.HerCloudConnect
 import com.her.ui.onboarding.rememberCalendarPermissionRequester
-import com.her.ui.theme.ConversationStyle
-import com.her.ui.theme.Her
+import com.her.ui.theme.ControlShape
 import com.her.ui.theme.HerMotion
 import com.her.ui.theme.rememberEntrance
 import com.her.ui.theme.rememberHerHaptics
@@ -216,9 +220,9 @@ fun SettingsScreen(vm: HerViewModel) {
         item(key = "title") {
             Text(
                 stringResource(R.string.settings),
-                style = ConversationStyle.copy(fontSize = 30.sp, lineHeight = 38.sp),
+                style = MaterialTheme.typography.headlineMedium,
                 color = scheme.onBackground,
-                modifier = Modifier.animateItem().introRise(0, intro),
+                modifier = Modifier.animateItem().introRise(0, intro).semantics { heading() },
             )
         }
         item(key = "mind") {
@@ -273,6 +277,7 @@ fun SettingsScreen(vm: HerViewModel) {
                     }
                 }
                 if (calendarBlocked && !app.calendarEnabled) BlockedPermission(stringResource(R.string.calendar))
+                RowDivider()
                 ToggleRow(
                     stringResource(R.string.contacts_access),
                     app.contactsEnabled,
@@ -285,6 +290,7 @@ fun SettingsScreen(vm: HerViewModel) {
                     }
                 }
                 if (contactsBlocked && !app.contactsEnabled) BlockedPermission(stringResource(R.string.contacts))
+                RowDivider()
                 ToggleRow(
                     stringResource(R.string.place_reminders),
                     app.placeRemindersEnabled,
@@ -307,6 +313,7 @@ fun SettingsScreen(vm: HerViewModel) {
                     PlaceState.LOCATION_OFF -> Hint(stringResource(R.string.place_location_off))
                     PlaceState.READY -> Unit
                 }
+                RowDivider()
                 ToggleRow(
                     stringResource(R.string.weather),
                     app.weatherEnabled,
@@ -323,6 +330,7 @@ fun SettingsScreen(vm: HerViewModel) {
                         HerButton(stringResource(R.string.allow_location), tone = HerButtonTone.Quiet, onClick = requestLocation)
                     }
                 }
+                RowDivider()
                 ToggleRow(
                     stringResource(R.string.web_search),
                     app.webSearchEnabled,
@@ -344,6 +352,7 @@ fun SettingsScreen(vm: HerViewModel) {
                         }
                     }
                 }
+                RowDivider()
                 ToggleRow(
                     stringResource(R.string.embeddings),
                     app.embeddingsEnabled,
@@ -373,9 +382,11 @@ fun SettingsScreen(vm: HerViewModel) {
                 ToggleRow(stringResource(R.string.starts_conversations), app.initiativeEnabled, description = stringResource(R.string.starts_conversations_hint)) {
                     vm.updateSettings { it.copy(initiativeEnabled = !it.initiativeEnabled) }
                 }
+                RowDivider()
                 ToggleRow(stringResource(R.string.hourly_in_quiet), app.hourlyDuringQuietHours) {
                     vm.updateSettings { it.copy(hourlyDuringQuietHours = !it.hourlyDuringQuietHours) }
                 }
+                RowDivider(Modifier.padding(bottom = 6.dp))
                 if (unrestrictedBattery) {
                     Hint(stringResource(R.string.background_unrestricted))
                 } else {
@@ -410,6 +421,7 @@ fun SettingsScreen(vm: HerViewModel) {
                 ToggleRow(stringResource(R.string.lists_tab), app.listsTabEnabled) {
                     vm.updateSettings { it.copy(listsTabEnabled = !it.listsTabEnabled) }
                 }
+                RowDivider()
                 ToggleRow(stringResource(R.string.memory_navigator), app.memoryTabEnabled) {
                     vm.updateSettings { it.copy(memoryTabEnabled = !it.memoryTabEnabled) }
                 }
@@ -442,12 +454,17 @@ fun SettingsScreen(vm: HerViewModel) {
         item(key = "backup") {
             SectionCard(stringResource(R.string.backup), Modifier.animateItem().introRise(4, intro), stringResource(R.string.backup_desc)) {
                 Hint(stringResource(R.string.backup_hint))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    HerButton(stringResource(R.string.save_backup), onClick = { saveBackup.launch(backupFileName()) }, enabled = !backupBusy)
-                    HerButton(stringResource(R.string.share), tone = HerButtonTone.Quiet, onClick = { vm.shareBackup() }, enabled = !backupBusy)
-                    HerButton(stringResource(R.string.import_backup), tone = HerButtonTone.Quiet, onClick = { pickBackup.launch(BACKUP_TYPES) }, enabled = !backupBusy)
-                    HerButton(stringResource(R.string.export_text), tone = HerButtonTone.Quiet, onClick = { vm.shareReadable() }, enabled = !backupBusy)
-                }
+                HerButton(
+                    stringResource(R.string.save_backup),
+                    onClick = { saveBackup.launch(backupFileName()) },
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
+                    enabled = !backupBusy,
+                )
+                LinkRow(stringResource(R.string.share), enabled = !backupBusy) { vm.shareBackup() }
+                RowDivider()
+                LinkRow(stringResource(R.string.import_backup), enabled = !backupBusy) { pickBackup.launch(BACKUP_TYPES) }
+                RowDivider()
+                LinkRow(stringResource(R.string.export_text), enabled = !backupBusy) { vm.shareReadable() }
                 AnimatedVisibility(
                     visible = backupMessage != null,
                     enter = expandVertically(HerMotion.enter()) + fadeIn(HerMotion.enter()),
@@ -613,8 +630,7 @@ private fun Hint(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        fontSize = 13.sp,
-        lineHeight = 18.sp,
+        style = MaterialTheme.typography.bodySmall,
         modifier = modifier,
     )
 }
@@ -631,7 +647,7 @@ private fun ToggleRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .heightIn(min = 52.dp)
             // One control for TalkBack: the label, its state and the switch role.
             .toggleable(value = checked, interactionSource = null, indication = null, role = Role.Switch) {
                 haptics.toggle(it)
@@ -648,24 +664,40 @@ private fun ToggleRow(
     }
 }
 
+/** A row that opens something, inside a card. */
+@Composable
+private fun LinkRow(label: String, enabled: Boolean = true, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clip(ControlShape)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .alpha(if (enabled) 1f else 0.42f),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, color = scheme.onBackground, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(18.dp), tint = scheme.onSurfaceVariant)
+    }
+}
+
 @Composable
 private fun TimeChip(label: String, minutes: Int, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val colors = Her.colors
     val scheme = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(18.dp)
+    val shape = ControlShape
     Column(
         modifier = modifier
             .clip(shape)
-            .background(scheme.onSurfaceVariant.copy(alpha = 0.08f))
-            .border(1.dp, colors.glassStroke, shape)
+            .background(scheme.onSurfaceVariant.copy(alpha = 0.1f))
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),
     ) {
-        Text(label.uppercase(), color = scheme.onSurfaceVariant, fontSize = 11.sp, letterSpacing = 1.4.sp)
+        Text(label, color = scheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         Text(
             formatMinutes(minutes),
             color = scheme.onBackground,
-            style = ConversationStyle.copy(fontSize = 22.sp, lineHeight = 30.sp),
+            style = MaterialTheme.typography.titleLarge,
         )
     }
 }
@@ -695,9 +727,9 @@ private fun Stat(label: String, value: Number, modifier: Modifier = Modifier) {
         Text(
             "%,d".format(animated.value.roundToLong()),
             color = scheme.onBackground,
-            style = ConversationStyle.copy(fontSize = 22.sp, lineHeight = 30.sp),
+            style = MaterialTheme.typography.titleLarge,
         )
-        Text(label, color = scheme.onSurfaceVariant, fontSize = 12.sp)
+        Text(label, color = scheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -734,7 +766,7 @@ private fun LogCard(text: String, muted: Boolean = false) {
         lineHeight = 17.sp,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(ControlShape)
             .background(scheme.onSurfaceVariant.copy(alpha = 0.06f))
             .padding(horizontal = 12.dp, vertical = 8.dp),
     )
@@ -751,23 +783,23 @@ private fun AboutLine(modifier: Modifier = Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(stringResource(R.string.about_version, BuildConfig.VERSION_NAME), color = scheme.onSurfaceVariant, fontSize = 12.sp)
+        Text(stringResource(R.string.about_version, BuildConfig.VERSION_NAME), color = scheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.about_open_on) + " ", color = scheme.onSurfaceVariant, fontSize = 12.sp)
+            Text(stringResource(R.string.about_open_on) + " ", color = scheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             Text(
                 "GitHub",
                 color = scheme.primary,
-                fontSize = 12.sp,
+                style = MaterialTheme.typography.bodySmall,
                 textDecoration = TextDecoration.Underline,
                 modifier = Modifier.clickable { uriHandler.openUri(GITHUB_URL) },
             )
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.about_orbs_from) + " ", color = scheme.onSurfaceVariant, fontSize = 12.sp)
+            Text(stringResource(R.string.about_orbs_from) + " ", color = scheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             Text(
                 "thinking-orbs",
                 color = scheme.primary,
-                fontSize = 12.sp,
+                style = MaterialTheme.typography.bodySmall,
                 textDecoration = TextDecoration.Underline,
                 modifier = Modifier.clickable { uriHandler.openUri(ORBS_URL) },
             )

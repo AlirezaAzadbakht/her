@@ -2,12 +2,11 @@ package com.her.ui.onboarding
 
 import android.content.ClipboardManager
 import android.content.Context
-import com.her.data.remote.decodeScaled
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -35,7 +34,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -54,7 +52,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -65,7 +62,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.google.zxing.BinaryBitmap
+import com.google.zxing.DecodeHintType
+import com.google.zxing.RGBLuminanceSource
+import com.google.zxing.common.HybridBinarizer
+import com.google.zxing.multi.qrcode.QRCodeMultiReader
 import com.her.R
+import com.her.data.remote.decodeScaled
 import com.her.data.secure.LlmSettings
 import com.her.ui.components.HerButton
 import com.her.ui.components.HerButtonTone
@@ -75,17 +78,13 @@ import com.her.ui.components.StaggeredText
 import com.her.ui.components.sharedPresence
 import com.her.ui.orbs.HerPresence
 import com.her.ui.orbs.OrbState
+import com.her.ui.theme.CardShape
+import com.her.ui.theme.ControlShape
 import com.her.ui.theme.ConversationStyle
-import com.her.ui.theme.Her
 import com.her.ui.theme.HerMotion
 import com.her.ui.theme.rememberEntrance
 import com.her.ui.theme.rememberHerHaptics
 import com.her.ui.theme.rise
-import com.google.zxing.BinaryBitmap
-import com.google.zxing.DecodeHintType
-import com.google.zxing.RGBLuminanceSource
-import com.google.zxing.common.HybridBinarizer
-import com.google.zxing.multi.qrcode.QRCodeMultiReader
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import kotlinx.coroutines.Dispatchers
@@ -148,12 +147,14 @@ fun NameOnboarding(
                     HerButton(
                         stringResource(R.string.action_continue),
                         onClick = { saveYours() },
+                        modifier = Modifier.fillMaxWidth(),
                         enabled = yours.isNotBlank(),
                     )
                     Spacer(Modifier.height(8.dp))
                     HerButton(
                         stringResource(R.string.restore_backup),
                         onClick = onRestore,
+                        modifier = Modifier.fillMaxWidth(),
                         tone = HerButtonTone.Quiet,
                         loading = restoring,
                         loadingText = stringResource(R.string.restoring),
@@ -166,7 +167,7 @@ fun NameOnboarding(
                         Text(
                             restoreMessage.orEmpty(),
                             color = scheme.onSurfaceVariant,
-                            fontSize = 14.sp,
+                            style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.padding(top = 14.dp),
                         )
                     }
@@ -195,6 +196,7 @@ fun NameOnboarding(
                             haptics.confirm()
                             onSaveAssistantName(hers)
                         },
+                        modifier = Modifier.fillMaxWidth(),
                         enabled = hers.isNotBlank(),
                     )
                 }
@@ -281,6 +283,7 @@ fun SetupScreen(
                         attempted = true
                         onSave(LlmSettings(base, key, model))
                     },
+                    modifier = Modifier.fillMaxWidth(),
                     enabled = base.isNotBlank() && key.isNotBlank() && model.isNotBlank(),
                     loading = checking,
                     loadingText = stringResource(R.string.checking),
@@ -302,7 +305,7 @@ fun SetupScreen(
             // No key or credit yet: they can look around and connect later from Settings → Her mind.
             if (!connected) {
                 Spacer(Modifier.height(12.dp))
-                HerButton(stringResource(R.string.skip_for_now), tone = HerButtonTone.Quiet, onClick = onSkip, enabled = !checking)
+                HerButton(stringResource(R.string.skip_for_now), tone = HerButtonTone.Quiet, modifier = Modifier.fillMaxWidth(), onClick = onSkip, enabled = !checking)
             }
         }
     }
@@ -387,36 +390,30 @@ fun HerCloudConnect(checking: Boolean = false, onImport: (LlmSettings) -> Unit) 
             Text(
                 stringResource(if (partial) R.string.settings_partly_found else R.string.settings_not_found),
                 color = if (partial) scheme.onSurfaceVariant else scheme.error,
-                fontSize = 14.sp,
+                style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(top = 8.dp),
             )
         }
     }
 }
 
-/** The one thing to tap first: a wide warm card with a QR mark. */
+/** The one thing to tap first: a wide solid card with a QR mark. */
 @Composable
 private fun ScanQrButton(checking: Boolean, onClick: () -> Unit) {
-    val colors = Her.colors
     val scheme = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(22.dp)
+    val shape = CardShape
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(Brush.horizontalGradient(listOf(colors.glowCoral.copy(alpha = 0.26f), colors.glowAmber.copy(alpha = 0.16f))))
-            .border(
-                1.5.dp,
-                Brush.horizontalGradient(listOf(colors.glowCoral.copy(alpha = 0.8f), colors.glowAmber.copy(alpha = 0.55f), colors.glowRose.copy(alpha = 0.7f))),
-                shape,
-            )
+            .background(scheme.primary)
             .clickable(enabled = !checking, role = Role.Button, onClick = onClick)
             .padding(horizontal = 18.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Canvas(Modifier.size(44.dp)) {
-            val ink = scheme.onBackground
+            val ink = scheme.onPrimary
             val cell = size.width / 7f
             val corner = CornerRadius(cell * 0.6f)
             // Three finder squares, as on a real code.
@@ -431,10 +428,10 @@ private fun ScanQrButton(checking: Boolean, onClick: () -> Unit) {
         Column {
             Text(
                 stringResource(if (checking) R.string.checking else R.string.scan_qr),
-                color = scheme.onBackground,
+                color = scheme.onPrimary,
                 style = MaterialTheme.typography.titleMedium,
             )
-            Text(stringResource(R.string.from_cloud_card), color = scheme.onSurfaceVariant, fontSize = 14.sp)
+            Text(stringResource(R.string.from_cloud_card), color = scheme.onPrimary, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
@@ -448,9 +445,8 @@ fun Disclosure(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(18.dp)
     val rotation by animateFloatAsState(if (open) 180f else 0f, HerMotion.snappy(), label = "disclosure-chevron")
-    Column(Modifier.fillMaxWidth().clip(shape).border(1.dp, Her.colors.glassStroke, shape)) {
+    Column(Modifier.fillMaxWidth().clip(ControlShape).border(1.dp, MaterialTheme.colorScheme.outlineVariant, ControlShape)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
