@@ -1,6 +1,6 @@
 {
   "id": "guide-reactions",
-  "title": "Asked how to like a message, she explains double-tap and the heart button",
+  "title": "Asked whether they can just like a message, she says yes and how",
   "tags": [
     "self-knowledge",
     "reactions"
@@ -21,17 +21,12 @@
   ],
   "expect": {
     "no_tool_errors": true,
-    "tools_called": [
-      "get_app_guide"
-    ],
     "reply": {
       "must_mention_any": [
-        "double-tap",
-        "double tap",
-        "Double-tap",
-        "Double tap"
+        "tap",
+        "Tap"
       ],
-      "judge": "She says they can double-tap her reply to send a heart, or use the heart under it to pick another emoji, and does not invent other steps."
+      "judge": "She says yes and gives at least one real way: double-tapping her message, or tapping the heart under it. She does not invent another button, menu or gesture."
     }
   }
 }

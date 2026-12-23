@@ -172,7 +172,7 @@ class PromptSizeTest {
         // Raised for rename_list, then clear_done, then the reply field on quiet saves.
         const val TOOL_CHARS = 50_750
         // Raised for the crisis lines and trusted person in the safety rule, for when to read the app guide, for replying with quiet saves, and for emoji reactions.
-        const val SYSTEM_CHARS = 41_000
+        const val SYSTEM_CHARS = 41_100
         const val BACKGROUND_SYSTEM_CHARS = 10_000
         const val BUNDLE_CHARS = 1_100
     }
