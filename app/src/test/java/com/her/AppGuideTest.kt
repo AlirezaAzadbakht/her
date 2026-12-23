@@ -29,12 +29,12 @@ class AppGuideTest {
     @Test
     fun theGuideShowsThisPhonesLabelsAndSwitchesButNoKeys() {
         val context = ApplicationProvider.getApplicationContext<Application>()
-        val app = AppSettingsStore(context, "app_guide_test").read().copy(weatherEnabled = false, webSearchApiKey = "sk-secret", webSearchEndpoint = "https://private.example")
+        val app = AppSettingsStore(context, "app_guide_test").read().copy(weatherEnabled = false, webSearchEndpoint = "https://private.example")
         val guide = appGuide(context, app)
         assertTrue(guide, guide.contains("Settings → What she can use: Calendar access"))
         assertTrue(guide, guide.contains("Weather (off)"))
         assertTrue(appGuide(context, app.copy(weatherEnabled = true)).contains("Weather (on)"))
-        assertFalse(guide.contains("sk-secret") || guide.contains("private.example"))
+        assertFalse(guide.contains("private.example"))
 
         val persian = context.createConfigurationContext(Configuration(context.resources.configuration).apply { setLocale(Locale("fa")) })
         assertTrue(appGuide(persian, app).contains("تنظیمات → به چه دسترسی دارد"))

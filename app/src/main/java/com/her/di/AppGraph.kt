@@ -38,7 +38,7 @@ class AppGraph(context: Context) {
     }
 
     val settings = AppSettingsStore(appContext)
-    val secure = SecureSettingsStore(appContext)
+    val secure = SecureSettingsStore(appContext).also(settings::moveSearchKeyTo)
     val connectivity = ConnectivityObserver(appContext)
     val db: HerDatabase = run {
         // An imported backup is swapped in here, before anything opens the database.
@@ -56,7 +56,7 @@ class AppGraph(context: Context) {
     )
     val calendar = CalendarDataSource(appContext)
     val llm = LlmClient()
-    val webSearch = WebSearchClient(llm = llm, llmSettings = { secure.read() })
+    val webSearch = WebSearchClient(llm = llm, llmSettings = { secure.read() }, searchKey = { secure.searchKey })
     val attachments by lazy { com.her.data.remote.Attachments(java.io.File(appContext.filesDir, "attachments")) }
     val imageReader by lazy { com.her.data.remote.ImageReader(repo, llm) { secure.read() } }
     val notifier = Notifier(appContext)

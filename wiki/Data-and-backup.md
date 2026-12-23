@@ -32,10 +32,14 @@ Important record kinds:
 
 | Store | Prefs name | What |
 |-------|------------|------|
-| `SecureSettingsStore` | `her_secure_settings` | LLM base URL, API key, model (EncryptedSharedPreferences + MasterKey) |
+| `SecureSettingsStore` | `her_secure_settings` | LLM base URL, API key, model, and the key for a custom web search endpoint (EncryptedSharedPreferences + MasterKey) |
 | `AppSettingsStore` | `her_app_settings` | Device id, quiet hours, developer mode, web search, calendar and contacts flags, tool-call limit, last-run dates, onboarding flags, first-run permission asks |
 
 `redactSecrets` in `Core.kt` strips keys from debug logs.
+
+The master key never leaves the phone's Keystore, so `her_secure_settings` can become unreadable: a phone-to-phone transfer copies the file without its key, and some phones lose or break the Keystore entry. `data_extraction_rules.xml` keeps the file out of transfers (`allowBackup="false"` alone doesn't, on some phones). When it still can't be opened, `SecureSettingsStore` starts with blank settings instead of throwing inside `Application.onCreate`, which used to crash every launch. What she knows is in Room, so nothing else is lost. The unreadable file is left alone, in case the failure was a passing one, until `write()` saves newly entered model settings: then the file and the Keystore entry are replaced. If even that fails, the new settings last until the app closes.
+
+Until 0.3.6 the web search key was kept in `her_app_settings` in plain text. `AppSettingsStore.moveSearchKeyTo` moves it at startup and removes the plain copy once the encrypted one reads back.
 
 **Never** put the API key in Room or in a backup file.
 

@@ -2,6 +2,7 @@ package com.her
 
 import android.app.Application
 import android.database.sqlite.SQLiteDatabase
+import androidx.core.content.edit
 import androidx.test.core.app.ApplicationProvider
 import com.her.data.backup.Backup
 import com.her.data.backup.BackupException
@@ -38,7 +39,9 @@ class BackupTest {
     @Test
     fun backupRestoresDataAndSettingsButNeverKeys() {
         val source = AppSettingsStore(context, "backup_source")
-        source.update { it.copy(webSearchApiKey = "secret-key", backgroundModel = "small-model", chatToolCallLimit = 7, appLock = true) }
+        // A search key from an older version, not yet moved to encrypted storage.
+        context.getSharedPreferences("backup_source", Application.MODE_PRIVATE).edit(commit = true) { putString("web_search_key", "secret-key") }
+        source.update { it.copy(backgroundModel = "small-model", chatToolCallLimit = 7, appLock = true) }
         assertTrue(source.read().appLock)
         val zip = ByteArrayOutputStream()
         HerDatabase.build(context).apply {
@@ -53,7 +56,6 @@ class BackupTest {
         context.deleteDatabase("her.db")
 
         val target = AppSettingsStore(context, "backup_target")
-        target.update { it.copy(webSearchApiKey = "this-phone-key") }
         Backup.stage(context, ByteArrayInputStream(zip.toByteArray()))
         Backup.applyStaged(context, target)
 
@@ -67,7 +69,6 @@ class BackupTest {
         assertEquals("small-model", settings.backgroundModel)
         assertEquals(7, settings.chatToolCallLimit)
         assertEquals(source.read().deviceId, settings.deviceId)
-        assertEquals("this-phone-key", settings.webSearchApiKey)
         // App lock depends on this phone's screen lock, so a restore never turns it on.
         assertFalse(settings.appLock)
         assertFalse(context.getDatabasePath("restore.db").exists())
