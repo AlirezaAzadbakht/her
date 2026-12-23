@@ -1,7 +1,8 @@
 name: Live scenarios
 
 # The cassette replay in android.yml cannot see a prompt change: its fingerprints leave system text out.
-# This runs the pool against a real model once a week and on demand. It costs tokens and never gates a merge.
+# This runs scenarios against a real model: the core ones every week, the whole pool by hand before a release.
+# It costs tokens and never gates a merge.
 on:
   schedule:
     - cron: "0 1 * * 6" # Saturday 04:30 in Tehran
@@ -12,9 +13,9 @@ on:
         required: false
         default: ""
       attempts:
-        description: "Attempts per scenario"
+        description: "Attempts per scenario, stopping at the first pass"
         required: false
-        default: "1"
+        default: "2"
 
 concurrency:
   group: live-scenarios
@@ -30,8 +31,9 @@ jobs:
       LLM_API_BASE_URL: ${{ secrets.LLM_API_BASE_URL }}
       LLM_MODEL_IDENTIFIER: ${{ secrets.LLM_MODEL_IDENTIFIER }}
       LLM_API_SECRET_KEY: ${{ secrets.LLM_API_SECRET_KEY }}
-      SCENARIO_FILTER: ${{ inputs.filter }}
-      SCENARIO_ATTEMPTS: ${{ inputs.attempts || '1' }}
+      # The weekly run has no inputs. By hand, a blank filter means the whole pool.
+      SCENARIO_FILTER: ${{ github.event_name == 'schedule' && 'ci-core' || inputs.filter }}
+      SCENARIO_ATTEMPTS: ${{ inputs.attempts || '2' }}
     steps:
       - name: Stop when the model secrets are not set
         run: |
@@ -61,9 +63,16 @@ jobs:
         # A morning start keeps briefing scenarios reading as morning notes.
         run: |
           ./gradlew :app:scenarioTest --no-daemon \
-            -Pscenario.attempts="$SCENARIO_ATTEMPTS" \
+            -Pscenario.attempts="$SCENARIO_ATTEMPTS" -Pscenario.untilPass=true \
             -Pscenario.filter="$SCENARIO_FILTER" \
             -Pscenario.start="$(date -u +%Y-%m-%d)T04:30:00Z"
+
+      - name: Show the results on this page
+        if: always()
+        run: |
+          summary=build/reports/scenarios/summary.txt
+          [ -f "$summary" ] || exit 0
+          { echo '```'; cat "$summary"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the report
         if: always()

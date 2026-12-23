@@ -19,7 +19,7 @@ A merge to `main` is not rebuilt: `build` is a strict required check, so the PR 
 
 ## Live scenarios
 
-`.github/workflows/live-scenarios.yml` runs the scenario pool against a real model every Saturday at 01:00 UTC on `dev`, and by hand from the Actions tab with an optional `filter` and `attempts`. The cassette replay in `build` cannot see a prompt change, because its fingerprints leave system text out; this run can. It costs tokens, never gates a merge, and uploads the HTML report as the `scenario-report` artifact.
+`.github/workflows/live-scenarios.yml` runs the `ci-core` scenarios against a real model every Saturday at 01:00 UTC on `dev`. Start it by hand from the Actions tab for the whole pool, or part of it with `filter`; do that before a release. Each scenario gets up to two attempts and stops at its first pass (`attempts` changes that). The cassette replay in `build` cannot see a prompt change, because its fingerprints leave system text out; this run can. It costs tokens and never gates a merge. The results are listed on the run's page, and the full HTML report is the `scenario-report` artifact.
 
 It needs three repository secrets, the same names as the local `.env`: `LLM_API_BASE_URL`, `LLM_MODEL_IDENTIFIER`, `LLM_API_SECRET_KEY`. Without them the job fails at its first step.
 

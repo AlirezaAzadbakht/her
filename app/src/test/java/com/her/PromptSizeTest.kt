@@ -65,6 +65,17 @@ class PromptSizeTest {
         assertFalse(built.systemBundle.substring(0, clockAt).contains("Your feeling"))
     }
 
+    /** OpenAI refuses a request with more than 128 tools, and then nothing she is asked gets an answer. */
+    @Test
+    fun everySwitchOnStillFitsOpenAisToolLimit() = runBlocking {
+        settings.update { it.copy(webSearchEnabled = true, weatherEnabled = true, contactsEnabled = true) }
+        AgentRunType.entries.forEach { type ->
+            val offered = tools.specsFor(type).size
+            println("promptSize $type allOn=$offered")
+            assertTrue("$type offers $offered tools", offered <= 128)
+        }
+    }
+
     @Test
     fun weatherIsOfferedOnlyWhenItIsOn() = runBlocking {
         fun offered() = tools.specsFor(AgentRunType.CHAT).any { it.name == "get_weather" }

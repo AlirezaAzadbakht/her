@@ -164,7 +164,7 @@ See [Local development](wiki/Local-development.md) for emulator and Make targets
 make test
 ```
 
-**Scenarios** exercise real behavior against a live LLM. The full pool runs weekly in CI, and every push replays the `ci-core` scenarios offline from their scripted cassettes. Running them live reads `LLM_API_BASE_URL`, `LLM_MODEL_IDENTIFIER`, and `LLM_API_SECRET_KEY` from the repo-root `.env`:
+**Scenarios** exercise real behavior against a live LLM. The `ci-core` scenarios run live every week, the full pool is started by hand before a release, and every pull request into `main` replays `ci-core` offline from scripted cassettes. Running them live reads `LLM_API_BASE_URL`, `LLM_MODEL_IDENTIFIER`, and `LLM_API_SECRET_KEY` from the repo-root `.env`:
 
 ```bash
 make scenarios

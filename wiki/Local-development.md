@@ -57,7 +57,7 @@ source scripts/env.sh
 gradle :app:testDebugUnitTest
 ```
 
-All tests are JVM / Robolectric unit tests under `app/src/test/java/com/her/`. There is no `androidTest` suite.
+All tests are JVM / Robolectric unit tests under `app/src/test/java/com/her/`. There is no `androidTest` suite. `UiSmokeTest` opens the real app there, first run and every tab, in English and Persian.
 
 | Test | Why it exists |
 |------|----------------|
@@ -65,6 +65,7 @@ All tests are JVM / Robolectric unit tests under `app/src/test/java/com/her/`. T
 | `ScenarioPoolValidationTest` | Parses `scenarios/*.json` with no LLM calls |
 | `CoreCassetteTest` | Records and replays `ci-core` cassettes with a scripted model (no live LLM), into `app/build/cassettes`. `make cassettes` writes them to `scenarios/cassettes` for committing |
 | `ScenarioEngineTest` | Live-LLM pool; **not** in `testDebugUnitTest`. CI replays `ci-core` cassettes. Run `make scenarios`. See [Scenario engine](Scenario-engine.md) |
+| `UiSmokeTest` | Every screen opens without crashing, left to right and right to left. It says nothing about how a screen looks |
 | `MarkdownParserTest` | Local chat markdown |
 | `EnumParseTest` | `cancelled` → `DROPPED` |
 | `RoomDaoTest` | FTS + grocery persistence |

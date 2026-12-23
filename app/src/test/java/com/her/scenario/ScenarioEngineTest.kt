@@ -100,7 +100,11 @@ class ScenarioEngineTest {
         }
         val attempts = replay?.attempts?.size ?: (attemptsOverride ?: spec.attempts).coerceAtLeast(1)
         val kept = mutableListOf<CassetteAttempt>()
-        val outcomes = (0 until attempts).map { index ->
+        // One pass is enough to pass, so the scheduled run doesn't pay for the attempts after it.
+        val untilPass = stringProp("scenario.untilPass") == "true"
+        var passedOnce = false
+        val outcomes = (0 until attempts).mapNotNull { index ->
+            if (untilPass && passedOnce) return@mapNotNull null
             val started = System.currentTimeMillis()
             val startAt = stringProp("scenario.start")?.let { java.time.Instant.parse(it).toEpochMilli() } ?: started
             val tape = replay?.attempts?.get(index) ?: CassetteAttempt(startMillis = startAt)
@@ -125,6 +129,7 @@ class ScenarioEngineTest {
                 }
                 val passed = checksPass && (judge == null || judge.passed)
                 if (passed) kept += tape
+                passedOnce = passedOnce || passed
                 AttemptResult(
                     index = index,
                     passed = passed,

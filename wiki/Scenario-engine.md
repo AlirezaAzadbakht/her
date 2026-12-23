@@ -2,7 +2,7 @@
 
 A capability suite, separate from the live LLM, that answers whether Her can actually do the things we claim: set a meeting, create a monthly task, remember a fact, and so on. It drives the real `AgentOrchestrator`. Live runs need an OpenAI-compatible LLM from `.env`; they are slow, cost tokens, and are non-deterministic. Recorded `ci-core` cassettes replay offline in CI (see [Record and replay](#record-and-replay)).
 
-A weekly GitHub Actions run does the live pass on `dev`; see [CI and release](CI-and-release.md#live-scenarios).
+A weekly GitHub Actions run does the `ci-core` scenarios live on `dev`, and the whole pool can be started there by hand; see [CI and release](CI-and-release.md#live-scenarios).
 
 Unit tests stay fast and LLM-free (`gradle :app:testDebugUnitTest`). That suite parses the pool (`ScenarioPoolValidationTest`) and records/replays the `ci-core` set with a scripted model (`CoreCassetteTest`).
 
@@ -40,6 +40,7 @@ Gradle properties (passed through as system properties):
 | `scenario.only` | Run the scenarios with these ids (comma-separated) |
 | `scenario.filter` | Substring match on id, title, or tags |
 | `scenario.attempts` | Override `attempts` for every selected scenario |
+| `scenario.untilPass` | `true` stops a scenario at its first passing attempt, so retries cost tokens only after a failure. The GitHub Actions run uses it; the pass rate then says little |
 | `scenario.parallel` | Concurrent scenarios (default 4). Use `1` if Robolectric misbehaves |
 | `scenario.mode` | `live` (default), `record`, or `replay` |
 | `scenario.start` | ISO instant every live attempt's clock starts at, instead of now (for example `2026-11-04T04:30:00Z`, 08:00 in Tehran). Briefing scenarios don't need it: they open with `{ "at": "tomorrow at 8am" }`, since a briefing run more than 3 hours after quiet hours end is skipped as too late, and seed relative to that morning |
