@@ -27,6 +27,7 @@ import com.her.HerApplication
 import com.her.R
 import com.her.agent.runner.AgentOrchestrator
 import com.her.core.nowMillis
+import com.her.data.backup.Backup
 import com.her.di.AppGraph
 import com.her.reminders.rearmAll
 import java.time.Duration
@@ -80,8 +81,9 @@ class NightlyWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         var scheduleNext = !manual
         try {
             if (!manual) {
-                // Before the run is gated on a model or battery, so old logs go even on nights she doesn't run.
+                // Before the run is gated on a model or battery, so old logs go and a backup is made even on nights she doesn't run.
                 runCatching { graph.repo.pruneLogs() }
+                runCatching { Backup.auto(applicationContext, graph.db, graph.settings, nowMillis()) }
                 val app = graph.settings.read()
                 val verdict = BackgroundRunPolicy.decideNightly(
                     llmConfigured = graph.secure.read().isConfigured,

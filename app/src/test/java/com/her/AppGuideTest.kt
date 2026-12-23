@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.res.Configuration
 import androidx.test.core.app.ApplicationProvider
 import androidx.room.Room
+import com.her.agent.runner.AgentOrchestrator
 import com.her.agent.tools.ToolRegistry
 import com.her.agent.tools.appGuide
 import com.her.data.calendar.CalendarDataSource
@@ -38,6 +39,11 @@ class AppGuideTest {
 
         val persian = context.createConfigurationContext(Configuration(context.resources.configuration).apply { setLocale(Locale("fa")) })
         assertTrue(appGuide(persian, app).contains("تنظیمات → به چه دسترسی دارد"))
+        // Tool results are cut off at the end, where "what they can ask for" is, and she would never know.
+        listOf(guide, appGuide(persian, app)).map { JSONObject().put("ok", true).put("guide", it).toString().length }.forEach {
+            println("app guide: $it characters")
+            assertTrue("the guide is $it characters", it <= AgentOrchestrator.MAX_TOOL_PAYLOAD_CHARS)
+        }
     }
 
     @Test

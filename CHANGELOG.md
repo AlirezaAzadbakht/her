@@ -7,6 +7,7 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 ### Added
 - React to Her instead of writing back: double-tap her reply for a ❤️, or tap the small heart under it for 👍 👎 😂 😮 😢 🙏. She doesn't reply to it, but she feels it and remembers it the next time you talk. Tap your reaction to change it or take it back.
 - Her notifications have a ❤️ button, so you can answer without opening the app. It takes the place of **Open**; tapping the notification still opens the app.
+- **Automatic backup**, in **Settings → Backup**. Pick a file once and Her saves over it each night something changed. Put it in cloud storage and you keep her even if you lose your phone. The file isn't encrypted, and your API keys are never in it.
 
 ### Changed
 - A clearer look, still warm: solid cards instead of see-through ones, filled buttons and boxes to type in, stronger colours in light mode, less grain behind everything, and larger, plainer headings.

@@ -158,6 +158,13 @@
     <string name="backup">Backup</string>
     <string name="backup_hint">A zip of everything she knows and your settings. Your API keys stay on this phone. Export as text gives a file you can read; it cannot be imported.</string>
     <string name="save_backup">Save backup</string>
+    <string name="auto_backup">Automatic backup</string>
+    <string name="auto_backup_hint">Each night, saves over one file you choose. Put it in cloud storage to keep her even if you lose this phone. The file isn\'t encrypted.</string>
+    <string name="auto_backup_first">Saving the first copy…</string>
+    <string name="auto_backup_saved">Last saved: %s.</string>
+    <string name="auto_backup_not_saved">Couldn\'t save to that file. Turn this off and on again to pick another place.</string>
+    <string name="auto_backup_kept_older">The new copy looked damaged or much smaller, so the older one was kept. If you deleted a lot, turn this off and on again.</string>
+    <string name="auto_backup_refused">She can\'t keep saving to that place on her own. Pick another one.</string>
     <string name="share">Share</string>
     <string name="import_backup">Import</string>
     <string name="export_text">Export as text</string>

@@ -150,6 +150,13 @@
     <string name="backup">پشتیبان</string>
     <string name="backup_hint">یک فایل zip از هر چیزی که می‌داند و تنظیمات تو. کلیدهای API روی همین گوشی می‌مانند. «خروجی متنی» فایلی خواندنی می‌دهد که قابل بازیابی نیست.</string>
     <string name="save_backup">ذخیرهٔ پشتیبان</string>
+    <string name="auto_backup">پشتیبان‌گیری خودکار</string>
+    <string name="auto_backup_hint">هر شب روی یک فایل که انتخاب می‌کنی ذخیره می‌شود. آن را در فضای ابری بگذار تا با گم‌شدن گوشی هم او را از دست ندهی. فایل رمزگذاری نمی‌شود.</string>
+    <string name="auto_backup_first">در حال ذخیرهٔ اولین نسخه…</string>
+    <string name="auto_backup_saved">آخرین ذخیره: %s.</string>
+    <string name="auto_backup_not_saved">روی آن فایل ذخیره نشد. خاموش و دوباره روشنش کن تا جای دیگری انتخاب کنی.</string>
+    <string name="auto_backup_kept_older">نسخهٔ تازه خراب یا خیلی کوچک‌تر بود، برای همین نسخهٔ قبلی ماند. اگر چیزهای زیادی پاک کرده‌ای، خاموش و دوباره روشنش کن.</string>
+    <string name="auto_backup_refused">خودش نمی‌تواند آنجا ذخیره کند. جای دیگری انتخاب کن.</string>
     <string name="share">هم‌رسانی</string>
     <string name="import_backup">بازیابی</string>
     <string name="export_text">خروجی متنی</string>

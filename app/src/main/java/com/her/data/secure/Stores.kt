@@ -8,6 +8,7 @@ import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import com.her.core.QuietHours
 import com.her.core.newId
+import com.her.data.backup.AutoBackupProblem
 import com.her.focus.FocusSession
 import java.security.KeyStore
 import java.util.concurrent.ConcurrentHashMap
@@ -180,6 +181,13 @@ data class AppSettings(
     /** When the morning note last mentioned a drop in their energy; once a week at most. */
     val energyDropNotedAt: Long = 0L,
     val listsTabEnabled: Boolean = true,
+    /** The one file automatic backup saves over, as a document URI; blank when off. The permission to it is this phone's, so these four stay out of backups. */
+    val autoBackupUri: String = "",
+    /** When it last saved, and how big that copy was, to notice a database that has been wiped since. */
+    val autoBackupAt: Long = 0L,
+    val autoBackupBytes: Long = 0L,
+    /** Why the last try left the older copy alone; null once one works. */
+    val autoBackupProblem: AutoBackupProblem? = null,
 )
 
 const val DEFAULT_EMBEDDING_MODEL = "text-embedding-3-small"
@@ -248,6 +256,10 @@ class AppSettingsStore(context: Context, prefsName: String = "her_app_settings")
             lowDemandUntil = prefs.getLong(KEY_LOW_DEMAND, 0L),
             energyDropNotedAt = prefs.getLong(KEY_ENERGY_NOTED, 0L),
             listsTabEnabled = prefs.getBoolean(KEY_LISTS_TAB, true),
+            autoBackupUri = prefs.getString(KEY_AUTO_BACKUP, "") ?: "",
+            autoBackupAt = prefs.getLong(KEY_AUTO_BACKUP_AT, 0L),
+            autoBackupBytes = prefs.getLong(KEY_AUTO_BACKUP_BYTES, 0L),
+            autoBackupProblem = prefs.getString(KEY_AUTO_BACKUP_PROBLEM, null)?.let { name -> AutoBackupProblem.entries.firstOrNull { it.name == name } },
         )
     }
 
@@ -295,6 +307,10 @@ class AppSettingsStore(context: Context, prefsName: String = "her_app_settings")
             putBoolean(KEY_APP_LOCK, next.appLock)
             putLong(KEY_LOW_DEMAND, next.lowDemandUntil)
             putLong(KEY_ENERGY_NOTED, next.energyDropNotedAt)
+            putString(KEY_AUTO_BACKUP, next.autoBackupUri)
+            putLong(KEY_AUTO_BACKUP_AT, next.autoBackupAt)
+            putLong(KEY_AUTO_BACKUP_BYTES, next.autoBackupBytes)
+            putString(KEY_AUTO_BACKUP_PROBLEM, next.autoBackupProblem?.name)
         }
         _state.value = next
     }
@@ -358,5 +374,9 @@ class AppSettingsStore(context: Context, prefsName: String = "her_app_settings")
         private const val KEY_APP_LOCK = "app_lock"
         private const val KEY_LOW_DEMAND = "low_demand_until"
         private const val KEY_ENERGY_NOTED = "energy_drop_noted_at"
+        private const val KEY_AUTO_BACKUP = "auto_backup_uri"
+        private const val KEY_AUTO_BACKUP_AT = "auto_backup_at"
+        private const val KEY_AUTO_BACKUP_BYTES = "auto_backup_bytes"
+        private const val KEY_AUTO_BACKUP_PROBLEM = "auto_backup_problem"
     }
 }
