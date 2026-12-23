@@ -50,6 +50,16 @@
     <string name="pdf_unreadable">نتوانستم این PDF را باز کنم. اگر رمز دارد، نسخه‌ای بی‌رمز هم‌رسانی کنید.</string>
     <string name="stop">توقف</string>
     <string name="send">ارسال</string>
+    <string name="react">واکنش</string>
+    <string name="reaction_yours">واکنش شما: %1$s</string>
+    <string name="reaction_change">تغییرش بدهید</string>
+    <string name="reaction_heart">دوست داشتم</string>
+    <string name="reaction_thumbs_up">خوب بود</string>
+    <string name="reaction_thumbs_down">خوب نبود</string>
+    <string name="reaction_laugh">خنده‌دار</string>
+    <string name="reaction_wow">شگفت‌زده</string>
+    <string name="reaction_sad">غمگین</string>
+    <string name="reaction_thanks">ممنون</string>
     <string name="undo">برگرداندن</string>
     <string name="undone">برگردانده شد</string>
     <string name="undo_all">برگرداندن همه</string>

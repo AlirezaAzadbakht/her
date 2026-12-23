@@ -142,6 +142,8 @@ import com.her.ui.orbs.animatedPalette
 import com.her.ui.orbs.feelingPalette
 import com.her.ui.orbs.nextLook
 import com.her.ui.orbs.presenceFor
+import com.her.feelings.Reaction
+import com.her.feelings.reaction
 import com.her.ui.theme.ConversationStyle
 import com.her.ui.theme.Her
 import com.her.ui.theme.HerMotion
@@ -337,6 +339,8 @@ fun HerScreen(vm: HerViewModel, onOpenSettings: () -> Unit) {
                     modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                 )
             }
+            // Her saved reply is on screen in full, so it can be reacted to.
+            val replyDone = latest != null && hasText && turn is TurnState.Idle && nextHeld.isBlank()
             ReplyStage(
                 hasText = hasText,
                 thinking = awaitingFirstToken,
@@ -349,6 +353,14 @@ fun HerScreen(vm: HerViewModel, onOpenSettings: () -> Unit) {
                 style = responseStyle,
                 showCaret = showCaret,
                 tailStrength = tail.value,
+                // Never takes a reaction back: a second double-tap is still a yes.
+                onDoubleTap = latest?.takeIf { replyDone }?.let { message ->
+                    {
+                        haptics.confirm()
+                        sendPulse += 1
+                        vm.react(message.id, Reaction.Heart)
+                    }
+                },
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
@@ -371,6 +383,10 @@ fun HerScreen(vm: HerViewModel, onOpenSettings: () -> Unit) {
                             }
                         }
                     }
+                }
+                ReactionLine(latest?.id, latest?.reaction(), visible = replyDone) { choice ->
+                    if (choice != null) sendPulse += 1
+                    latest?.let { vm.react(it.id, choice) }
                 }
             }
 
@@ -660,8 +676,11 @@ private fun ReplyStage(
     showCaret: Boolean,
     tailStrength: Float,
     modifier: Modifier = Modifier,
+    onDoubleTap: (() -> Unit)? = null,
     below: @Composable () -> Unit = {},
 ) {
+    var burst by remember { mutableIntStateOf(0) }
+    var burstAt by remember { mutableStateOf(Offset.Zero) }
     Box(modifier) {
         AnimatedVisibility(
             visible = !hasText,
@@ -694,7 +713,15 @@ private fun ReplyStage(
                 transitionSpec = { tween(HerMotion.Standard) },
                 label = "reply-blur",
             ) { if (it == EnterExitState.Visible) 0f else 8f }
-            BoxWithConstraints(Modifier.fillMaxSize().blur(blur.dp)) {
+            BoxWithConstraints(
+                Modifier.fillMaxSize().blur(blur.dp).doubleTap(onDoubleTap?.let { react ->
+                    { at ->
+                        burstAt = at
+                        burst += 1
+                        react()
+                    }
+                }),
+            ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -719,6 +746,8 @@ private fun ReplyStage(
                         below()
                     }
                 }
+                // Taps are measured from the left edge, in a right-to-left layout too.
+                HeartBurst(burst, burstAt, Modifier.align(AbsoluteAlignment.TopLeft))
             }
         }
     }

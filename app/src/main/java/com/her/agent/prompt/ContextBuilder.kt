@@ -27,6 +27,7 @@ import com.her.work.BackgroundRunPolicy
 import com.her.domain.MessageRole
 import com.her.domain.imageNames
 import com.her.domain.promptText
+import com.her.feelings.reaction
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -176,6 +177,10 @@ class ContextBuilder(
             // In chat their last message is the one being answered, sent just now.
             recent.lastOrNull { it.role == MessageRole.USER }?.takeIf { latestUserText == null }?.let {
                 appendLine("Their last message was sent: ${stamp(it.createdAt, zone)}")
+            }
+            // In chat this is noted on their message instead (see savedBefore).
+            if (latestUserText == null) recent.takeLastWhile { it.role != MessageRole.USER }.mapNotNull(::reacted).takeIf { it.isNotEmpty() }?.let {
+                appendLine("Since then they answered with a reaction: ${it.joinToString("; ")}")
             }
             settings.read().swipedNudges.takeIf { it >= 2 }?.let {
                 appendLine("Their last $it notifications were swiped away without a reply.")
@@ -403,14 +408,22 @@ class ContextBuilder(
     }
 
     /**
-     * What she saved in her replies since their previous message, noted at the start of this one. On her own lines
+     * What she saved in her replies since their previous message, and how they reacted to them, noted at the start of this one. On her own lines
      * these notes taught her to write them herself, claiming saves she never made.
      * ponytail: saves in her newest reply, with no message from them after it yet, are left out.
      */
-    private fun savedBefore(recent: List<com.her.domain.ChatMessage>, index: Int): String =
-        recent.subList(0, index).takeLastWhile { it.role != MessageRole.USER }
-            .flatMap { Receipts.fromMetadata(it.metadataJson).filter { receipt -> !receipt.undone } }
-            .joinToString("") { "[after her last reply: saved ${it.entityType} ${it.entityId.take(8)} \"${it.label}\"]\n" }
+    private fun savedBefore(recent: List<com.her.domain.ChatMessage>, index: Int): String {
+        val hers = recent.subList(0, index).takeLastWhile { it.role != MessageRole.USER }
+        return hers.flatMap { Receipts.fromMetadata(it.metadataJson).filter { receipt -> !receipt.undone } }
+            .joinToString("") { "[after her last reply: saved ${it.entityType} ${it.entityId.take(8)} \"${it.label}\"]\n" } +
+            hers.mapNotNull(::reacted).joinToString("") { "[before writing this they reacted $it]\n" }
+    }
+
+    /** `❤️ to your message "How did it go…"`, or null when they didn't react. */
+    private fun reacted(msg: com.her.domain.ChatMessage): String? = msg.reaction()?.let {
+        val said = body(msg).replace('\n', ' ')
+        "${it.emoji} to your message \"${said.take(60)}${if (said.length > 60) "…" else ""}\""
+    }
 
     /** Today and the next 7 days from every source. Mirroring keeps the live sources' rows fresh in Room. */
     private suspend fun week(now: ZonedDateTime, zone: ZoneId): List<CalendarEvent> {

@@ -34,6 +34,12 @@ class NotificationActionsTest {
     }
 
     @Test
+    fun heartNamesTheMessageItIsFor() {
+        assertEquals(NotificationAction.Heart("Sleep well."), NotificationActions.decide(Notifier.ACTION_HEART, null, "Sleep well."))
+        assertEquals(NotificationAction.Ignore, NotificationActions.decide(Notifier.ACTION_HEART, null, null))
+    }
+
+    @Test
     fun reminderButtonsNeedTheReminderId() {
         assertEquals(
             NotificationAction.ReminderDone("r1"),

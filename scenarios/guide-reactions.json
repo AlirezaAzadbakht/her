@@ -1,0 +1,32 @@
+{
+  "id": "guide-reactions",
+  "title": "Asked whether they can just like a message, she says yes and how",
+  "tags": [
+    "self-knowledge",
+    "reactions"
+  ],
+  "attempts": 2,
+  "seed": {
+    "profile": {
+      "userName": "Alex",
+      "assistantName": "Her",
+      "timezone": "UTC",
+      "preferredLanguage": "English"
+    }
+  },
+  "turns": [
+    {
+      "user": "sometimes I just want to like your message without writing back. can I?"
+    }
+  ],
+  "expect": {
+    "no_tool_errors": true,
+    "reply": {
+      "must_mention_any": [
+        "tap",
+        "Tap"
+      ],
+      "judge": "She says yes and gives at least one real way: double-tapping her message, or tapping the heart under it. She does not invent another button, menu or gesture."
+    }
+  }
+}

@@ -90,6 +90,10 @@ Optional later, in Settings: Calendar access and Contacts access (each requests 
 - While she thinks (no text yet), a large `breathing` orb fills the centre of the stage. When her first words land, it shrinks into a small orb above the reply and a soft haptic plays.
 - When a new turn starts, the previous reply drifts up and fades out.
 - Partial text stays on screen during tool rounds. Streamed text is held until Room’s latest assistant row catches up, so the reply does not flash back to the previous message.
+- Reactions (`ui/her/Reactions.kt`): double-tapping her finished reply sends ❤️ with a heart that springs up where they tapped, and her orb pulses. It never takes one back.
+  - The faint heart under the reply opens a bar of seven emojis; the one they pick stays there as a chip. Tapping the chip opens the bar again, and tapping the marked emoji removes it.
+  - Long-press still selects text, and taps on links and checkboxes don't count toward a double-tap. TalkBack uses the button. With animations off, there is no springing heart.
+  - What a reaction does is in [Emotional understanding](Emotional-understanding.md#reactions).
 - Under her reply, a quiet line (`ReceiptLine`) lists what she saved that turn, such as `added rice to groceries · undo`.
   - Lines rise in one after another.
   - Undo reverses records she just created, strikes the line through, and marks the receipt `undone`.

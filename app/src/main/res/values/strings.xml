@@ -58,6 +58,16 @@
     <string name="pdf_unreadable">Couldn\'t open that PDF. If it has a password, share a copy without one.</string>
     <string name="stop">Stop</string>
     <string name="send">Send</string>
+    <string name="react">React</string>
+    <string name="reaction_yours">Your reaction: %1$s</string>
+    <string name="reaction_change">change it</string>
+    <string name="reaction_heart">Love</string>
+    <string name="reaction_thumbs_up">Like</string>
+    <string name="reaction_thumbs_down">Dislike</string>
+    <string name="reaction_laugh">Funny</string>
+    <string name="reaction_wow">Surprised</string>
+    <string name="reaction_sad">Sad</string>
+    <string name="reaction_thanks">Thank you</string>
     <string name="undo">undo</string>
     <string name="undone">undone</string>
     <string name="undo_all">undo all</string>

@@ -327,6 +327,13 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Their emoji on a message of hers, or null to take it back. Saved even if they close the app right after. */
+    fun react(messageId: String, reaction: com.her.feelings.Reaction?) {
+        viewModelScope.launch(Dispatchers.IO) {
+            withContext(kotlinx.coroutines.NonCancellable) { com.her.feelings.react(graph.repo, graph.settings, messageId, reaction) }
+        }
+    }
+
     fun undoReceipts(messageId: String, receipts: List<Receipt>) {
         val targets = receipts.filter { it.undoable && !it.undone }
         if (targets.isEmpty()) return

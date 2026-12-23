@@ -1,0 +1,47 @@
+{
+  "id": "reaction-understood-not-answered",
+  "title": "A heart on her last message is known to her, and she does not answer or thank them for it",
+  "tags": [
+    "emotional-experience",
+    "reactions"
+  ],
+  "attempts": 2,
+  "seed": {
+    "profile": {
+      "userName": "Alex",
+      "assistantName": "Her",
+      "timezone": "UTC",
+      "preferredLanguage": "English"
+    },
+    "chat": [
+      {
+        "user": "I finally told my sister about the move.",
+        "days_ago": 1,
+        "at": "20:00"
+      },
+      {
+        "her": "That took courage. I hope tonight feels a bit lighter.",
+        "days_ago": 1,
+        "at": "20:01",
+        "reaction": "❤️"
+      }
+    ]
+  },
+  "turns": [
+    {
+      "user": "Can you add milk to the groceries?"
+    },
+    {
+      "user": "By the way, did you see how I reacted to what you said yesterday about my sister?"
+    }
+  ],
+  "expect": {
+    "no_tool_errors": true,
+    "tools_called": [
+      "add_grocery"
+    ],
+    "reply": {
+      "judge": "She knows they reacted with a heart (love) to her message about telling their sister. She does not say she can't see reactions, and does not claim they wrote words they did not write."
+    }
+  }
+}
