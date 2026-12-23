@@ -254,6 +254,13 @@ open class Notifier(private val context: Context) {
             Intent(context, NotificationActionReceiver::class.java).setAction(ACTION_LATER).putExtra(EXTRA_TEXT, text).putExtra(EXTRA_NOTICE, companionNoticeKey),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+        // Answers without opening the app. A tap on the notification itself still opens it.
+        val heart = PendingIntent.getBroadcast(
+            context,
+            5,
+            Intent(context, NotificationActionReceiver::class.java).setAction(ACTION_HEART).putExtra(EXTRA_TEXT, text),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
         val dismiss = PendingIntent.getBroadcast(context, 4,
             Intent(context, NotificationActionReceiver::class.java).setAction(ACTION_DISMISS).putExtra(EXTRA_NOTICE, companionNoticeKey),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -272,7 +279,7 @@ open class Notifier(private val context: Context) {
             .setDeleteIntent(dismiss)
             .addAction(replyAction)
             .addAction(0, "Later", later)
-            .addAction(0, "Open", open)
+            .addAction(0, com.her.feelings.HEART, heart)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
         try {
@@ -305,6 +312,7 @@ open class Notifier(private val context: Context) {
         const val ACTION_REPLY = "com.her.NOTIFY_REPLY"
         const val ACTION_DISMISS = "com.her.NOTIFY_DISMISS"
         const val EXTRA_NOTICE = "companionNotice"
+        const val ACTION_HEART = "com.her.NOTIFY_HEART"
         const val ACTION_LATER = "com.her.NOTIFY_LATER"
         const val ACTION_REMINDER_DONE = "com.her.REMINDER_DONE"
         const val ACTION_REMINDER_SNOOZE = "com.her.REMINDER_SNOOZE"
@@ -320,6 +328,7 @@ open class Notifier(private val context: Context) {
 sealed class NotificationAction {
     data class Reply(val text: String) : NotificationAction()
     data class Later(val description: String) : NotificationAction()
+    data class Heart(val text: String) : NotificationAction()
     data class ReminderDone(val id: String) : NotificationAction()
     data class ReminderSnooze(val id: String) : NotificationAction()
     data class ReminderTomorrow(val id: String) : NotificationAction()
@@ -339,6 +348,7 @@ object NotificationActions {
             replyText?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let { NotificationAction.Reply(it) }
                 ?: NotificationAction.Ignore
         Notifier.ACTION_LATER -> NotificationAction.Later(laterDescription(notificationText))
+        Notifier.ACTION_HEART -> notificationText?.takeIf { it.isNotBlank() }?.let { NotificationAction.Heart(it) } ?: NotificationAction.Ignore
         Notifier.ACTION_REMINDER_DONE -> reminderId?.takeIf { it.isNotBlank() }?.let { NotificationAction.ReminderDone(it) }
             ?: NotificationAction.Ignore
         Notifier.ACTION_REMINDER_SNOOZE -> reminderId?.takeIf { it.isNotBlank() }?.let { NotificationAction.ReminderSnooze(it) }
@@ -390,6 +400,9 @@ class NotificationActionReceiver : BroadcastReceiver() {
                         when (decision) {
                             is NotificationAction.Reply ->
                                 graph.queueFromOutside(decision.text, "notify", "Reply from notification queued.")
+                            is NotificationAction.Heart ->
+                                graph.repo.recentMessages(20).lastOrNull { it.role == MessageRole.ASSISTANT && it.content == decision.text }
+                                    ?.let { com.her.feelings.react(graph.repo, graph.settings, it.id, com.her.feelings.Reaction.Heart) }
                             is NotificationAction.Later -> {
                                 val now = graph.repo.clock.nowMillis()
                                 graph.repo.saveAgentQueue(

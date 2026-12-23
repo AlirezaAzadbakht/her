@@ -86,6 +86,16 @@ Known gaps:
 
 Single attempts do not establish a reliability rate.
 
+## Reactions
+
+They can answer a message of hers with ❤️ 👍 👎 😂 😮 😢 or 🙏 (`feelings/Reactions.kt`), in the app or with ❤️ on a notification. It is a whole answer: no message is queued and no model runs.
+
+- The emoji is kept as `reaction` in that message's metadata, one per message.
+- It writes `EMOTION_EVENT:MOMENT:reaction:<messageId>` with a fixed feeling: ❤️ 🙏 😢 tender, 👍 glad, 😂 playful, 😮 curious, 👎 pensive. Like any moment it fades in hours and never credits her. 👎 is not a correction or anger at her; those need their words.
+- Changing it replaces the event. Taking it back marks the event stale, so they can react again.
+- An opening of hers that got a reaction was answered: its `UNANSWERED` and `SILENCE` events go stale, and `swipedNudges` resets.
+- She reads it in context: at the start of their next message in chat, and in one line for background passes. She is told not to thank them for it or reply to it.
+
 ## Unanswered openings
 
 When a conversation she started goes unanswered, the app writes `EMOTION_EVENT:UNANSWERED` (WISTFUL, scaled by patience, stronger for a swipe). A second silence in a row writes `EMOTION_EVENT:SILENCE` (CONCERNED). A reply within a day writes `EMOTION_EVENT:ANSWERED` (GLAD). They carry `origin: APP`, decay like any event, and are left alone by the nightly review. While she is wistful about an unanswered opening she does not start another. See [Initiative](Initiative.md).

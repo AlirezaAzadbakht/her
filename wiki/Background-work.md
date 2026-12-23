@@ -88,7 +88,8 @@ Actions on a notification:
 
 - **Reply**: inline text. The reply is enqueued as a user message and the outbox worker runs it as a normal chat turn.
 - **Later**: queues an agent follow-up for tomorrow that quotes the notification text.
-- **Open**: opens the app.
+- **❤️**: reacts to that message without opening the app or starting a reply. See [Reactions](Emotional-understanding.md#reactions).
+- Tapping the notification itself opens the app.
 
 The morning briefing posts on its own **Morning briefing** channel, so hourly nudges can be muted in system settings without losing it. Alarms she rings use **Alarms**, and a running pomodoro uses **Focus**; see [Agent](Agent.md#focus-pomodoro).
 

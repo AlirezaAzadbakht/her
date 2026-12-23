@@ -74,6 +74,8 @@ These are app-written `EMOTION_EVENT` rows with `origin: APP`, a `feeling` and a
 
 The ids are deterministic. A swipe that comes after a no-reply event upgrades that event instead of adding a second one. A swipe never leads to `SILENCE`: it shows they are there and said "not now".
 
+An emoji reaction to her opening counts as an answer: it is never marked unanswered, and one marked earlier is cleared. See [Reactions](Emotional-understanding.md#reactions).
+
 How long she waits after one unanswered opening, from the 0.1 threshold:
 
 | patience | after a swipe | after no reply |

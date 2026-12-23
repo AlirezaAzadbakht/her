@@ -11,6 +11,7 @@ import com.her.feelings.emotionalKinds
 import com.her.feelings.emotionalState
 import com.her.feelings.UPSET_WITH_HER
 import com.her.feelings.heldConcerns
+import com.her.feelings.reaction
 import java.time.Instant
 import kotlin.math.roundToInt
 import org.json.JSONArray
@@ -87,7 +88,7 @@ suspend fun initiativeBlock(repo: HerRepository, settings: AppSettingsStore): St
     }
     if (companionContext(repo, settings, "").any { it.startsWith("Eligible offer:") }) return "a check-in is due"
     val last = messages.sinceTheyWrote().lastOrNull { it.initiative() != null } ?: return null
-    if (last.initiative() == CHECKIN) return "waiting for them to write after checking in"
+    if (last.initiative() == CHECKIN && last.reaction() == null) return "waiting for them to write after checking in"
     if (emotionalState(emotionalRows(repo), ms).score(Feeling.WISTFUL) >= WISTFUL_HOLD) return "giving them space"
     return null
 }
@@ -110,7 +111,7 @@ suspend fun openings(repo: HerRepository, settings: AppSettingsStore): List<Open
     val recent = messages.filter { it.initiative() != null && ms - it.createdAt < REPEAT_MS }.mapNotNull { it.initiative() }.toSet()
     // She asked about their company three times in nine days, the first two unanswered. Looked up by id: a busy chat
     // pushes an opening from last week out of the scan.
-    val ignored = repo.companionRecords().filter { it.id.startsWith(UNANSWERED) && it.deletedAt == null && ms - it.updatedAt < IGNORED_REST_MS }
+    val ignored = repo.companionRecords().filter { it.id.startsWith(UNANSWERED) && it.deletedAt == null && !it.data().optBoolean("stale") && ms - it.updatedAt < IGNORED_REST_MS }
         .mapNotNull { repo.getMessage(it.id.removePrefix(UNANSWERED))?.initiative() }.toSet()
     // A topic on a check-in schedule is the schedule's to raise, and a dismissed or snoozed one stays quiet.
     val scheduled = repo.getCompanionRecord("companion:preferences")?.data()?.optJSONArray("topicIds")
@@ -162,7 +163,7 @@ suspend fun notePeopleMentioned(repo: HerRepository, message: ChatMessage) {
         .forEach { repo.savePerson(it.copy(lastMentioned = message.createdAt)) }
 }
 
-private suspend fun saveEvent(repo: HerRepository, id: String, feeling: Feeling, intensity: Double, interpretation: String, relatedId: String, extra: Map<String, Any> = emptyMap()) {
+internal suspend fun saveEvent(repo: HerRepository, id: String, feeling: Feeling, intensity: Double, interpretation: String, relatedId: String, extra: Map<String, Any> = emptyMap()) {
     val now = repo.clock.nowMillis()
     val data = jsonObjectOf("event" to id.substringAfter("EMOTION_EVENT:").substringBefore(':'), "origin" to "APP",
         "feeling" to feeling.name, "intensity" to intensity, "confidence" to 1.0, "occurredAt" to now,
@@ -182,6 +183,8 @@ suspend fun noteUnanswered(repo: HerRepository, swiped: Boolean) {
     // A swipe is on the notification on screen, which is her latest message sent on her own.
     val target = (if (swiped) since.lastOrNull { it.proactive() }?.takeIf { it.initiative() != null }
         else since.lastOrNull { it.initiative() != null }?.takeIf { ms - it.createdAt >= INITIATIVE_GAP_MS }) ?: return
+    // An emoji is an answer.
+    if (target.reaction() != null) return
     val id = "EMOTION_EVENT:UNANSWERED:${target.id}"
     repo.learningTransaction {
         val old = repo.getCompanionRecord(id)

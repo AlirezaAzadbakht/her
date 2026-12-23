@@ -46,8 +46,8 @@ data class ScenarioSeed(
     val chat: List<SeedChatLine> = emptyList(),
 )
 
-/** One past message: [user] true for theirs, false for hers, [daysAgo] days before the start at [time] on the profile clock. [proactive]: hers, sent on her own. */
-data class SeedChatLine(val user: Boolean, val text: String, val daysAgo: Long, val time: java.time.LocalTime, val proactive: Boolean = false)
+/** One past message: [user] true for theirs, false for hers, [daysAgo] days before the start at [time] on the profile clock. [proactive]: hers, sent on her own. [reaction]: their emoji on hers. */
+data class SeedChatLine(val user: Boolean, val text: String, val daysAgo: Long, val time: java.time.LocalTime, val proactive: Boolean = false, val reaction: com.her.feelings.Reaction? = null)
 
 data class SeedWebSearch(
     val queryContainsAny: List<String>,
@@ -368,16 +368,20 @@ object ScenarioLoader {
         val chat = obj.optJSONArray("chat")?.let { array ->
             (0 until array.length()).map { i ->
                 val item = array.optJSONObject(i) ?: throw ScenarioParseException(file, "$path.chat[$i] must be an object")
-                rejectUnknown(item, setOf("user", "her", "days_ago", "at", "proactive"), "$path.chat[$i]", file)
+                rejectUnknown(item, setOf("user", "her", "days_ago", "at", "proactive", "reaction"), "$path.chat[$i]", file)
                 val user = item.has("user")
                 if (user == item.has("her")) throw ScenarioParseException(file, "$path.chat[$i] needs exactly one of user or her")
                 if (user && item.has("proactive")) throw ScenarioParseException(file, "$path.chat[$i].proactive is only for her lines")
+                if (user && item.has("reaction")) throw ScenarioParseException(file, "$path.chat[$i].reaction is only for her lines")
                 SeedChatLine(
                     user,
                     item.optString(if (user) "user" else "her"),
                     item.optLong("days_ago", -1).takeIf { it >= 0 } ?: throw ScenarioParseException(file, "$path.chat[$i].days_ago must be 0 or more"),
                     runCatching { java.time.LocalTime.parse(item.optString("at")) }.getOrElse { throw ScenarioParseException(file, "$path.chat[$i].at must be HH:mm") },
                     item.optBoolean("proactive"),
+                    item.optString("reaction").takeIf { it.isNotEmpty() }?.let { emoji ->
+                        com.her.feelings.Reaction.entries.firstOrNull { it.emoji == emoji } ?: throw ScenarioParseException(file, "$path.chat[$i].reaction is not one of the reactions")
+                    },
                 )
             }
         }.orEmpty()

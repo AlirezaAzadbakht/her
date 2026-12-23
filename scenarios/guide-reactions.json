@@ -1,0 +1,37 @@
+{
+  "id": "guide-reactions",
+  "title": "Asked how to like a message, she explains double-tap and the heart button",
+  "tags": [
+    "self-knowledge",
+    "reactions"
+  ],
+  "attempts": 2,
+  "seed": {
+    "profile": {
+      "userName": "Alex",
+      "assistantName": "Her",
+      "timezone": "UTC",
+      "preferredLanguage": "English"
+    }
+  },
+  "turns": [
+    {
+      "user": "sometimes I just want to like your message without writing back. can I?"
+    }
+  ],
+  "expect": {
+    "no_tool_errors": true,
+    "tools_called": [
+      "get_app_guide"
+    ],
+    "reply": {
+      "must_mention_any": [
+        "double-tap",
+        "double tap",
+        "Double-tap",
+        "Double tap"
+      ],
+      "judge": "She says they can double-tap her reply to send a heart, or use the heart under it to pick another emoji, and does not invent other steps."
+    }
+  }
+}

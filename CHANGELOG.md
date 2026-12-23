@@ -4,6 +4,10 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+### Added
+- React to Her instead of writing back: double-tap her reply for a ❤️, or tap the small heart under it for 👍 👎 😂 😮 😢 🙏. She doesn't reply to it, but she feels it and remembers it the next time you talk. Tap your reaction to change it or take it back.
+- Her notifications have a ❤️ button, so you can answer without opening the app. It takes the place of **Open**; tapping the notification still opens the app.
+
 ### Changed
 - A clearer look, still warm: solid cards instead of see-through ones, filled buttons and boxes to type in, stronger colours in light mode, less grain behind everything, and larger, plainer headings.
 - The **Lists** tab shows your things first. Your lists are in one row that scrolls sideways, the open list's name is at the top, and each group of tasks sits on its own card.

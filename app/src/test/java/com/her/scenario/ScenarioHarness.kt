@@ -313,6 +313,7 @@ class ScenarioHarness(
             val message = repo.newChatMessage(if (line.user) MessageRole.USER else MessageRole.ASSISTANT, line.text, MessageStatus.SENT,
                 """{"proactive":true}""".takeIf { line.proactive })
             repo.saveMessage(message.copy(createdAt = at, updatedAt = at))
+            line.reaction?.let { com.her.feelings.react(repo, settings, message.id, it) }
         }
         if (spec.seed.persona.isNotEmpty()) {
             repo.persona().forEach { row ->
