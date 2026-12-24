@@ -41,7 +41,7 @@ internal fun ToolRegistry.registerMemoryTools() {
 
     register(
         "search_memory",
-        "Find relevant memories.",
+        "Search short-term and long-term memories using text relevance, importance, confidence, and recency.",
         objSchema(
             "query" to str(),
             "memoryTypes" to arr("Optional: short_term, long_term, shared_moment"),
@@ -76,7 +76,7 @@ internal fun ToolRegistry.registerMemoryTools() {
 
     register(
         "remember",
-        "Save facts about them, their home or things even in passing (\"the hall lamp takes an E27 bulb\", \"my car is a 2019 Golf\"). Not a todo or a profile field. A fact about a person goes to update_person, and progress on a goal to update_goal.",
+        "Call this whenever they state a fact about themselves, their home, or their things, even in passing and without asking you to remember it (\"the hall lamp takes an E27 bulb\", \"my car is a 2019 Golf\"). Not a todo or a profile field. A fact about a person goes to update_person, and progress on a goal to update_goal.",
         objSchema(
             "content" to str(),
             "scope" to oneOf("long_term (default) for facts, short_term for moods", "short_term", "long_term"),
