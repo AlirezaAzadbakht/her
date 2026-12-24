@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import android.text.format.DateFormat
+import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -83,7 +84,10 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.her.BuildConfig
 import com.her.R
 import com.her.core.QuietHours
+import com.her.data.backup.AutoBackupProblem
+import com.her.data.secure.AppSettings
 import com.her.data.secure.LlmSettings
+import com.her.ui.AUTO_BACKUP_FILE
 import com.her.ui.BACKUP_TYPES
 import com.her.ui.HerViewModel
 import com.her.ui.backupFileName
@@ -134,6 +138,9 @@ fun SettingsScreen(vm: HerViewModel) {
     val haptics = rememberHerHaptics()
     val saveBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         uri?.let(vm::saveBackup)
+    }
+    val pickAutoBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        uri?.let(vm::startAutoBackup)
     }
     var importing by remember { mutableStateOf<Uri?>(null) }
     val pickBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { importing = it }
@@ -460,6 +467,10 @@ fun SettingsScreen(vm: HerViewModel) {
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
                     enabled = !backupBusy,
                 )
+                ToggleRow(stringResource(R.string.auto_backup), app.autoBackupUri.isNotBlank(), description = autoBackupLine(app)) {
+                    if (app.autoBackupUri.isBlank()) pickAutoBackup.launch(AUTO_BACKUP_FILE) else vm.stopAutoBackup()
+                }
+                RowDivider()
                 LinkRow(stringResource(R.string.share), enabled = !backupBusy) { vm.shareBackup() }
                 RowDivider()
                 LinkRow(stringResource(R.string.import_backup), enabled = !backupBusy) { pickBackup.launch(BACKUP_TYPES) }
@@ -608,6 +619,21 @@ private fun placeReminderState(context: Context): PlaceState {
 }
 
 /** Shown once Android has stopped offering the permission prompt, so the toggle no longer looks dead. */
+/** Under the automatic backup switch: what it does while off, then when it last saved or what went wrong. */
+@Composable
+private fun autoBackupLine(app: AppSettings): String {
+    if (app.autoBackupUri.isBlank()) return stringResource(R.string.auto_backup_hint)
+    val problem = when (app.autoBackupProblem) {
+        AutoBackupProblem.NOT_SAVED -> stringResource(R.string.auto_backup_not_saved)
+        AutoBackupProblem.KEPT_OLDER -> stringResource(R.string.auto_backup_kept_older)
+        null -> null
+    }
+    val saved = app.autoBackupAt.takeIf { it > 0 }?.let {
+        stringResource(R.string.auto_backup_saved, DateUtils.getRelativeTimeSpanString(it, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS))
+    }
+    return listOfNotNull(problem, saved).joinToString(" ").ifEmpty { stringResource(R.string.auto_backup_first) }
+}
+
 @Composable
 private fun BlockedPermission(name: String) {
     val context = LocalContext.current

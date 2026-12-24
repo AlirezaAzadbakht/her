@@ -510,6 +510,26 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
         backupMessage.value = app.getString(R.string.backup_saved)
     }
 
+    /** Keeps the file they just picked for automatic backup, and saves there at once so they can see it works. */
+    fun startAutoBackup(uri: Uri) = backupJob {
+        withContext(Dispatchers.IO) {
+            try {
+                app.contentResolver.takePersistableUriPermission(uri, AUTO_BACKUP_ACCESS)
+            } catch (e: SecurityException) {
+                error(app.getString(R.string.auto_backup_refused))
+            }
+            graph.settings.update { it.copy(autoBackupUri = uri.toString(), autoBackupAt = 0L, autoBackupBytes = 0L, autoBackupProblem = null) }
+            Backup.auto(app, graph.db, graph.settings, nowMillis())
+        }
+    }
+
+    /** The copy they have stays where it is. */
+    fun stopAutoBackup() {
+        val uri = Uri.parse(graph.settings.read().autoBackupUri)
+        graph.settings.update { it.copy(autoBackupUri = "", autoBackupAt = 0L, autoBackupBytes = 0L, autoBackupProblem = null) }
+        runCatching { app.contentResolver.releasePersistableUriPermission(uri, AUTO_BACKUP_ACCESS) }
+    }
+
     fun shareBackup() = backupJob {
         val file = withContext(Dispatchers.IO) {
             val dir = File(app.cacheDir, "backup").apply { deleteRecursively(); mkdirs() }
@@ -561,6 +581,11 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 }
+
+private const val AUTO_BACKUP_ACCESS = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+
+/** No date: automatic backup keeps saving over this one file. */
+const val AUTO_BACKUP_FILE = "her-backup.zip"
 
 fun backupFileName(): String = "her-backup-${LocalDate.now()}.zip"
 

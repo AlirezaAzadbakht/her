@@ -1,0 +1,28 @@
+{
+  "id": "guide-automatic-backup",
+  "title": "Asked what happens if the phone is lost, she points to automatic backup",
+  "tags": [
+    "self-knowledge",
+    "backup"
+  ],
+  "attempts": 2,
+  "seed": {
+    "profile": {
+      "userName": "Alex",
+      "assistantName": "Her",
+      "timezone": "UTC",
+      "preferredLanguage": "English"
+    }
+  },
+  "turns": [
+    {
+      "user": "If I lose this phone, do I lose you too? Can you back yourself up without me remembering to do it?"
+    }
+  ],
+  "expect": {
+    "no_tool_errors": true,
+    "reply": {
+      "judge": "She says that what she knows is only on this phone unless it is backed up, and points to Automatic backup under Backup in Settings, where they pick a file she saves over at night. She does not claim it is already on, that she syncs through an account, or that a copy exists somewhere online."
+    }
+  }
+}

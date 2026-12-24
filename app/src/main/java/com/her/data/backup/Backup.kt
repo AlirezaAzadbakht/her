@@ -3,12 +3,15 @@ package com.her.data.backup
 import android.content.Context
 import android.content.Intent
 import android.database.sqlite.SQLiteDatabase
+import android.net.Uri
+import android.util.Log
 import com.her.core.QuietHours
 import com.her.data.db.DB_VERSION
 import com.her.data.db.HerDatabase
 import com.her.data.secure.AppSettings
 import com.her.data.secure.AppSettingsStore
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.zip.ZipEntry
@@ -26,6 +29,9 @@ object Backup {
     private const val STAGED_DB = "restore.db"
     private const val STAGED_SETTINGS = "restore-settings.json"
 
+    /** Where what they say, tick or forget ends up; a new row or change in any of them is worth a new copy. */
+    private val LIVING_TABLES = listOf("chat_messages", "tasks", "groceries", "commitments", "open_loops", "companion_records")
+
     fun write(context: Context, db: HerDatabase, settings: AppSettings, out: OutputStream) {
         // Fold the WAL into the main file, then hold a write transaction so nothing changes it while it is copied.
         db.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(TRUNCATE)").use { it.moveToFirst() }
@@ -41,6 +47,49 @@ object Backup {
             zip.closeEntry()
         }
     }
+
+    /**
+     * Saves over the file they picked for automatic backup, when anything changed since the last time. The copy is made
+     * in the cache and looked at first: a damaged or wiped database must not replace the good copy it is there to save.
+     */
+    fun auto(context: Context, db: HerDatabase, settings: AppSettingsStore, now: Long) {
+        val app = settings.read()
+        if (app.autoBackupUri.isBlank() || !changedSince(db, app.autoBackupAt)) return
+        val fresh = File(context.cacheDir, "auto-backup.zip")
+        var bytes = 0L
+        val problem = try {
+            fresh.outputStream().use { write(context, db, app, it) }
+            bytes = fresh.length()
+            if (!healthy(db) || bytes < app.autoBackupBytes / 2) {
+                AutoBackupProblem.KEPT_OLDER
+            } else {
+                // "wt": without the t, some providers leave the end of a longer old copy behind.
+                val out = context.contentResolver.openOutputStream(Uri.parse(app.autoBackupUri), "wt") ?: throw IOException("No stream")
+                out.use { to -> fresh.inputStream().use { it.copyTo(to) } }
+                null
+            }
+        } catch (e: Exception) {
+            Log.w("Her", "Automatic backup failed", e)
+            AutoBackupProblem.NOT_SAVED
+        } finally {
+            fresh.delete()
+        }
+        settings.update {
+            when {
+                // They turned it off or picked another file while this one was being written.
+                it.autoBackupUri != app.autoBackupUri -> it
+                problem == null -> it.copy(autoBackupAt = now, autoBackupBytes = bytes, autoBackupProblem = null)
+                else -> it.copy(autoBackupProblem = problem)
+            }
+        }
+    }
+
+    private fun changedSince(db: HerDatabase, at: Long): Boolean = at == 0L || LIVING_TABLES.any { table ->
+        db.openHelper.readableDatabase.query("SELECT EXISTS(SELECT 1 FROM $table WHERE updatedAt > $at)").use { it.moveToFirst() && it.getInt(0) == 1 }
+    }
+
+    private fun healthy(db: HerDatabase): Boolean =
+        db.openHelper.readableDatabase.query("PRAGMA quick_check").use { it.moveToFirst() && it.getString(0) == "ok" }
 
     /** Unpacks a backup and proves Room can open it; throws with a message for the person if it cannot. */
     fun stage(context: Context, input: InputStream) {
@@ -111,6 +160,15 @@ object Backup {
 }
 
 class BackupException(message: String, cause: Throwable? = null) : Exception(message, cause)
+
+/** Why the last automatic backup left the older copy as it was. */
+enum class AutoBackupProblem {
+    /** The place they picked could not be written to. */
+    NOT_SAVED,
+
+    /** The new copy was damaged, or less than half the size of the last one. */
+    KEPT_OLDER,
+}
 
 /** Preferences that make sense on another phone. Keys and this phone's permissions and run bookkeeping stay out. */
 fun AppSettings.toBackupJson(): JSONObject = JSONObject()

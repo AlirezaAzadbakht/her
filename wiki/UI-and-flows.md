@@ -160,7 +160,7 @@ Settings is grouped into cards that rise in on first open. Each `SectionCard` ha
   - Recents shows a blank card (`setRecentsScreenshotEnabled`; before Android 13 `FLAG_SECURE`, which also blocks screenshots).
   - Widgets say "Open Her to read what she said." and drop her feeling note; **Write** still works. Notifications follow Android's own setting for sensitive content on the lock screen.
   - If the phone's screen lock is removed later, Her opens without asking rather than lock them out of their own data.
-- **Backup:** **Save backup** (system file picker, `her-backup-YYYY-MM-DD.zip`), then a row each for **Share** (share sheet), **Import**, which asks "Import this backup?" before it replaces everything and restarts the app, and **Export as text**. The result or error shows under the buttons.
+- **Backup:** **Save backup** (system file picker, `her-backup-YYYY-MM-DD.zip`), the **Automatic backup** switch (the same picker once, `her-backup.zip`, saved over each night; the line under it says when it last saved or what went wrong, see [Data and backup](Data-and-backup.md#backup)), then a row each for **Share** (share sheet), **Import**, which asks "Import this backup?" before it replaces everything and restarts the app, and **Export as text**. The result or error shows under the buttons.
 - **Advanced:** expands with a turning chevron.
   - **Usage today:** API usage numbers that count up.
   - **Background thinking:** background model and daily background token cap.
