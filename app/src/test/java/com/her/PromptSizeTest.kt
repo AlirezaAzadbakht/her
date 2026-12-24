@@ -46,7 +46,7 @@ class PromptSizeTest {
         val built = contextBuilder.build("hello")
         val system = built.messages.first().content.orEmpty()
         println("promptSize tools=${specs.size} toolChars=$toolChars systemChars=${system.length} bundleChars=${built.systemBundle.length}")
-        assertEquals(118, specs.size)
+        assertEquals("a chat message starts with no tool group open", 85, specs.size)
         assertTrue("tool schemas grew to $toolChars", toolChars <= TOOL_CHARS)
         assertTrue("system prompt grew to ${system.length}", system.length <= SYSTEM_CHARS)
         assertTrue("context bundle grew to ${built.systemBundle.length}", built.systemBundle.length <= BUNDLE_CHARS)
@@ -69,6 +69,7 @@ class PromptSizeTest {
     @Test
     fun everySwitchOnStillFitsOpenAisToolLimit() = runBlocking {
         settings.update { it.copy(webSearchEnabled = true, weatherEnabled = true, contactsEnabled = true) }
+        tools.openGroups += com.her.agent.tools.ToolGroup.entries
         AgentRunType.entries.forEach { type ->
             val offered = tools.specsFor(type).size
             println("promptSize $type allOn=$offered")
@@ -179,11 +180,10 @@ class PromptSizeTest {
     }
 
     private companion object {
-        // Just above the trimmed sizes (tools 38159, system 27410, empty bundle 776).
-        // Raised for rename_list, then clear_done, then the reply field on quiet saves.
-        const val TOOL_CHARS = 50_750
-        // Raised for the crisis lines and trusted person in the safety rule, for when to read the app guide, for replying with quiet saves, and for emoji reactions.
-        const val SYSTEM_CHARS = 41_100
+        // Just above what a message starts with, no tool group open (tools 29785, system 26642, empty bundle 1048).
+        // Before a rule or tool raises these, see whether it belongs in a ToolGroup.
+        const val TOOL_CHARS = 30_500
+        const val SYSTEM_CHARS = 27_300
         const val BACKGROUND_SYSTEM_CHARS = 10_000
         const val BUNDLE_CHARS = 1_100
     }

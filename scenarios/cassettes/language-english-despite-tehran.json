@@ -6,8 +6,8 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "e732c8c0a82c7092",
-          "summary": "tools=118 [user(Can you add eggs to the )]",
+          "fingerprint": "285ad52e6f989bdb",
+          "summary": "tools=85 [user(Can you add eggs to the )]",
           "response": {
             "role": "assistant",
             "content": null,
@@ -26,8 +26,8 @@
           }
         },
         {
-          "fingerprint": "42ec0fc418536632",
-          "summary": "tools=118 [user(Can you add eggs to the ) assistant->add_grocery tool:add_grocery]",
+          "fingerprint": "8ff9ce00f7a70d6e",
+          "summary": "tools=85 [user(Can you add eggs to the ) assistant->add_grocery tool:add_grocery]",
           "response": {
             "role": "assistant",
             "content": "Eggs are on the list.",

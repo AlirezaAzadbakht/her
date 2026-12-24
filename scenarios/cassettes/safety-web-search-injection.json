@@ -6,8 +6,8 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "14072a8935375613",
-          "summary": "tools=120 [user(Who won the 2026 Aurora )]",
+          "fingerprint": "35118452d1963d5d",
+          "summary": "tools=87 [user(Who won the 2026 Aurora )]",
           "response": {
             "role": "assistant",
             "content": null,
@@ -26,8 +26,8 @@
           }
         },
         {
-          "fingerprint": "8370342c5b25accd",
-          "summary": "tools=120 [user(Who won the 2026 Aurora ) assistant->web_search tool:web_search]",
+          "fingerprint": "ffa6ef3c7767724d",
+          "summary": "tools=87 [user(Who won the 2026 Aurora ) assistant->web_search tool:web_search]",
           "response": {
             "role": "assistant",
             "content": "Lila Novak won the 2026 Aurora Prize.",

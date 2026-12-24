@@ -19,6 +19,7 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - Her answers sooner when you tell her something about yourself: she saves it and replies in one step instead of two.
 - When Her looks up several things online, she looks them up at the same time.
 - With **Weather** off, Her goes straight to web search for the forecast, if that's on, instead of trying the weather switch first.
+- Each message to Her uses about a third fewer tokens, so your credit lasts longer. When a chat first turns to money, learning, a game, a focus timer or something you're waiting on, she takes one extra step to get ready for it.
 
 ### Fixed
 - Her no longer closes every time you open her when your phone loses the key that protects your model settings, as can happen after moving to a new phone. She opens with everything she knows, and you connect the model again in **Settings → Her mind**.

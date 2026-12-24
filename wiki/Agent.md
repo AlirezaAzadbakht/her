@@ -21,7 +21,7 @@ The orchestrator logs prompt sizes, retrieved memory ids, per-call token usage (
 
 `ContextBuilder` (`app/src/main/java/com/her/agent/prompt/ContextBuilder.kt`) builds:
 
-1. The instructions. A chat turn gets `Identity.CORE_PROMPT` + `CHAT_PROMPT` (getting to know them, what to save where, calendar and reminder rules, checklists, support, delegation), the full `LearningInstructions` and `CompanionInstructions`, and `EMOTIONAL_INSTRUCTIONS`. A background pass has no message to answer, so it gets the core, `REVIEW_PROMPT`, and only the study-nudge and check-in bullets of the learning and companion blocks (`AUTONOMOUS`): about a third of the size, and nothing that tells it to save what they share from old history.
+1. The instructions. A chat turn gets `Identity.CORE_PROMPT` + `CHAT_PROMPT` (getting to know them, what to save where, calendar and reminder rules, checklists, support), the part of `CompanionInstructions` about explaining, correcting and forgetting what she knows, and `EMOTIONAL_INSTRUCTIONS`. The rules for [tool groups](#tool-groups) come only with an open group. A background pass has no message to answer, so it gets the core, `REVIEW_PROMPT`, and only the study-nudge and check-in bullets of the learning and companion blocks (`AUTONOMOUS`): about a third of the size, and nothing that tells it to save what they share from old history.
 2. A bundle, ordered so the slow-changing part forms a stable prefix that providers can cache:
    - Stable: profile, **About them** (active `user_understandings`, always, cap 16), web-search flag, people, projects, goals, routines, dates, **Recent days** (the `digest` note)
    - Volatile: now, when their last message was sent, retrieved memories (cap 12), **tasks as `id \| title [status]`**, commitments, open loops, groceries and each other named list under its own heading, internal / system calendar (7-day window; live sources stay visible even when empty), agent state and queue
@@ -77,6 +77,20 @@ Named lists (any list but `groceries`) are the exception. Their tools return an 
 - Games (`GameTools.kt`): `hangman(word | guess)` holds the word and works out the board itself; chat only. Other games keep their secret in `update_agent_state(kind="game")`, which upserts one note by kind, like `digest`. See [Games](Games.md).
 - App guide (`AppGuide.kt`): `get_app_guide`, chat only. Returns what Her knows about her own app: how to send her things, screens, settings with their on/off state, backup, privacy and what to ask for. Labels come from the string resources, so they match the phone's language. Update it with every feature or settings change.
 - Money (`MoneyTools.kt`): `log_expense`, `get_expenses`. Rows live in the `expenses` table; totals are per currency and never mixed. `log_expense` is undoable from its receipt.
+
+### Tool groups
+
+Most messages never need the money, support, learning, games or focus tools, so a chat turn starts without them. `ToolGroup` (`ToolGroups.kt`) names each group's tools and the rules that go with them. The system prompt only says what each closed group covers. `open_tools(group)` offers the group's tools from the next round and adds its rules as a system message beside her other instructions, which costs one extra model call. (The rules are not in the tool result: those are cut at 8,000 characters and dropped from long turns.)
+
+A group is open from the start of a turn when:
+
+- something in it is going on: an `ACTIVE` learning path, a game note, a running focus timer
+- she opened it within the last 30 minutes, so "and 50 for coffee" needs no second opening
+- the turn is a retry of a message that had already opened it
+
+Background passes keep all the tools they had. A call to a tool in a closed group still runs, since older turns in the conversation may have taught her its name.
+
+To put a tool in a group, add its name to the group's `tools` and its rules to `rules`, and take both out of `CHAT_PROMPT`. `ToolGroupsTest` fails when the always-on rules name a tool that isn't there.
 
 ## Reminders and alarms
 

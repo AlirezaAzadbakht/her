@@ -382,12 +382,17 @@ class AgentOrchestrator(
         tools.runType = type
         tools.turnStartedAt = started
         tools.afterReply.clear()
+        tools.openGroups.clear()
+        if (type == AgentRunType.CHAT) {
+            tools.openGroups += com.her.agent.tools.ToolGroup.atStart(repo, settings, tools.groupOpenedAt,
+                retried = TurnWrites.load(writeAnchor?.metadataJson).filter { it.name == com.her.agent.tools.OPEN_TOOLS }.map { it.arguments })
+        }
         val receipts = mutableListOf<Receipt>()
         val shownLists = mutableListOf<String>()
         try {
             val buildStarted = nowMillis()
             // An hourly look-in only needs the last few messages; nightly and briefing keep the full window.
-            val built = contextBuilder.build(latestUserText, recentLimit = if (type == AgentRunType.HOURLY || type == AgentRunType.CATCH_UP) 8 else 24)
+            val built = contextBuilder.build(latestUserText, recentLimit = if (type == AgentRunType.HOURLY || type == AgentRunType.CATCH_UP) 8 else 24, open = tools.openGroups.toSet())
             if (type == AgentRunType.CHAT && latestUserText != null) com.her.data.retrieval.strengthenRecalled(repo, built.retrieved, latestUserText)
             val messages = built.messages.toMutableList()
             var anchor = writeAnchor
@@ -414,6 +419,7 @@ class AgentOrchestrator(
             var initiativeAbout: String? = null
             var askedAgain = false
             val failedSame = mutableMapOf<String, Int>()
+            var explained = tools.openGroups.toSet()
             while (budget.canCall()) {
                 // A message is waiting: stop here and let it go first. A run that already has a nudge to deliver finishes.
                 if (type != AgentRunType.CHAT && proactive == null && chatWaiting.get() > 0) {
@@ -562,6 +568,10 @@ class AgentOrchestrator(
                         name = call.name,
                     )
                 }
+                // The rules of a group she just opened sit with her other instructions: a tool result is cut when it is long,
+                // and dropped when the turn is.
+                (tools.openGroups - explained).forEach { messages.add(1, LlmMessage(role = "system", content = it.rules)) }
+                explained = tools.openGroups.toSet()
                 if (readyReply != null && allSaved) {
                     lastText = readyReply
                     break

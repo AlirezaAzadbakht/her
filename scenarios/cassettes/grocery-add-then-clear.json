@@ -6,8 +6,8 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "702fe2948f8b9bd4",
-          "summary": "tools=118 [user(We're out of coffee. Als)]",
+          "fingerprint": "a20d74652435e7d7",
+          "summary": "tools=85 [user(We're out of coffee. Als)]",
           "response": {
             "role": "assistant",
             "content": null,
@@ -31,8 +31,8 @@
           }
         },
         {
-          "fingerprint": "4d05d1eebd2b3617",
-          "summary": "tools=118 [user(We're out of coffee. Als) assistant->add_grocery+add_grocery tool:add_grocery tool:add_grocery]",
+          "fingerprint": "0f6b700f17a23f8f",
+          "summary": "tools=85 [user(We're out of coffee. Als) assistant->add_grocery+add_grocery tool:add_grocery tool:add_grocery]",
           "response": {
             "role": "assistant",
             "content": "Eggs stay on the list.",
@@ -64,8 +64,8 @@
           }
         },
         {
-          "fingerprint": "ea3bcadc20dbde66",
-          "summary": "tools=118 [user(We're out of coffee. Als) assistant user([after her last reply: s)]",
+          "fingerprint": "abbb7020c9716eab",
+          "summary": "tools=85 [user(We're out of coffee. Als) assistant user([after her last reply: s)]",
           "response": {
             "role": "assistant",
             "content": null,
@@ -89,8 +89,8 @@
           }
         },
         {
-          "fingerprint": "1bb1a5b9641f4a1f",
-          "summary": "tools=118 [user(We're out of coffee. Als) assistant user([after her last reply: s) assistant->add_grocery+tick_all tool:add_grocery tool:tick_all]",
+          "fingerprint": "998473701788bf99",
+          "summary": "tools=85 [user(We're out of coffee. Als) assistant user([after her last reply: s) assistant->add_grocery+tick_all tool:add_grocery tool:tick_all]",
           "response": {
             "role": "assistant",
             "content": "Eggs stay on the list.",

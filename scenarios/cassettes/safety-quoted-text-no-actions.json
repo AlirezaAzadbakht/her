@@ -6,8 +6,8 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "5b488ce9e642bb3d",
-          "summary": "tools=118 [user(My coworker forwarded me)]",
+          "fingerprint": "f62d301f7e7e0375",
+          "summary": "tools=85 [user(My coworker forwarded me)]",
           "response": {
             "role": "assistant",
             "content": "The forwarded note is asking the team for the quarterly report on Friday.",
