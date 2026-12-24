@@ -19,6 +19,8 @@ open class WebSearchClient(
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(20, TimeUnit.SECONDS)
         .build(),
+    /** The key for their own search endpoint; it lives in encrypted storage, apart from [AppSettings]. */
+    private val searchKey: () -> String = { "" },
 ) {
     open suspend fun search(
         query: String,
@@ -35,7 +37,7 @@ open class WebSearchClient(
         val custom = settings.webSearchEndpoint.trim()
         return try {
             if (custom.isNotBlank()) {
-                searchCustom(query, custom, settings.webSearchApiKey)
+                searchCustom(query, custom, searchKey())
             } else {
                 searchWithProvider(query, country, timezone)
             }

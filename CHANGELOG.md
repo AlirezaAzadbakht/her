@@ -19,6 +19,10 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - When Her looks up several things online, she looks them up at the same time.
 - With **Weather** off, Her goes straight to web search for the forecast, if that's on, instead of trying the weather switch first.
 
+### Fixed
+- Her no longer closes every time you open her when your phone loses the key that protects your model settings, as can happen after moving to a new phone. She opens with everything she knows, and you connect the model again in **Settings → Her mind**.
+- The **Web search API key** in Settings is now stored encrypted, like your model's key. Before, it was kept on the phone in plain text.
+
 ## [0.3.6] - 2026-12-12
 
 ### Added

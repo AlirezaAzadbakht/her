@@ -77,17 +77,8 @@ class WebSearchClientTest {
         server.enqueue(MockResponse().setBody("""{"hits":[{"title":"Aurora"}]}"""))
         server.start()
         try {
-            val client = WebSearchClient()
-            val result = JSONObject(
-                client.search(
-                    "aurora",
-                    appSettings(
-                        enabled = true,
-                        endpoint = server.url("/search").toString(),
-                        apiKey = "secret-token",
-                    ),
-                ),
-            )
+            val client = WebSearchClient(searchKey = { "secret-token" })
+            val result = JSONObject(client.search("aurora", appSettings(enabled = true, endpoint = server.url("/search").toString())))
             assertTrue(result.getBoolean("ok"))
             assertTrue(result.getString("results").contains("Aurora"))
             val recorded = server.takeRequest()
@@ -157,7 +148,6 @@ class WebSearchClientTest {
     private fun appSettings(
         enabled: Boolean,
         endpoint: String = "",
-        apiKey: String = "",
     ) = AppSettings(
         deviceId = "test",
         quietHours = QuietHours(),
@@ -165,7 +155,6 @@ class WebSearchClientTest {
         webSearchEnabled = enabled,
         embeddingsEnabled = false,
         webSearchEndpoint = endpoint,
-        webSearchApiKey = apiKey,
         calendarEnabled = false,
         chatToolCallLimit = 12,
         lastHourlyRunAt = 0L,

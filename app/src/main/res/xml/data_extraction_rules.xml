@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- allowBackup="false" keeps Her out of cloud backups, but some phones still copy her files when moving to a new one. -->
+<data-extraction-rules>
+    <device-transfer>
+        <!-- Encrypted with a key that never leaves this phone, so a copy could not be read. -->
+        <exclude domain="sharedpref" path="her_secure_settings.xml" />
+    </device-transfer>
+</data-extraction-rules>

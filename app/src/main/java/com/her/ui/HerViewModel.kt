@@ -145,6 +145,8 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun llmSettings(): LlmSettings = graph.secure.read()
+    fun searchKey(): String = graph.secure.searchKey
+    fun saveSearchKey(key: String) { graph.secure.searchKey = key }
 
     /** The app's own language, which follows the phone (or the per-app choice on Android 13+). */
     private fun persianUi(): Boolean = app.resources.configuration.locales[0].language == "fa"
@@ -279,8 +281,9 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun runPending(before: suspend () -> Unit) {
         notice.value = null
-        if (!graph.settings.state.value.apiConfiguredOnce) {
-            // Nothing to answer with yet: keep the message and say where to connect a model.
+        if (!graph.settings.state.value.apiConfiguredOnce || !graph.secure.read().isConfigured) {
+            // Nothing to answer with (yet, or since the saved key stopped being readable): keep the message and say
+            // where to connect a model.
             viewModelScope.launch(Dispatchers.IO) {
                 before()
                 notice.value = TurnResult(null, failed = true, error = null, callsUsed = 0, runId = "", notice = app.getString(R.string.no_model_yet), failure = TurnFailure.BadSettings)

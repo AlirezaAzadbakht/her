@@ -143,7 +143,7 @@ fun SettingsScreen(vm: HerViewModel) {
     var key by remember { mutableStateOf(llm.apiKey) }
     var model by rememberSaveable { mutableStateOf(llm.model) }
     var searchUrl by rememberSaveable { mutableStateOf(app.webSearchEndpoint) }
-    var searchKey by remember { mutableStateOf(app.webSearchApiKey) }
+    var searchKey by remember { mutableStateOf(vm.searchKey()) }
     var embeddingModel by rememberSaveable { mutableStateOf(com.her.data.secure.embeddingModelFor(llm.baseUrl, app.embeddingModel)) }
     var backgroundModel by rememberSaveable { mutableStateOf(app.backgroundModel) }
     var backgroundCap by rememberSaveable { mutableStateOf(app.backgroundTokenCap.takeIf { it > 0 }?.toString().orEmpty()) }
@@ -348,7 +348,7 @@ fun SettingsScreen(vm: HerViewModel) {
                         }
                         HerTextField(stringResource(R.string.search_api_key), searchKey, secret = true) {
                             searchKey = it
-                            vm.updateSettings { s -> s.copy(webSearchApiKey = it) }
+                            vm.saveSearchKey(it)
                         }
                     }
                 }

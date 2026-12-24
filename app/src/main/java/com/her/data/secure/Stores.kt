@@ -2,12 +2,15 @@ package com.her.data.secure
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.util.Log
 import androidx.core.content.edit
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import com.her.core.QuietHours
 import com.her.core.newId
 import com.her.focus.FocusSession
+import java.security.KeyStore
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -57,40 +60,68 @@ data class LlmSettings(
     }
 }
 
-class SecureSettingsStore(context: Context) {
-    private val prefs: SharedPreferences
+/**
+ * API keys, encrypted with a key that never leaves this phone's key store.
+ *
+ * When they can't be read (a phone-to-phone transfer copies the file without its key, or the key store itself fails) she
+ * still opens, with no model connected, instead of crashing on every launch. The file is replaced only once they connect
+ * a model again, so a passing failure loses nothing.
+ */
+class SecureSettingsStore(
+    private val context: Context,
+    private val open: (Context) -> SharedPreferences = ::openEncrypted,
+) {
+    @Volatile private var prefs: SharedPreferences? = tryOpen()
 
-    init {
-        val masterKey = MasterKey.Builder(context)
-            .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
-            .build()
-        prefs = EncryptedSharedPreferences.create(
-            context,
-            "her_secure_settings",
-            masterKey,
-            EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-            EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
-        )
-    }
+    /** What they entered while [prefs] couldn't be opened; lasts until the app closes. */
+    private val unsaved = ConcurrentHashMap<String, String>()
 
-    fun read(): LlmSettings = LlmSettings(
-        baseUrl = prefs.getString(KEY_BASE, "") ?: "",
-        apiKey = prefs.getString(KEY_API, "") ?: "",
-        model = prefs.getString(KEY_MODEL, "") ?: "",
-    )
+    /** False while the key store can't be used, so nothing written now would still be there tomorrow. */
+    val canSave: Boolean get() = prefs != null
 
+    /** The key for their own web search endpoint, if they set one. */
+    var searchKey: String
+        get() = get(KEY_SEARCH)
+        set(value) = put(mapOf(KEY_SEARCH to value.trim()))
+
+    fun read(): LlmSettings = LlmSettings(baseUrl = get(KEY_BASE), apiKey = get(KEY_API), model = get(KEY_MODEL))
+
+    @Synchronized
     fun write(settings: LlmSettings) {
-        prefs.edit {
-            putString(KEY_BASE, settings.baseUrl.trim().trimEnd('/'))
-            putString(KEY_API, settings.apiKey.trim())
-            putString(KEY_MODEL, settings.model.trim())
-        }
+        put(mapOf(KEY_BASE to settings.baseUrl.trim().trimEnd('/'), KEY_API to settings.apiKey.trim(), KEY_MODEL to settings.model.trim()))
+        if (prefs != null) return
+        // They have just entered it all again, so nothing in the file that wouldn't open is worth keeping.
+        context.deleteSharedPreferences(FILE)
+        runCatching { KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(MasterKey.DEFAULT_MASTER_KEY_ALIAS) }
+        prefs = tryOpen()
+        if (prefs != null) put(unsaved.toMap())
     }
+
+    private fun get(key: String): String = prefs.let { saved ->
+        if (saved == null) unsaved[key] else runCatching { saved.getString(key, null) }.getOrNull()
+    }.orEmpty()
+
+    private fun put(values: Map<String, String>) {
+        prefs?.edit { values.forEach { (key, value) -> putString(key, value) } } ?: unsaved.putAll(values)
+    }
+
+    private fun tryOpen(): SharedPreferences? = runCatching { open(context) }
+        .onFailure { Log.w("Her", "Saved keys can't be read on this phone; starting without them", it) }.getOrNull()
 
     companion object {
+        private const val FILE = "her_secure_settings"
         private const val KEY_BASE = "llm_base_url"
         private const val KEY_API = "llm_api_key"
         private const val KEY_MODEL = "llm_model"
+        private const val KEY_SEARCH = "web_search_key"
+
+        private fun openEncrypted(context: Context): SharedPreferences = EncryptedSharedPreferences.create(
+            context,
+            FILE,
+            MasterKey.Builder(context).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build(),
+            EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+            EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
+        )
     }
 }
 
@@ -101,7 +132,6 @@ data class AppSettings(
     val webSearchEnabled: Boolean,
     val embeddingsEnabled: Boolean,
     val webSearchEndpoint: String,
-    val webSearchApiKey: String,
     val calendarEnabled: Boolean,
     val chatToolCallLimit: Int,
     val lastHourlyRunAt: Long,
@@ -186,7 +216,6 @@ class AppSettingsStore(context: Context, prefsName: String = "her_app_settings")
             webSearchEnabled = prefs.getBoolean(KEY_WEB, false),
             embeddingsEnabled = prefs.getBoolean(KEY_EMBED, false),
             webSearchEndpoint = prefs.getString(KEY_WEB_URL, "") ?: "",
-            webSearchApiKey = prefs.getString(KEY_WEB_KEY, "") ?: "",
             calendarEnabled = prefs.getBoolean(KEY_CAL, false),
             chatToolCallLimit = prefs.getInt(KEY_CHAT_LIMIT, 12),
             lastHourlyRunAt = prefs.getLong(KEY_HOURLY, 0L),
@@ -234,7 +263,6 @@ class AppSettingsStore(context: Context, prefsName: String = "her_app_settings")
             putBoolean(KEY_WEB, next.webSearchEnabled)
             putBoolean(KEY_EMBED, next.embeddingsEnabled)
             putString(KEY_WEB_URL, next.webSearchEndpoint)
-            putString(KEY_WEB_KEY, next.webSearchApiKey)
             putBoolean(KEY_CAL, next.calendarEnabled)
             putInt(KEY_CHAT_LIMIT, next.chatToolCallLimit)
             putLong(KEY_HOURLY, next.lastHourlyRunAt)
@@ -269,6 +297,17 @@ class AppSettingsStore(context: Context, prefsName: String = "her_app_settings")
             putLong(KEY_ENERGY_NOTED, next.energyDropNotedAt)
         }
         _state.value = next
+    }
+
+    /** The web search key used to be kept here in plain text. It goes only once the encrypted copy reads back. */
+    fun moveSearchKeyTo(secure: SecureSettingsStore) {
+        val plain = prefs.getString(KEY_WEB_KEY, null) ?: return
+        if (plain.isNotBlank()) {
+            if (!secure.canSave) return
+            secure.searchKey = plain
+            if (secure.searchKey != plain.trim()) return
+        }
+        prefs.edit { remove(KEY_WEB_KEY) }
     }
 
     fun readScheduleFingerprint(): String = prefs.getString(KEY_SCHEDULE, "") ?: ""
