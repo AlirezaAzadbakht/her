@@ -4,6 +4,9 @@ import android.app.Application
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.her.agent.tools.ToolRegistry
+import com.her.companion.ActivityEdit
+import com.her.companion.editActivity
+import com.her.companion.sharedActivities
 import com.her.core.FakeClock
 import com.her.data.backup.ReadableExport
 import com.her.data.calendar.CalendarDataSource
@@ -42,7 +45,11 @@ class ReadableExportTest {
         assertTrue(tools.execute("add_grocery", """{"name":"rice"}""").ok)
         assertTrue(tools.execute("add_grocery", """{"name":"tent","list":"packing"}""").ok)
 
+        assertTrue(tools.execute("shared_activity", """{"action":"START","mode":"BOOK","title":"Dune","bookmark":"Chapter 3"}""").ok)
+        assertTrue(repo.editActivity(repo.sharedActivities().single(), ActivityEdit.PIN, "No spoilers"))
+
         val text = ReadableExport.markdown(repo)
+        assertTrue(text, text.contains("## Time together\n\n- [ACTIVE] Dune — Chapter 3 — your note: No spoilers"))
         assertTrue(text, text.contains("## Tasks\n\n- [OPEN] Renew passport"))
         assertTrue(text, text.contains("## List: groceries\n\n- [ACTIVE] rice"))
         assertTrue(text, text.contains("## List: packing\n\n- [ACTIVE] tent"))

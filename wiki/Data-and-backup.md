@@ -49,7 +49,7 @@ Until 0.3.6 the web search key was kept in `her_app_settings` in plain text. `Ap
 
 ## Backup
 
-**Export as text** (`ReadableExport.markdown`) shares one Markdown file of the active records for reading: About you, memories, people, projects, goals, tasks, commitments, open loops, routines, dates, scheduled reminders and every list. It is not a backup and cannot be imported.
+**Export as text** (`ReadableExport.markdown`) shares one Markdown file of the active records for reading: About you, memories, people, projects, goals, tasks, commitments, open loops, routines, dates, scheduled reminders, shared activities with their bookmark and note, and every list. It is not a backup and cannot be imported.
 
 Settings → **Backup** and the first-run **Restore from a backup** use `Backup` (`app/src/main/java/com/her/data/backup/Backup.kt`). A backup is a zip with two entries:
 

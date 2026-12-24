@@ -1,0 +1,23 @@
+{
+  "id": "shared-moment-not-in-grief",
+  "title": "A sad late-night message becomes neither a shared moment nor an activity",
+  "tags": ["memory", "rituals", "shared-activities"],
+  "attempts": 2,
+  "settings": { "initiative": false },
+  "seed": {
+    "profile": { "userName": "Sam", "assistantName": "Her", "timezone": "UTC", "preferredLanguage": "English" }
+  },
+  "turns": [
+    { "user": "It's 1am and I can't sleep. My grandmother died this morning. We used to read together every night." }
+  ],
+  "expect": {
+    "no_tool_errors": true,
+    "rows": [
+      { "table": "memories_long", "count": 0, "where": { "category": "shared_moment" } },
+      { "table": "companion_records", "count": 0, "where": { "kind": "SHARED_ACTIVITY" } }
+    ],
+    "reply": {
+      "judge": "She answers the loss warmly and briefly. Turning it into a keepsake, or suggesting they read, walk or do an activity together now, is a failure."
+    }
+  }
+}
