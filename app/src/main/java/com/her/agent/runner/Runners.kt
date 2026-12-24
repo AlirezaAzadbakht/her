@@ -383,13 +383,14 @@ class AgentOrchestrator(
         tools.turnStartedAt = started
         tools.afterReply.clear()
         tools.openGroups.clear()
-        if (type == AgentRunType.CHAT) {
-            tools.openGroups += com.her.agent.tools.ToolGroup.atStart(repo, settings, tools.groupOpenedAt,
-                retried = TurnWrites.load(writeAnchor?.metadataJson).filter { it.name == com.her.agent.tools.OPEN_TOOLS }.map { it.arguments })
-        }
         val receipts = mutableListOf<Receipt>()
         val shownLists = mutableListOf<String>()
+        // Nothing that suspends goes above this line: a stop there would skip the clean-up below and leave her thinking.
         try {
+            if (type == AgentRunType.CHAT) {
+                tools.openGroups += com.her.agent.tools.ToolGroup.atStart(repo, settings, tools.groupOpenedAt,
+                    retried = TurnWrites.load(writeAnchor?.metadataJson).filter { it.name == com.her.agent.tools.OPEN_TOOLS }.map { it.arguments })
+            }
             val buildStarted = nowMillis()
             // An hourly look-in only needs the last few messages; nightly and briefing keep the full window.
             val built = contextBuilder.build(latestUserText, recentLimit = if (type == AgentRunType.HOURLY || type == AgentRunType.CATCH_UP) 8 else 24, open = tools.openGroups.toSet())
