@@ -185,7 +185,7 @@ afterEvaluate {
             layout.buildDirectory.dir("robolectric-jars").get().asFile.absolutePath,
         )
         systemProperty("her.repoRoot", rootProject.projectDir.absolutePath)
-        listOf("scenario.only", "scenario.filter", "scenario.attempts", "scenario.parallel", "scenario.mode", "scenario.requireCassettes", "scenario.start", "scenario.untilPass").forEach { key ->
+        listOf("scenario.only", "scenario.filter", "scenario.attempts", "scenario.parallel", "scenario.mode", "scenario.requireCassettes", "scenario.start").forEach { key ->
             val value = project.findProperty(key)?.toString().orEmpty()
             if (value.isNotEmpty()) {
                 systemProperty(key, value)
@@ -199,7 +199,7 @@ afterEvaluate {
             showStandardStreams = true
             events("passed", "skipped", "failed", "standardOut", "standardError")
         }
-        // The whole pool live takes longer than the 30 replayed in CI; live-scenarios.yml stops at 180.
+        // Replaying the 30 in CI takes a minute; the whole pool, live and by hand, can take over an hour.
         timeout.set(Duration.ofMinutes(170))
     }
 }
