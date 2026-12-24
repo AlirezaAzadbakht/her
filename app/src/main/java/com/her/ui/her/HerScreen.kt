@@ -868,6 +868,8 @@ private fun SendButton(visible: Boolean, stop: Boolean = false, onClick: () -> U
         modifier = Modifier
             .size(40.dp)
             .clip(CircleShape)
+            // Out of sight, it is out of a screen reader's way too: Together is in its place.
+            .then(if (visible) Modifier else Modifier.clearAndSetSemantics {})
             // Taps are caught outside the scale layer: a layer that sprang up from scale 0 can keep rejecting hits.
             .clickable(enabled = visible, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description }

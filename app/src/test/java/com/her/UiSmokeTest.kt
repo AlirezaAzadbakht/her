@@ -53,6 +53,9 @@ class UiSmokeTest {
 
     private fun openEveryTab() {
         see(R.string.composer_hint)
+        // With nothing to send, a screen reader finds Together there and not the hidden send button.
+        see(R.string.together)
+        compose.onNode(hasContentDescription(app.getString(R.string.send))).assertDoesNotExist()
         open(R.string.tab_lists, shows = R.string.search)
         open(R.string.tab_memory, shows = R.string.how_she_feels)
         open(R.string.settings, shows = R.string.her_mind)
