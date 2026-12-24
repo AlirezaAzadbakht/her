@@ -7,6 +7,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -21,6 +22,8 @@ import com.her.companion.PIN_LIMIT
 import com.her.core.nowMillis
 import com.her.data.db.CompanionRecord
 import com.her.ui.HerViewModel
+import com.her.ui.components.ownScriptStyle
+import com.her.ui.markdown.markdownToPlain
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -32,12 +35,15 @@ private enum class Idea(val label: Int, val draft: Int) {
     TALK(R.string.together_talk, R.string.together_talk_draft),
 }
 
+private fun minutesIn(ms: Long) = ((ms + 59999) / 60000).coerceAtLeast(0).toInt()
+
 @Composable
 private fun minutesLeft(until: Long): Int {
-    val left by produceState(0, until) {
+    // Counted before the first frame, or a running timer shows as off for a moment.
+    val left by produceState(minutesIn(until - nowMillis()), until) {
         do {
             val ms = until - nowMillis()
-            value = ((ms + 59999) / 60000).coerceAtLeast(0).toInt()
+            value = minutesIn(ms)
             if (ms <= 0) break
             delay((ms - 1) % 60000 + 1)
         } while (true)
@@ -94,11 +100,11 @@ internal fun TogetherPanel(
     val left = minutesLeft(quietUntil)
     val scheme = MaterialTheme.colorScheme
     val ordered = remember(activities) { activities.sortedByDescending { it.data().optString("status") == "ACTIVE" } }
-    var all by remember { mutableStateOf(false) }
+    var all by rememberSaveable { mutableStateOf(false) }
     val scroll = rememberScrollState()
     LaunchedEffect(left > 0) { if (left > 0) scroll.scrollTo(0) }
-    var media by remember { mutableStateOf<Idea?>(null) }
-    var expanded by remember { mutableStateOf<String?>(null) }
+    var media by rememberSaveable { mutableStateOf<Idea?>(null) }
+    var expanded by rememberSaveable { mutableStateOf<String?>(null) }
     ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         val selected = media
         if (selected != null) {
@@ -162,15 +168,15 @@ internal fun TogetherPanel(
 
 @Composable
 private fun MediaForm(idea: Idea, cancel: () -> Unit, compose: (String) -> Unit) {
-    var title by remember { mutableStateOf("") }
-    var place by remember { mutableStateOf("") }
+    var title by rememberSaveable { mutableStateOf("") }
+    var place by rememberSaveable { mutableStateOf("") }
     val draft = stringResource(idea.draft, title.trim(), place.trim())
     Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(idea.label), style = MaterialTheme.typography.headlineSmall)
-        OutlinedTextField(title, { if (it.length <= 80) title = it }, Modifier.fillMaxWidth(), singleLine = true,
+        OutlinedTextField(title, { title = it.take(80) }, Modifier.fillMaxWidth(), textStyle = ownScriptStyle(), singleLine = true,
             label = { Text(stringResource(R.string.together_title)) })
-        OutlinedTextField(place, { place = it }, Modifier.fillMaxWidth(), maxLines = 3,
+        OutlinedTextField(place, { place = it }, Modifier.fillMaxWidth(), textStyle = ownScriptStyle(), maxLines = 3,
             label = { Text(stringResource(if (idea == Idea.BOOK) R.string.together_page else R.string.together_scene)) })
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             TextButton(onClick = cancel) { Text(stringResource(R.string.cancel)) }
@@ -196,7 +202,7 @@ private fun Bookmark(
     val idea = Idea.entries.find { it.name == data.optString("mode") }
     val scheme = MaterialTheme.colorScheme
     val scope = rememberCoroutineScope()
-    var editing by remember(expanded) { mutableStateOf<ActivityEdit?>(null) }
+    var editing by rememberSaveable(expanded) { mutableStateOf<ActivityEdit?>(null) }
     var failed by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     fun change(edit: ActivityEdit, note: String = "") {
@@ -215,28 +221,28 @@ private fun Bookmark(
                 Text(listOfNotNull(idea?.let { stringResource(it.label) },
                     stringResource(if (active) R.string.together_active else R.string.together_paused)).joinToString(" · "),
                     style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
-                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(title, style = ownScriptStyle(MaterialTheme.typography.titleMedium), fontWeight = FontWeight.SemiBold)
                 data.optString("bookmark").takeIf { it.isNotBlank() }?.let {
-                    Text(it, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant,
+                    Text(it, style = ownScriptStyle(MaterialTheme.typography.bodyMedium), color = scheme.onSurfaceVariant,
                         maxLines = if (expanded) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis)
                 }
             }
             if (expanded) {
                 data.optString("pin").takeIf { it.isNotBlank() }?.let {
                     Text(stringResource(R.string.together_pin), color = scheme.primary, style = MaterialTheme.typography.labelMedium)
-                    Text(it)
+                    Text(it, style = ownScriptStyle())
                 }
                 val reply by produceState<String?>(null, row.version) { value = lastReply(row) }
                 reply?.let {
                     Text(stringResource(R.string.together_last), color = scheme.primary, style = MaterialTheme.typography.labelMedium)
-                    Text(it, style = MaterialTheme.typography.bodyMedium)
+                    Text(markdownToPlain(it), style = ownScriptStyle(MaterialTheme.typography.bodyMedium))
                 }
             }
             val edit = editing
             if (edit != null && expanded) {
                 val pin = edit == ActivityEdit.PIN
-                var note by remember(edit) { mutableStateOf(data.optString("pin")) }
-                if (pin) OutlinedTextField(value = note, onValueChange = { if (it.length <= PIN_LIMIT) note = it },
+                var note by rememberSaveable(edit) { mutableStateOf(data.optString("pin")) }
+                if (pin) OutlinedTextField(value = note, onValueChange = { note = it.take(PIN_LIMIT) }, textStyle = ownScriptStyle(),
                     label = { Text(stringResource(R.string.together_pin)) },
                     placeholder = { Text(stringResource(R.string.together_pin_hint)) }, minLines = 3, maxLines = 6,
                     supportingText = { Text("${note.length}/$PIN_LIMIT") })

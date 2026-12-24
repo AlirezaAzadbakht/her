@@ -525,7 +525,7 @@ fun HerScreen(vm: HerViewModel, onOpenSettings: () -> Unit) {
             }
         }
 
-        if (together && !busy && !canSend && reading == null) {
+        if (together) {
             TogetherSheet(vm, onClose = { together = false }) { prompt ->
                 draft = TextFieldValue(prompt, TextRange(prompt.length))
                 together = false
@@ -595,14 +595,16 @@ fun HerScreen(vm: HerViewModel, onOpenSettings: () -> Unit) {
                             )
                         }
                     }
-                    if (!busy && !canSend && reading == null) {
-                        TogetherButton(appSettings.quietCompanyUntil) { together = true }
-                    } else SendButton(
-                        visible = canSend || busy,
-                        // Typed words send, as the keyboard does (a send replaces her running turn); with nothing typed it stops her.
-                        stop = busy && !canSend,
-                        onClick = { if (canSend) sendDraft() else vm.cancelTurn() },
-                    )
+                    // The send button stays composed under Together, so it can spring in at the first letter and out again.
+                    Box(contentAlignment = Alignment.CenterEnd) {
+                        SendButton(
+                            visible = canSend || busy,
+                            // Typed words send, as the keyboard does (a send replaces her running turn); with nothing typed it stops her.
+                            stop = busy && !canSend,
+                            onClick = { if (canSend) sendDraft() else vm.cancelTurn() },
+                        )
+                        if (!busy && !canSend && reading == null) TogetherButton(appSettings.quietCompanyUntil) { together = true }
+                    }
                 }
             }
             if (ghost.value < 1f && ghostText.isNotEmpty()) {

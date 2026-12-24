@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import android.graphics.Canvas
 import org.robolectric.shadows.ShadowDialog
 import androidx.compose.ui.test.*
@@ -16,6 +17,7 @@ import com.her.ui.theme.HerTheme
 import org.junit.*
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
+import org.robolectric.android.controller.ActivityController
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -29,6 +31,8 @@ class TogetherUiTest {
     private var draft = ""
     private var note = ""
     private var cleared = false
+    private lateinit var activity: ActivityController<ComponentActivity>
+    private lateinit var screen: @Composable () -> Unit
     private fun open(fa: Boolean, count: Int = 1) {
         val title = if (fa) "کلید مرجانی" else "The coral key"
         val text = if (fa) "مینا صدای فردا را از کلید شنید." else "Mina heard tomorrow through the key."
@@ -37,21 +41,22 @@ class TogetherUiTest {
         val rows = (1 until count).map {
             row.copy(id = "paused$it", content = """{"title":"Book $it","mode":"BOOK","status":"PAUSED"}""")
         } + row
-        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
-        activity.setContent {
+        activity = Robolectric.buildActivity(ComponentActivity::class.java).setup()
+        screen = {
             HerTheme {
-                var open by remember { mutableStateOf(false) }
+                var open by rememberSaveable { mutableStateOf(false) }
                 var until by remember { mutableLongStateOf(0L) }
                 TogetherButton(until) { open = true }
                 if (open) TogetherPanel(rows, until, { open = false }, { draft = it }, { until = it },
-                    { "The lantern went out." }, { _, edit, text ->
+                    { "**The lantern** went out." }, { _, edit, text ->
                         note = text
                         cleared = edit == com.her.companion.ActivityEdit.CLEAR
                         true
                     })
             }
         }
-        val label = activity.getString(R.string.together)
+        activity.get().setContent(content = screen)
+        val label = activity.get().getString(R.string.together)
         ui.onNode(hasContentDescription(label) or hasText(label)).performClick()
         ui.onNodeWithText(title).assertIsDisplayed()
         if (count > 1) return
@@ -109,6 +114,26 @@ class TogetherUiTest {
             Assert.assertTrue(draft.contains("The Secret Garden"))
             Assert.assertTrue(draft.contains("page 17"))
         }
+    }
+
+    private fun rotate() {
+        activity.recreate()
+        activity.get().setContent(content = screen)
+    }
+
+    @Test @Config(qualifiers = "en-w360dp-h760dp-mdpi")
+    fun typedWordsSurviveARotation() {
+        open(false)
+        ui.onNodeWithText("Show more").performClick()
+        ui.onNodeWithText("My note").performClick()
+        ui.onNode(hasSetTextAction()).performTextInput("k".repeat(500))
+        rotate()
+        ui.onNodeWithText("k".repeat(400)).assertExists()
+        ui.onNodeWithText("Cancel").performScrollTo().performClick()
+        ui.onNodeWithText("Read a book").performScrollTo().performClick()
+        ui.onAllNodes(hasSetTextAction())[0].performTextInput("The Secret Garden")
+        rotate()
+        ui.onNodeWithText("The Secret Garden").assertExists()
     }
 
     @Test @Config(qualifiers = "en-w360dp-h760dp-mdpi")

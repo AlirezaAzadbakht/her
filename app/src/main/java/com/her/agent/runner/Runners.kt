@@ -186,6 +186,9 @@ class AgentOrchestrator(
         )
         if (!result.failed) {
             repo.markSent(pending.map { it.id })
+            // Nothing is left to retry, and what her tools returned must not outlive a memory or bookmark they delete.
+            repo.getMessage(pending.first().id)?.takeIf { TurnWrites.KEY in it.metadataJson.orEmpty() }
+                ?.let { repo.saveMessage(it.copy(metadataJson = TurnWrites.drop(it.metadataJson), version = it.version + 1)) }
             attachments?.delete(pending.flatMap { it.imageNames() })
             result.assistantText?.let { answer ->
                 // They replied from a notification or the widget, or left before she was done.
@@ -587,8 +590,9 @@ class AgentOrchestrator(
                 val meta = Receipts.toMetadata(receipts, shownLists)
                     .let { if (type == AgentRunType.CHAT) it else org.json.JSONObject(it ?: "{}").put("proactive", true).toString() }
                 val reply = repo.newChatMessage(MessageRole.ASSISTANT, cleaned, MessageStatus.SENT, meta)
-                val activity = priorWrites.lastOrNull { it.name == SHARED_ACTIVITY }?.let { org.json.JSONObject(it.payloadJson) }
-                if (activity?.optJSONObject("activity")?.optString("status") == "ACTIVE" && activity.has("activityId")) {
+                // The activity she last kept: a LIST or quiet company called after it names none.
+                val activity = priorWrites.filter { it.name == SHARED_ACTIVITY }.map { org.json.JSONObject(it.payloadJson) }.lastOrNull { it.has("activityId") }
+                if (activity?.optJSONObject("activity")?.optString("status") == "ACTIVE") {
                     repo.saveActivityReply(reply, activity.getString("activityId"), activity.getLong("version"))
                 } else repo.saveMessage(reply)
             }

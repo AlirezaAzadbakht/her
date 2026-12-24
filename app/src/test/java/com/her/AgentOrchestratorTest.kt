@@ -105,12 +105,14 @@ class AgentOrchestratorTest {
         val llm = ScriptedLlm(
             { toolCall("open_tools", """{"group":"together"}""") },
             { toolCall("shared_activity", """{"action":"START","mode":"STORY","title":"Tide","bookmark":"Mina found the key"}""") },
+            { toolCall("shared_activity", """{"action":"LIST"}""") },
             { reply(line) },
             { reply("Your meeting is at noon.") },
         )
         val agent = orchestrator(llm)
-        agent.enqueueUserMessage("Start our story Tide.")
+        val asked = agent.enqueueUserMessage("Start our story Tide.")
         agent.processOutbox()
+        assertFalse("A deleted bookmark must not live on in the answered message", "Mina" in repo.getMessage(asked.id)?.metadataJson.orEmpty())
         assertFalse(llm.toolsSeen.first().any { it.name == "shared_activity" })
         assertTrue(llm.toolsSeen[1].any { it.name == "shared_activity" })
         clock.advance(HOUR)

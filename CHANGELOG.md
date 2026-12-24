@@ -25,6 +25,8 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - Each message to Her uses about a third fewer tokens, so your credit lasts longer. When a chat first turns to money, learning, a game, a focus timer or something you're waiting on, she takes one extra step to get ready for it.
 
 ### Fixed
+- Tapping **Undo** after telling Her something she already knew no longer deletes the memory she had before.
+- Once Her has answered, she no longer keeps a hidden copy of what she looked up for that message. Before, the copy stayed on your phone and in your backups, even after you had her forget it.
 - Her no longer closes every time you open her when your phone loses the key that protects your model settings, as can happen after moving to a new phone. She opens with everything she knows, and you connect the model again in **Settings → Her mind**.
 - The **Web search API key** in Settings is now stored encrypted, like your model's key. Before, it was kept on the phone in plain text.
 - When you reply to one of Her's notifications, or write to her from the widget, her answer now comes as a notification. Before, it waited in the app without a sound.

@@ -211,6 +211,13 @@ internal object TurnWrites {
         return root.put(KEY, array).toString()
     }
 
+    /** The metadata without them, for when the message is answered; null when nothing else is in it. */
+    fun drop(metadataJson: String?): String? {
+        val root = runCatching { JSONObject(metadataJson ?: "{}") }.getOrDefault(JSONObject())
+        root.remove(KEY)
+        return root.takeIf { it.length() > 0 }?.toString()
+    }
+
     fun describe(writes: List<Write>): String =
         writes.joinToString("; ") { "${it.name} ${it.payloadJson.take(120)}" }
 }
