@@ -253,7 +253,7 @@ class ScenarioHarness(
             cachedInputTokens = llm.cachedInputTokens,
             chatCalls = llm.chatCalls,
             chatMs = llm.chatMs,
-            toolNames = (tools.specsFor(AgentRunType.CHAT) + tools.specsFor(AgentRunType.NIGHTLY)).map { it.name }.toSet(),
+            toolNames = (tools.specs() + tools.specsFor(AgentRunType.NIGHTLY)).map { it.name }.toSet(),
         )
     }
 

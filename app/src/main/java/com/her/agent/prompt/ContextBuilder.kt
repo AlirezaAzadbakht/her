@@ -63,7 +63,7 @@ class ContextBuilder(
     /** Where photos waiting to go are kept; null sends their text only. */
     private val attachments: com.her.data.remote.Attachments? = null,
 ) {
-    suspend fun build(latestUserText: String? = null, recentLimit: Int = 24): BuiltContext {
+    internal suspend fun build(latestUserText: String? = null, recentLimit: Int = 24, open: Set<com.her.agent.tools.ToolGroup> = emptySet()): BuiltContext {
         val learning = com.her.learning.learningContext(repo)
         val profile = repo.getProfile()
         val zone = repo.profileZone()
@@ -314,10 +314,9 @@ class ContextBuilder(
             add(LlmMessage(role = "system", content = listOf(
                 Identity.CORE_PROMPT,
                 if (chat) Identity.CHAT_PROMPT else Identity.REVIEW_PROMPT,
-                if (chat) com.her.learning.LearningInstructions.SYSTEM else com.her.learning.LearningInstructions.AUTONOMOUS,
-                if (chat) com.her.companion.CompanionInstructions.SYSTEM else com.her.companion.CompanionInstructions.AUTONOMOUS,
-                com.her.feelings.EMOTIONAL_INSTRUCTIONS,
-            ).joinToString("\n\n")))
+                if (chat) com.her.companion.CompanionInstructions.BASE else com.her.companion.CompanionInstructions.AUTONOMOUS,
+                if (chat) com.her.agent.tools.ToolGroup.index(open) else com.her.learning.LearningInstructions.AUTONOMOUS,
+            ).plus(open.map { it.rules }).plus(com.her.feelings.EMOTIONAL_INSTRUCTIONS).filter { it.isNotBlank() }.joinToString("\n\n")))
             add(LlmMessage(role = "system", content = bundle))
             addAll(history(recent, zone, now.toLocalDate()))
         }

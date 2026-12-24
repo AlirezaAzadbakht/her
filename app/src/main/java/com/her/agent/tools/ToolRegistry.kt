@@ -68,6 +68,9 @@ open class ToolRegistry(
     var turnStartedAt: Long = Long.MAX_VALUE
     /** What a tool says in chat that belongs after her reply (a saved question); the orchestrator delivers it then. */
     val afterReply = mutableListOf<String>()
+    /** The tool groups open in the running chat turn; the orchestrator sets it, and open_tools adds to it. */
+    internal val openGroups = mutableSetOf<ToolGroup>()
+    internal val groupOpenedAt = mutableMapOf<ToolGroup, Long>()
 
     internal fun nowMillis(): Long = repo.clock.nowMillis()
 
@@ -75,16 +78,21 @@ open class ToolRegistry(
         registerAll()
     }
 
-    fun specs(): List<ToolSpec> = specsFor(AgentRunType.CHAT)
+    /** Everything a chat message could use, whichever groups are open. */
+    fun specs(): List<ToolSpec> = specsFor(AgentRunType.CHAT, ToolGroup.entries.toSet())
 
-    fun specsFor(type: AgentRunType): List<ToolSpec> {
+    fun specsFor(type: AgentRunType): List<ToolSpec> = specsFor(type, openGroups)
+
+    internal fun specsFor(type: AgentRunType, open: Set<ToolGroup>): List<ToolSpec> {
         val all = handlers.values.map { it.first }
         val app = settings.read()
+        val closed = ToolGroup.closedTools(open)
         val visible = (if (app.webSearchEnabled) all else all.filter { it.name !in WEB_TOOLS })
             .filter { app.contactsEnabled || it.name != CONTACTS_TOOL }
             .filter { app.weatherEnabled || it.name != WEATHER_TOOL }
             .filter { type == AgentRunType.NIGHTLY || it.name !in REFLECTION_ONLY_TOOLS }
             .filter { type in setOf(AgentRunType.HOURLY, AgentRunType.CATCH_UP) || it.name != START_CONVERSATION }
+            .filter { it.name !in (if (type == AgentRunType.CHAT) closed else setOf(OPEN_TOOLS)) }
         return if (type == AgentRunType.CHAT) visible.map { if (it.name in QUIET_SAVES) it.withReply() else it } else visible.filter { it.name !in AUTONOMOUS_BLOCKED_TOOLS && it.name !in USER_RECORD_WRITES }
     }
 
@@ -248,6 +256,7 @@ open class ToolRegistry(
         registerEnergyTools()
         registerHealthTools()
         registerAppGuideTools()
+        registerToolGroups()
     }
 
     /** Reverses a record created during a turn, for the undo on a write receipt. False when there is nothing to undo. */

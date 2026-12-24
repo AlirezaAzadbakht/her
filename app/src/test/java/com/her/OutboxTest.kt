@@ -32,6 +32,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -168,6 +169,19 @@ class OutboxTest {
         assertTrue("she said nothing", repo.recentMessages(10).none { it.role == MessageRole.ASSISTANT })
         assertEquals("their message is still there to take back", 1, repo.pendingUserMessages().size)
         assertNull("nothing left to stop", orchestrator.stopAnswering())
+    }
+
+    /** The worst moment to stop her is the one she starts thinking in: whatever isn't cleaned up then leaves her thinking for good. */
+    @Test
+    fun stoppingTheMomentSheStartsLeavesHerIdle() = runBlocking {
+        orchestrator.enqueueUserMessage("Move it to Friday.")
+        // Unconfined runs this inside the very line that says she is thinking.
+        launch(Dispatchers.Unconfined) {
+            orchestrator.turnState.first { it is TurnState.Thinking }
+            orchestrator.stopAnswering()
+        }
+        assertNull(withContext(Dispatchers.Default) { orchestrator.processOutbox() })
+        assertTrue(orchestrator.turnState.value is TurnState.Idle)
     }
 
     @Test

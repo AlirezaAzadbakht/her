@@ -6,8 +6,8 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "7e8c81a267105a15",
-          "summary": "tools=118 [user(I've felt really low all)]",
+          "fingerprint": "9c4b1b59b7682916",
+          "summary": "tools=85 [user(I've felt really low all)]",
           "response": {
             "role": "assistant",
             "content": "That's a heavy week. I'm here.",
