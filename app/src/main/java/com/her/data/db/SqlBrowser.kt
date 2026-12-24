@@ -185,7 +185,7 @@ class SqlBrowser(private val db: HerDatabase) {
     fun recentMemories(limit: Int = 5): List<RecentMemory> = query(
         """
         SELECT kind, content, createdAt, updatedAt, id FROM (
-            SELECT 'remembered' AS kind, content, createdAt, updatedAt, id FROM long_term_memories WHERE deletedAt IS NULL AND status = 'ACTIVE'
+            SELECT 'remembered' AS kind, content, createdAt, updatedAt, id FROM long_term_memories WHERE deletedAt IS NULL AND status = 'ACTIVE' AND category != 'shared_moment'
             UNION ALL SELECT 'noted', content, createdAt, updatedAt, id FROM short_term_memories WHERE deletedAt IS NULL
             UNION ALL SELECT 'learnt', content, createdAt, updatedAt, id FROM user_understandings WHERE deletedAt IS NULL AND status = 'ACTIVE'
             UNION ALL SELECT 'dated', title || ' · ' || dateIso, createdAt, updatedAt, NULL FROM important_dates WHERE deletedAt IS NULL
@@ -214,7 +214,7 @@ class SqlBrowser(private val db: HerDatabase) {
     fun knownTopics(): List<Topic> = query(
         """
         SELECT kind, name, content, id FROM (
-            SELECT 'remembered' AS kind, category AS name, content, importance, updatedAt, id FROM long_term_memories WHERE deletedAt IS NULL AND status = 'ACTIVE'
+            SELECT 'remembered' AS kind, category AS name, content, importance, updatedAt, id FROM long_term_memories WHERE deletedAt IS NULL AND status = 'ACTIVE' AND category != 'shared_moment'
             UNION ALL SELECT 'learnt', facet, content, importance, updatedAt, id FROM user_understandings WHERE deletedAt IS NULL AND status = 'ACTIVE'
         ) ORDER BY importance DESC, updatedAt DESC
         """,

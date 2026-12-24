@@ -98,6 +98,8 @@ import org.json.JSONObject
 
 /** Long-term memory category for Her's dated notes of past days, weeks and months. */
 const val EPISODE_CATEGORY = "episode"
+/** Verbatim excerpt of a user message, keyed by its source. */
+const val MOMENT_CATEGORY = "shared_moment"
 
 private const val LOG_KEEP_MS = 14L * 24 * 60 * 60 * 1000
 
@@ -213,6 +215,7 @@ class HerRepository(
     suspend fun allShort() = memoryDao.allShort().map { it.toDomain() }
     suspend fun allUserUnderstandings() = db.userUnderstandingDao().all().map { it.toDomain() }
     suspend fun activeShort(): List<ShortTermMemory> = memoryDao.activeShort(nowMillis()).map { it.toDomain() }
+    suspend fun sharedMoments() = memoryDao.sharedMoments().map { it.toDomain() }
     suspend fun activeLong(): List<LongTermMemory> = memoryDao.longByStatus(MemoryStatus.ACTIVE).map { it.toDomain() }
     suspend fun allLong(): List<LongTermMemory> = memoryDao.allLong().map { it.toDomain() }
 
@@ -264,7 +267,7 @@ class HerRepository(
         db.embeddingDao().deleteFor(id)
         allLong().filter { id in memoryDependencies(it) }.forEach { forgetKnowledge(it.id) }
         allShort().filter { it.sourceMessageId == id }.forEach { forgetKnowledge(it.id) }
-        if (sourceMessage != null) allLong().filter { it.deletedAt == null && it.category == EPISODE_CATEGORY && sourceMessage in memoryDependencies(it) }
+        if (sourceMessage != null) allLong().filter { it.deletedAt == null && (it.category == EPISODE_CATEGORY || it.category == MOMENT_CATEGORY) && sourceMessage in memoryDependencies(it) }
             .forEach { forgetKnowledge(it.id) }
         allUserUnderstandings().filter { it.id == id || it.sourceMessageId == id }.forEach {
             saveUserUnderstanding(it.copy(content = "", status = MemoryStatus.ARCHIVED, deletedAt = nowMillis(), updatedAt = nowMillis(), version = it.version + 1))
@@ -630,6 +633,7 @@ class HerRepository(
         db.wonderingDao().upsert(row)
     }
 
+    fun observeSharedActivities() = db.companionDao().observeActivities()
     suspend fun companionRecords() = db.companionDao().all()
     suspend fun getCompanionRecord(id: String) = db.companionDao().get(id)
     suspend fun saveCompanionRecord(item: com.her.data.db.CompanionRecord) = db.withTransaction {
@@ -693,7 +697,7 @@ class HerRepository(
         rows.filter { it.id in pending }.forEach {
             saveCompanionRecord(it.copy(content = "{}", deletedAt = nowMillis(), updatedAt = nowMillis(), version = it.version + 1))
         }
-        if (retold.isNotEmpty()) allLong().filter { it.deletedAt == null && it.category == EPISODE_CATEGORY && memoryDependencies(it).any { dep -> dep in retold } }
+        if (retold.isNotEmpty()) allLong().filter { it.deletedAt == null && (it.category == EPISODE_CATEGORY || it.category == MOMENT_CATEGORY) && memoryDependencies(it).any { dep -> dep in retold } }
             .forEach { forgetKnowledge(it.id) }
         rows.filter { it.id in pending && it.id != id && it.deletedAt == null }.map { it.id }
     }

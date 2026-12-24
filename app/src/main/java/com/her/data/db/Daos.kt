@@ -76,6 +76,9 @@ interface MemoryDao {
     @Query("SELECT * FROM long_term_memories WHERE deletedAt IS NULL AND status = :status ORDER BY importance DESC, updatedAt DESC")
     suspend fun longByStatus(status: MemoryStatus): List<LongTermMemoryEntity>
 
+    @Query("SELECT * FROM long_term_memories WHERE category = 'shared_moment' AND status = 'ACTIVE' AND deletedAt IS NULL ORDER BY createdAt DESC, id")
+    suspend fun sharedMoments(): List<LongTermMemoryEntity>
+
     @Query("SELECT * FROM long_term_memories WHERE deletedAt IS NULL")
     suspend fun allLong(): List<LongTermMemoryEntity>
 

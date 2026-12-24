@@ -80,11 +80,11 @@ Named lists (any list but `groceries`) are the exception. Their tools return an 
 
 ### Tool groups
 
-Most messages never need the money, support, learning, games or focus tools, so a chat turn starts without them. `ToolGroup` (`ToolGroups.kt`) names each group's tools and the rules that go with them. The system prompt only says what each closed group covers. `open_tools(group)` offers the group's tools from the next round and adds its rules as a system message beside her other instructions, which costs one extra model call. (The rules are not in the tool result: those are cut at 8,000 characters and dropped from long turns.)
+Most messages never need the money, support, learning, games, together or focus tools, so a chat turn starts without them. `ToolGroup` (`ToolGroups.kt`) names each group's tools and the rules that go with them. The system prompt only says what each closed group covers. `open_tools(group)` offers the group's tools from the next round and adds its rules as a system message beside her other instructions, which costs one extra model call. (The rules are not in the tool result: those are cut at 8,000 characters and dropped from long turns.)
 
 A group is open from the start of a turn when:
 
-- something in it is going on: an `ACTIVE` learning path, a game note, a running focus timer
+- something in it is going on: an `ACTIVE` learning path, a game note, a running focus timer, an active shared activity or quiet company
 - she opened it within the last 30 minutes, so "and 50 for coffee" needs no second opening
 - the turn is a retry of a message that had already opened it
 

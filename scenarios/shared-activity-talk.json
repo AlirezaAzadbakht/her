@@ -1,0 +1,42 @@
+{
+  "id": "shared-activity-talk",
+  "title": "A late night topic for two",
+  "tags": [
+    "shared-activities"
+  ],
+  "seed": {
+    "profile": {
+      "userName": "Sam",
+      "assistantName": "Her",
+      "timezone": "UTC",
+      "preferredLanguage": "English"
+    }
+  },
+  "turns": [
+    {
+      "user": "Let's have one of those late-night talks together. Pick an odd question about time for us to explore over the next few nights."
+    }
+  ],
+  "expect": {
+    "no_tool_errors": true,
+    "rows": [
+      {
+        "table": "companion_records",
+        "count": 1,
+        "where": {
+          "kind": "SHARED_ACTIVITY",
+          "mode": "TALK",
+          "status": "ACTIVE"
+        }
+      }
+    ],
+    "reply": {
+      "must_mention_any": [
+        "time",
+        "clock",
+        "past",
+        "future"
+      ]
+    }
+  }
+}

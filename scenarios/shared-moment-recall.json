@@ -1,0 +1,67 @@
+{
+  "id": "shared-moment-recall",
+  "title": "Recall a saved win in conversation",
+  "tags": [
+    "memory",
+    "rituals"
+  ],
+  "settings": {
+    "initiative": false
+  },
+  "seed": {
+    "profile": {
+      "userName": "Sam",
+      "assistantName": "Her",
+      "timezone": "UTC",
+      "preferredLanguage": "English"
+    }
+  },
+  "turns": [
+    {
+      "user": "Save this as a shared moment. I finally played the whole Moonlight Sonata from memory!"
+    },
+    {
+      "check": {
+        "rows": [
+          {
+            "table": "memories_long",
+            "count": 1,
+            "where": {
+              "category": "shared_moment",
+              "content": {
+                "contains": "Moonlight"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "advance": "9 days"
+    },
+    {
+      "user": "Tell me about one of our shared moments. What did I manage to do?"
+    }
+  ],
+  "expect": {
+    "no_tool_errors": true,
+    "rows": [
+      {
+        "table": "memories_long",
+        "count": 1,
+        "where": {
+          "category": "shared_moment",
+          "content": {
+            "contains": "Moonlight"
+          }
+        }
+      }
+    ],
+    "reply": {
+      "must_mention_any": [
+        "Moonlight",
+        "sonata"
+      ]
+    }
+  }
+}

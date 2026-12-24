@@ -68,6 +68,7 @@ suspend fun initiativeBlock(repo: HerRepository, settings: AppSettingsStore): St
     if (!app.initiativeEnabled) return "turned off in Settings"
     val now = repo.now()
     val ms = now.toInstant().toEpochMilli()
+    if (app.quietCompanyUntil > ms) return "quiet company"
     if (app.quietHours.contains(now.toLocalTime())) return "quiet hours"
     val allowance = dailyAllowance(repo.persona().associate { it.trait to it.value })
     if (allowance == 0) return "she is quiet by nature"

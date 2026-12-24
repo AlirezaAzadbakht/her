@@ -178,6 +178,7 @@ fun HerScreen(vm: HerViewModel, onOpenSettings: () -> Unit) {
     val online by vm.online.collectAsState()
     val appSettings by vm.settings.collectAsState()
     val feelingBlend by vm.feelingBlend.collectAsState()
+    var together by rememberSaveable { mutableStateOf(false) }
     var draft by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue("")) }
     // What they last sent, echoed above her until she starts answering.
     var lastSent by rememberSaveable { mutableStateOf("") }
@@ -524,6 +525,12 @@ fun HerScreen(vm: HerViewModel, onOpenSettings: () -> Unit) {
             }
         }
 
+        if (together && !busy && !canSend && reading == null) {
+            TogetherSheet(vm, onClose = { together = false }) { prompt ->
+                draft = TextFieldValue(prompt, TextRange(prompt.length))
+                together = false
+            }
+        }
         val fieldStyle = ConversationStyle.copy(
             color = scheme.onBackground,
             fontSize = 17.sp,
@@ -588,7 +595,9 @@ fun HerScreen(vm: HerViewModel, onOpenSettings: () -> Unit) {
                             )
                         }
                     }
-                    SendButton(
+                    if (!busy && !canSend && reading == null) {
+                        TogetherButton(appSettings.quietCompanyUntil) { together = true }
+                    } else SendButton(
                         visible = canSend || busy,
                         // Typed words send, as the keyboard does (a send replaces her running turn); with nothing typed it stops her.
                         stop = busy && !canSend,

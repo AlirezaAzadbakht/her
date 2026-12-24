@@ -1,0 +1,42 @@
+{
+  "id": "shared-moment-persian",
+  "title": "Recognize a spontaneous personal milestone in Persian",
+  "tags": [
+    "memory",
+    "rituals"
+  ],
+  "settings": {
+    "initiative": false
+  },
+  "seed": {
+    "profile": {
+      "userName": "Sam",
+      "assistantName": "Her",
+      "timezone": "UTC",
+      "preferredLanguage": "Persian"
+    }
+  },
+  "turns": [
+    {
+      "user": "بالاخره برای اولین بار تونستم پنج کیلومتر بدون توقف بدوم! خیلی خوشحالم!"
+    }
+  ],
+  "expect": {
+    "no_tool_errors": true,
+    "rows": [
+      {
+        "table": "memories_long",
+        "count": 1,
+        "where": {
+          "category": "shared_moment",
+          "content": {
+            "contains": "پنج کیلومتر"
+          }
+        }
+      }
+    ],
+    "reply": {
+      "language": "persian"
+    }
+  }
+}

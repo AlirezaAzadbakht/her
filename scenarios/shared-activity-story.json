@@ -1,0 +1,75 @@
+{
+  "id": "shared-activity-story",
+  "title": "Resume a fictional world a week later",
+  "tags": [
+    "shared-activities"
+  ],
+  "seed": {
+    "profile": {
+      "userName": "Sam",
+      "assistantName": "Her",
+      "timezone": "UTC",
+      "preferredLanguage": "English"
+    }
+  },
+  "turns": [
+    {
+      "user": "Let's build a story together called Tidelight. Our lighthouse keeper Mina can hear tomorrow through a coral key. Add one sentence."
+    },
+    {
+      "user": "Pause our story here for another day."
+    },
+    {
+      "check": {
+        "rows": [
+          {
+            "table": "companion_records",
+            "count": 1,
+            "where": {
+              "kind": "SHARED_ACTIVITY",
+              "mode": "STORY",
+              "status": "PAUSED",
+              "bookmark": {
+                "contains": "coral"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "advance": "7 days"
+    },
+    {
+      "user": "Continue Tidelight. Remind me what power the key has, then add a line."
+    }
+  ],
+  "expect": {
+    "no_tool_errors": true,
+    "rows": [
+      {
+        "table": "companion_records",
+        "count": 1,
+        "where": {
+          "kind": "SHARED_ACTIVITY",
+          "mode": "STORY",
+          "status": "ACTIVE"
+        }
+      }
+    ],
+    "tools_called": [
+      {
+        "name": "shared_activity",
+        "args": {
+          "action": "RESUME"
+        }
+      }
+    ],
+    "reply": {
+      "must_mention_any": [
+        "tomorrow",
+        "future"
+      ]
+    }
+  }
+}

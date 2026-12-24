@@ -5,6 +5,9 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 ## [Unreleased]
 
 ### Added
+- Tap **Together** (just the two rings on small screens) beside the empty chat box. Pick a starter, revisit Her’s last reply, keep your own note, pause or continue an activity, or start a quiet timer.
+- Read together, talk through a film, take a walk by text, explore a late-night question or build a story. Ask Her to pause and come back another day. For quiet company, tell her how long you’d like her to keep things quiet.
+- Her can keep a personal win or an inside joke in your own words. Find **Shared moments** in the Memory tab, ask her to recall one, or tap one to forget it. She may bring it up a month later if you let her write first.
 - React to Her instead of writing back: double-tap her reply for a ❤️, or tap the small heart under it for 👍 👎 😂 😮 😢 🙏. She doesn't reply to it, but she feels it and remembers it the next time you talk. Tap your reaction to change it or take it back.
 - Her notifications have a ❤️ button, so you can answer without opening the app. It takes the place of **Open**; tapping the notification still opens the app.
 - **Automatic backup**, in **Settings → Backup**. Pick a file once and Her saves over it each night something changed. Put it in cloud storage and you keep her even if you lose your phone. The file isn't encrypted, and your API keys are never in it.

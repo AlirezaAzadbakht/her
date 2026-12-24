@@ -53,6 +53,8 @@ internal fun ToolRegistry.registerUnderstandingTools() {
                 return@learningTransaction jsonObjectOf("ok" to true, "id" to replacementId, "created" to false)
             }
             val old = repo.getLong(id)?.takeIf { it.deletedAt == null }
+            if (old?.category == com.her.data.repository.MOMENT_CATEGORY)
+                throw com.her.core.ToolValidationException("Forget the shared moment and save their corrected words separately")
             val understanding = repo.getUserUnderstanding(id)?.takeIf { it.deletedAt == null }
             val short = repo.getShort(id)?.takeIf { it.deletedAt == null }
             val version = old?.version ?: understanding?.version ?: short?.version ?: throw ToolValidationException("Memory not found")

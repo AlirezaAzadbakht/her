@@ -152,6 +152,11 @@ fun SqlNavigatorScreen(vm: HerViewModel) {
     val feeling by vm.feeling.collectAsState()
     val blend by vm.feelingBlend.collectAsState()
     val persona by vm.persona.collectAsState()
+    var loadedMoments by remember { mutableStateOf<List<com.her.domain.LongTermMemory>>(emptyList()) }
+    var shown by rememberSaveable { mutableIntStateOf(RecentShown) }
+    val moments = loadedMoments
+    val visibleCount = minOf(moments.size, shown)
+    val momentRows = if (moments.isEmpty()) 0 else 1 + visibleCount + (if (moments.size > RecentShown) 1 else 0)
     var recent by remember { mutableStateOf<List<RecentMemory>?>(null) }
     var showAllRecent by rememberSaveable { mutableStateOf(false) }
     var counts by remember { mutableStateOf<MemoryCounts?>(null) }
@@ -178,6 +183,7 @@ fun SqlNavigatorScreen(vm: HerViewModel) {
     var reload by remember { mutableIntStateOf(0) }
     LaunchedEffect(latest?.id, reload) {
         withContext(Dispatchers.IO) {
+            loadedMoments = vm.sharedMoments()
             counts = browser.memoryCounts()
             recent = browser.recentMemories(RecentMore)
             topics = browser.knownTopics()
@@ -193,7 +199,7 @@ fun SqlNavigatorScreen(vm: HerViewModel) {
     }
     // Runs after the result is composed, so its item exists to scroll to.
     LaunchedEffect(reveal) {
-        if (reveal > 0) listState.animateScrollToItem(ResultIndex)
+        if (reveal > 0) listState.animateScrollToItem(ResultIndex + momentRows)
     }
     val showSkeleton by afterGrace(!tablesLoaded)
     val showRunningOrb by afterGrace(running)
@@ -236,6 +242,27 @@ fun SqlNavigatorScreen(vm: HerViewModel) {
         }
         item(key = "feeling") {
             FeelingNow(feeling, blend, counts, Modifier.padding(bottom = 12.dp))
+        }
+        if (moments.isNotEmpty()) {
+            item(key = "moments") { SectionTitle(stringResource(R.string.shared_moments)) }
+            items(visibleCount, key = { moments[it].id }) { index ->
+                val moment = moments[index]
+                val title = stringResource(R.string.shared_moments)
+                Column(Modifier.card()) {
+                    RecentRow(RecentMemory("moment", moment.content, moment.createdAt, moment.createdAt, moment.id), nowMillis()) {
+                        expanded = Detail(title, moment.content, moment.id)
+                    }
+                }
+            }
+            if (moments.size > RecentShown) item(key = "more-moments") {
+                val more = shown < moments.size
+                Text(
+                    stringResource(if (more) R.string.show_more else R.string.show_less),
+                    color = scheme.primary, fontSize = 13.sp,
+                    modifier = Modifier.fillMaxWidth().clickable { shown = if (more) shown + RecentMore else RecentShown }
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                )
+            }
         }
         item(key = "recent") {
             Column {
@@ -535,6 +562,7 @@ private fun topicName(key: String) = key.replace('_', ' ').replaceFirstChar { it
 private fun RecentRow(memory: RecentMemory, now: Long, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val verb = when {
+        memory.kind == "moment" -> stringResource(R.string.your_words)
         memory.updatedAt - memory.createdAt > DateUtils.MINUTE_IN_MILLIS -> stringResource(R.string.memory_updated)
         memory.kind == "learnt" -> stringResource(R.string.memory_learnt)
         memory.kind == "noted" -> stringResource(R.string.memory_noted)
@@ -551,7 +579,7 @@ private fun RecentRow(memory: RecentMemory, now: Long, onClick: () -> Unit) {
             memory.content,
             color = scheme.onBackground,
             style = ownScriptStyle(MaterialTheme.typography.bodyLarge),
-            maxLines = 2,
+            maxLines = if (memory.kind == "moment") 3 else 2,
             overflow = TextOverflow.Ellipsis,
         )
         Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {

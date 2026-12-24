@@ -49,7 +49,7 @@ object Receipts {
             "remember" -> Triple(
                 if (payload.optString("scope") == "long_term") "long_term_memories" else "short_term_memories",
                 "remembered “${text("content")}”",
-                true,
+                !payload.optBoolean("existing"),
             )
             "add_grocery" -> Triple("groceries", "added ${text("name")} to $list", created)
             "create_task" -> Triple("tasks", "task: ${text("title")}", true)

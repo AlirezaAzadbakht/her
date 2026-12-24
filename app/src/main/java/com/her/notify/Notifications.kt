@@ -51,6 +51,9 @@ class NotificationPolicy(private val settings: AppSettingsStore) {
         if (app.focus?.isWork == true && !urgent) {
             return NotifyDecision(false, "focusing", key)
         }
+        if (app.quietCompanyUntil > now.toInstant().toEpochMilli() && !urgent) {
+            return NotifyDecision(false, "quiet company", key)
+        }
         if (app.lowDemandUntil > now.toInstant().toEpochMilli() && !urgent) {
             return NotifyDecision(false, "low demand", key)
         }

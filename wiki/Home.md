@@ -63,4 +63,5 @@ The model proposes tool calls. The app validates schemas, enforces budgets, perm
 
 - [Money](Money.md): spending log, limits, who owes whom, bills, savings and help weighing a purchase.
 
+- [Shared activities](Shared-activities.md) covers spending time together, saving a place and asking for quiet company.
 - [Games](Games.md): text games in chat, the private game note that keeps her honest, and what is never saved.
