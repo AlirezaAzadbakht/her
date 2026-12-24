@@ -334,6 +334,10 @@
     <string name="upcoming">پیش رو</string>
     <string name="overdue">عقب افتاده</string>
     <string name="later">بعدتر</string>
+    <string name="reply">پاسخ</string>
+    <string name="skip">رد شدن</string>
+    <string name="focus_round">تمرکز · دور %1$d از %2$d</string>
+    <string name="focus_break">استراحت · %1$d دقیقه</string>
     <string name="upcoming_empty">هیچ چیز موعدی ندارد. با زدن روی یک کار یا مورد، موعد بگذارید.</string>
     <string name="today_empty">برای امروز چیزی نیست. روی ستارهٔ یک کار یا مورد بزن تا اینجا بیاید.</string>
     <string name="starred">ستاره‌دار</string>

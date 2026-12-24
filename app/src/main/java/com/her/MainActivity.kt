@@ -97,6 +97,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        if (!isChangingConfigurations) vm.finishOutside()
         // ponytail: locks on every leave, even a trip to the dialer she opened; add a grace period if that annoys.
         if (!isChangingConfigurations && !prompting) {
             vm.lock()

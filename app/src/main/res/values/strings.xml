@@ -335,6 +335,10 @@
     <string name="upcoming">Upcoming</string>
     <string name="overdue">Overdue</string>
     <string name="later">Later</string>
+    <string name="reply">Reply</string>
+    <string name="skip">Skip</string>
+    <string name="focus_round">Focus · round %1$d of %2$d</string>
+    <string name="focus_break">Break · %1$d min</string>
     <string name="upcoming_empty">Nothing has a due date. Set one by tapping a task or item.</string>
     <string name="today_empty">Nothing for today. Tap the star on a task or item to pin it here.</string>
     <string name="starred">Starred</string>

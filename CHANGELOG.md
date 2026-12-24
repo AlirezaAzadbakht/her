@@ -23,6 +23,10 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 ### Fixed
 - Her no longer closes every time you open her when your phone loses the key that protects your model settings, as can happen after moving to a new phone. She opens with everything she knows, and you connect the model again in **Settings → Her mind**.
 - The **Web search API key** in Settings is now stored encrypted, like your model's key. Before, it was kept on the phone in plain text.
+- When you reply to one of Her's notifications, or write to her from the widget, her answer now comes as a notification. Before, it waited in the app without a sound.
+- Leave while Her is answering and she finishes, then sends you the answer as a notification. Before, closing the app could leave your message unanswered until something woke her.
+- **Stop** now stops Her whenever she is answering. Before, it did nothing when she had picked up a waiting message by herself as you opened the app.
+- **Reply**, **Later** and **Skip** on her notifications, and the focus timer's title, are now in the app's language, not always English.
 
 ## [0.3.6] - 2026-12-12
 
