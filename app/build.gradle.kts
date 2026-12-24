@@ -147,6 +147,8 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.androidx.room.testing)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
 }
 
 val robolectricRuntime = configurations.create("robolectricRuntime")
@@ -197,6 +199,7 @@ afterEvaluate {
             showStandardStreams = true
             events("passed", "skipped", "failed", "standardOut", "standardError")
         }
-        timeout.set(Duration.ofMinutes(45))
+        // Replaying the 30 in CI takes a minute; the whole pool, live and by hand, can take over an hour.
+        timeout.set(Duration.ofMinutes(170))
     }
 }

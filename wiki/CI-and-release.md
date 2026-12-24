@@ -17,11 +17,9 @@ In-progress runs on the same ref are cancelled, **except** tag pushes.
 
 A merge to `main` is not rebuilt: `build` is a strict required check, so the PR already built the exact tree that lands.
 
-## Live scenarios
+## No live tests
 
-`.github/workflows/live-scenarios.yml` runs the scenario pool against a real model every Saturday at 01:00 UTC on `dev`, and by hand from the Actions tab with an optional `filter` and `attempts`. The cassette replay in `build` cannot see a prompt change, because its fingerprints leave system text out; this run can. It costs tokens, never gates a merge, and uploads the HTML report as the `scenario-report` artifact.
-
-It needs three repository secrets, the same names as the local `.env`: `LLM_API_BASE_URL`, `LLM_MODEL_IDENTIFIER`, `LLM_API_SECRET_KEY`. Without them the job fails at its first step.
+CI never calls a real model, so it needs no model key and spends no tokens. `build` replays the `ci-core` scenarios from their cassettes, and that can't see a prompt change, because the fingerprints leave system text out. After changing a prompt or a tool, and before a release, run live scenarios by hand on your own machine; see [Scenario engine](Scenario-engine.md#how-to-run).
 
 ## Build job
 
