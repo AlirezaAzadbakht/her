@@ -37,8 +37,11 @@ import java.io.IOException
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -113,6 +116,8 @@ class AgentOrchestrator(
     private val weatherNote: suspend () -> String? = { null },
     /** Photos waiting to go, let go once she has answered them. */
     private val attachments: com.her.data.remote.Attachments? = null,
+    /** Whether they can see her now. When they can't, her answer goes out as a notification too. */
+    private val onScreen: () -> Boolean = { true },
 ) {
     // ponytail: one lock for every run; a waiting chat makes a background run stop at its next round,
     // so chat waits at most one background call. Cancel that in-flight call too if one round is still too long.
@@ -140,11 +145,28 @@ class AgentOrchestrator(
             chatWaiting.decrementAndGet()
         }
         try {
-            return sendPending()
+            return coroutineScope {
+                val answer = async { sendPending() }
+                answering = answer
+                try {
+                    answer.await()
+                } catch (e: CancellationException) {
+                    // Only the answer was stopped, so whoever asked for it goes on; if they were cancelled, so is this scope.
+                    ensureActive()
+                    null
+                }
+            }
         } finally {
+            answering = null
             runMutex.unlock()
         }
     }
+
+    /** The answer being written now, whoever asked for it: the screen, the outbox job, or her catching up as the app opens. */
+    @Volatile private var answering: Job? = null
+
+    /** Stops that answer, or returns null when there is none. The messages it was for stay pending. */
+    fun stopAnswering(): Job? = answering?.also { it.cancel() }
 
     private suspend fun sendPending(): TurnResult? {
         val pending = repo.pendingUserMessages()
@@ -163,8 +185,12 @@ class AgentOrchestrator(
         if (!result.failed) {
             repo.markSent(pending.map { it.id })
             attachments?.delete(pending.flatMap { it.imageNames() })
-            // The reply is already on screen; feeling how the message landed comes after it.
-            result.assistantText?.let { appraiser?.appraise(pending, it) }
+            result.assistantText?.let { answer ->
+                // They replied from a notification or the widget, or left before she was done.
+                if (!onScreen()) notifier.showAnswer(answer)
+                // The reply is already out; feeling how the message landed comes after it.
+                appraiser?.appraise(pending, answer)
+            }
         }
         return result
     }

@@ -303,6 +303,14 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * They left while she was answering. The queued job waits for that answer, and gives it itself if Android closes the
+     * app first; either way it reaches them as a notification.
+     */
+    fun finishOutside() {
+        if (turnJob?.isActive == true || turnState.value !is TurnState.Idle) graph.scheduler.enqueueOutbox()
+    }
+
     /** Words Stop took back, for the composer to put back; null once it has. */
     val withdrawn = MutableStateFlow<String?>(null)
 
@@ -311,16 +319,21 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
      * so they can be changed, and don't go out silently with the next message.
      */
     fun cancelTurn() {
-        val job = turnJob ?: return
-        job.cancel()
+        val job = turnJob?.takeIf { it.isActive }
+        val answer = graph.orchestrator.stopAnswering()
+        if (job == null && answer == null) return
+        job?.cancel()
         viewModelScope.launch(Dispatchers.IO) {
-            job.join()
+            answer?.join()
+            job?.join()
             val pending = graph.repo.pendingUserMessages()
             if (pending.isEmpty()) return@launch
             // She already answered them, and only marking them sent was cut short: leave them.
             if ((latestAssistant.value?.createdAt ?: 0L) >= pending.first().createdAt) return@launch
             val now = nowMillis()
             pending.forEach { graph.repo.saveMessage(it.copy(deletedAt = now, updatedAt = now)) }
+            // The queued job may have taken them up in that moment; there is nothing left for it to answer.
+            graph.orchestrator.stopAnswering()
             val files = pending.mapNotNull { message ->
                 message.metadataJson?.let { runCatching { JSONObject(it).optString("shared") }.getOrNull() }?.takeIf { it.isNotEmpty() }
                     ?.let { SharedItem(null, it, message.imageNames()) }

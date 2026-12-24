@@ -27,6 +27,7 @@ import com.her.focus.FocusSession
 import com.her.reminders.ReminderDelivery
 import com.her.reminders.rearmAll
 import com.her.reminders.syncDueReminders
+import com.her.ui.markdown.markdownToPlain
 import java.time.ZonedDateTime
 
 data class NotifyDecision(
@@ -207,7 +208,8 @@ open class Notifier(private val context: Context) {
             Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val title = if (session.isWork) "Focus · round ${session.round} of ${session.rounds}" else "Break · ${session.breakMin} min"
+        val title = if (session.isWork) context.getString(R.string.focus_round, session.round, session.rounds)
+            else context.getString(R.string.focus_break, session.breakMin)
         val notification = NotificationCompat.Builder(context, FOCUS_CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(context.getColor(R.color.her_accent))
@@ -221,8 +223,8 @@ open class Notifier(private val context: Context) {
             .setOngoing(true)
             .setSilent(!alert)
             .setContentIntent(open)
-            .addAction(0, "Skip", FocusReceiver.intent(context, FocusReceiver.ACTION_SKIP))
-            .addAction(0, "Stop", FocusReceiver.intent(context, FocusReceiver.ACTION_STOP))
+            .addAction(0, context.getString(R.string.skip), FocusReceiver.intent(context, FocusReceiver.ACTION_SKIP))
+            .addAction(0, context.getString(R.string.stop), FocusReceiver.intent(context, FocusReceiver.ACTION_STOP))
             .build()
         try {
             NotificationManagerCompat.from(context).notify(FOCUS_NOTIFICATION_ID, notification)
@@ -234,7 +236,18 @@ open class Notifier(private val context: Context) {
         NotificationManagerCompat.from(context).cancel(FOCUS_NOTIFICATION_ID)
     }
 
-    open fun show(text: String, briefing: Boolean) {
+    /** Something she says on her own: a nudge, the morning note, an opening. */
+    open fun show(text: String, briefing: Boolean) = post(text, if (briefing) BRIEFING_CHANNEL else CHANNEL, nudge = true)
+
+    /**
+     * Her answer to something they wrote, when they can't see her screen. Swiping it away says nothing about her, so it
+     * isn't counted like an ignored nudge, and there is nothing to put off for later.
+     */
+    open fun showAnswer(text: String) = post(text, CHANNEL, nudge = false)
+
+    private fun post(text: String, channel: String, nudge: Boolean) {
+        // Plain words in the shade; the buttons keep what she wrote, since a heart finds its message by it.
+        val shown = markdownToPlain(text)
         val open = PendingIntent.getActivity(
             context,
             1,
@@ -264,21 +277,20 @@ open class Notifier(private val context: Context) {
         val dismiss = PendingIntent.getBroadcast(context, 4,
             Intent(context, NotificationActionReceiver::class.java).setAction(ACTION_DISMISS).putExtra(EXTRA_NOTICE, companionNoticeKey),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val replyAction = NotificationCompat.Action.Builder(0, "Reply", reply)
-            .addRemoteInput(RemoteInput.Builder(KEY_REPLY).setLabel("Reply").build())
+        val replyAction = NotificationCompat.Action.Builder(0, context.getString(R.string.reply), reply)
+            .addRemoteInput(RemoteInput.Builder(KEY_REPLY).setLabel(context.getString(R.string.reply)).build())
             .setAllowGeneratedReplies(false)
             .build()
-        val notification = NotificationCompat.Builder(context, if (briefing) BRIEFING_CHANNEL else CHANNEL)
+        val notification = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(context.getColor(R.color.her_accent))
             .setContentTitle("Her")
-            .setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentText(shown)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(shown))
             .setContentIntent(open)
             .setAutoCancel(true)
-            .setDeleteIntent(dismiss)
             .addAction(replyAction)
-            .addAction(0, "Later", later)
+            .apply { if (nudge) setDeleteIntent(dismiss).addAction(0, context.getString(R.string.later), later) }
             .addAction(0, com.her.feelings.HEART, heart)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()

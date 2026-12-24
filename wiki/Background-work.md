@@ -91,6 +91,10 @@ Actions on a notification:
 - **❤️**: reacts to that message without opening the app or starting a reply. See [Reactions](Emotional-understanding.md#reactions).
 - Tapping the notification itself opens the app.
 
+Her answer to a message comes as a notification too when they can't see her screen (`herOnScreen()`): after **Reply**, after a note from the widget, or when they leave while she is answering. `Notifier.showAnswer` posts it with **Reply** and ❤️ only. Swiping it away is not counted in `swipedNudges`. It ignores quiet hours, since they wrote first.
+
+When they leave mid-answer, `MainActivity.onStop` queues `OutboxWorker`. It waits on the run lock, so it finds nothing to do when the app finishes the answer itself, and answers instead if Android closes the app first. **Stop** calls `AgentOrchestrator.stopAnswering()`, which ends the answer whoever asked for it: the screen, that job, or the app catching up on waiting messages as it opens.
+
 The morning briefing posts on its own **Morning briefing** channel, so hourly nudges can be muted in system settings without losing it. Alarms she rings use **Alarms**, and a running pomodoro uses **Focus**; see [Agent](Agent.md#focus-pomodoro).
 
 `NotificationActions.decide` holds that logic so it is unit-tested without Android. The hourly quiet-hours check uses the profile timezone, like the rest of the agent.

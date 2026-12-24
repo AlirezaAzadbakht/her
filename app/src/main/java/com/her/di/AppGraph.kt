@@ -27,6 +27,7 @@ import com.her.notify.Notifier
 import com.her.reminders.AndroidReminderAlarms
 import com.her.reminders.ReminderDelivery
 import com.her.reminders.SystemAlarmClock
+import com.her.reminders.herOnScreen
 import com.her.work.Scheduler
 import java.util.concurrent.Executors
 
@@ -84,7 +85,7 @@ class AppGraph(context: Context) {
             appraiser = FastAppraiser(repo, llm) { secure.read() },
             weekStart = { java.time.temporal.WeekFields.of(java.util.Locale.getDefault()).firstDayOfWeek },
             weatherNote = { location.weatherPoint(fresh = false)?.let { (lat, lng) -> weather.forecast(lat, lng) }?.toString() },
-            attachments = attachments)
+            attachments = attachments, onScreen = ::herOnScreen)
     }
 
     /** A message written outside the app (notification reply, widget): queue it and let the outbox worker send it. */
