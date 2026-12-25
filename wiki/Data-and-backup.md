@@ -63,7 +63,7 @@ Saved places hold precise coordinates, and they travel in `her.db` like everythi
 **Automatic backup** is a switch in the same card. It opens the `CreateDocument` picker once, keeps a persistable permission to that one file, and saves there right away. After that `NightlyWorker` calls `Backup.auto`, before the model and battery checks, so it also runs on nights she doesn't. The settings are `autoBackupUri`, `autoBackupAt`, `autoBackupBytes` and `autoBackupProblem`; they belong to this phone and stay out of the backup.
 
 - It saves only when a row in one of `LIVING_TABLES` (chat, tasks, lists, commitments, open loops, companion records) changed since the last save.
-- The zip is written to the cache first. It replaces the older copy only if the live database passes `PRAGMA quick_check` and the zip is at least half the size of the last one. Room swaps a corrupt database for an empty one, and that must not overwrite the good copy.
+- The zip is written to the cache first. It replaces the older copy only if the live database passes `PRAGMA quick_check` and the zip is at least half the size of the last one. Room swaps a corrupt database for an empty one, and that must not overwrite the good copy. `pruneLogs` runs just before and takes what it clears from messages off that last size, so a big clean-up isn't mistaken for a wiped database.
 - A failure leaves the older copy and shows under the switch until a later save works. Turning the switch off and on again starts over with a new file and no size to compare.
 
 Import never touches the live database directly:

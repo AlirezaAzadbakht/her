@@ -1,6 +1,7 @@
 package com.her.data.repository
 
 import androidx.room.withTransaction
+import com.her.agent.runner.TurnWrites
 import com.her.data.db.LearningRecord
 
 import com.her.core.QuietHours
@@ -791,6 +792,17 @@ class HerRepository(
         db.logDao().pruneActivity(before)
         db.logDao().pruneDebug(before)
         db.logDao().pruneRuns(before)
+        // A message keeps the same copies for a retry. She drops them as she answers, but not from one they stopped,
+        // one an older version answered, or one that came back with an old backup.
+        var cleared = 0L
+        chatDao.settledWithTurnWrites().forEach { id ->
+            val old = chatDao.get(id)?.metadataJson.orEmpty()
+            val kept = TurnWrites.drop(old)
+            chatDao.setMetadata(id, kept, nowMillis())
+            cleared += old.length - kept.orEmpty().length
+        }
+        // The automatic backup takes a much smaller copy for a wiped database, so it has to know this much went on purpose.
+        if (cleared > 0) settings.update { it.copy(autoBackupBytes = (it.autoBackupBytes - cleared).coerceAtLeast(0)) }
     }
 
     fun observeActivity(limit: Int = 80) = db.logDao().observeActivity(limit).map { it.map { e -> e.toDomain() } }

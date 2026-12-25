@@ -30,6 +30,13 @@ interface ChatDao {
     @Query("UPDATE chat_messages SET status = :status, updatedAt = :at, version = version + 1 WHERE id IN (:ids)")
     suspend fun markStatus(ids: List<String>, status: MessageStatus, at: Long)
 
+    // Everything [pending] leaves out: no retry will come for these, so the tool results kept for one are only a copy.
+    @Query("SELECT id FROM chat_messages WHERE metadataJson LIKE '%\"turnWrites\"%' AND NOT (status = 'PENDING' AND deletedAt IS NULL)")
+    suspend fun settledWithTurnWrites(): List<String>
+
+    @Query("UPDATE chat_messages SET metadataJson = :metadataJson, updatedAt = :at, version = version + 1 WHERE id = :id")
+    suspend fun setMetadata(id: String, metadataJson: String?, at: Long)
+
     @Query("SELECT * FROM chat_messages WHERE id = :id LIMIT 1")
     suspend fun get(id: String): ChatMessageEntity?
 
