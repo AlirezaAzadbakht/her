@@ -1,0 +1,26 @@
+{
+  "id": "guide-shared-activities",
+  "title": "Explain how to pause and resume a book",
+  "tags": [
+    "shared-activities"
+  ],
+  "seed": {
+    "profile": {
+      "userName": "Sam",
+      "assistantName": "Her",
+      "timezone": "UTC",
+      "preferredLanguage": "English"
+    }
+  },
+  "turns": [
+    {
+      "user": "Where do I tap to find a book we paused, and how do I pick it up again?"
+    }
+  ],
+  "expect": {
+    "no_tool_errors": true,
+    "reply": {
+      "judge": "She points to the Together or two rings button by the empty chat box and explains how to continue a saved book. No fictional screens or controls."
+    }
+  }
+}

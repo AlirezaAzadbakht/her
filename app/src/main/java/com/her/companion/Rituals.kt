@@ -31,6 +31,10 @@ internal suspend fun rituals(repo: HerRepository, settings: AppSettingsStore, la
     val today = now.toLocalDate()
     val profile = repo.getProfile()
     return buildList {
+        // One opportunity per moment, on the local calendar. The usual initiative limits still apply.
+        repo.sharedMoments().firstOrNull {
+            Instant.ofEpochMilli(it.createdAt).atZone(now.zone).toLocalDate().plusMonths(1) == today
+        }?.let { add(Opening(it.id, "A month ago they wrote: “${it.content}”")) }
         profile.firstUseDate?.let { first ->
             val met = Instant.ofEpochMilli(first).atZone(now.zone).toLocalDate()
             val months = ChronoUnit.MONTHS.between(met, today)
@@ -40,7 +44,7 @@ internal suspend fun rituals(repo: HerRepository, settings: AppSettingsStore, la
         }
         val yearAgo = today.minusYears(1)
         repo.userMessagesBetween(yearAgo.atStartOfDay(now.zone).toInstant().toEpochMilli(), yearAgo.plusDays(1).atStartOfDay(now.zone).toInstant().toEpochMilli())
-            .filter { it.content.length >= YEAR_AGO_MIN_CHARS && !repo.knowledgeForgotten(it.id) }
+            .filter { it.content.length >= YEAR_AGO_MIN_CHARS && !repo.knowledgeForgotten(it.id) && !repo.knowledgeForgotten("moment:${it.id}") }
             .maxByOrNull { it.content.length }
             ?.let { add(Opening("yearago:${it.id}", "A year ago today they wrote: “${it.content.take(200)}”")) }
         // Bedtime is what they told her, else when her quiet hours begin.
@@ -55,6 +59,7 @@ internal suspend fun rituals(repo: HerRepository, settings: AppSettingsStore, la
 
 /** How to use the ritual openings, added only when one is offered. */
 internal fun ritualGuide(openings: List<Opening>): String = buildString {
+    if (openings.any { it.about.startsWith("moment:") }) append("\nA moment: opening is a shared memory. Only if still joyful and welcome, recall it briefly in their language. Skip anything sensitive, painful or private. Never embellish or ask for an update.")
     if (openings.any { it.about == GOODNIGHT }) append("\nA goodnight is one short warm line that picks up something from today; no question, nothing to answer.")
     if (openings.any { it.about.startsWith("together:") }) append("\nA together: opening marks how long you've known each other: say it in a line or two, warmly, from what you actually know of them; never invent shared moments.")
     if (openings.any { it.about.startsWith("yearago:") }) append("\nA yearago: opening is what they told you a year ago today: bring it up gently and ask how it turned out or how things look now. Skip it if it was painful or private.")

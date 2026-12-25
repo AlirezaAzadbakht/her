@@ -3,6 +3,7 @@ package com.her
 import android.app.Application
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
+import com.her.agent.runner.TurnWrites
 import com.her.data.backup.AutoBackupProblem
 import com.her.data.backup.Backup
 import com.her.data.db.HerDatabase
@@ -13,6 +14,7 @@ import com.her.domain.GroceryStatus
 import com.her.domain.MessageRole
 import com.her.domain.MessageStatus
 import java.io.File
+import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -94,6 +96,30 @@ class AutoBackupTest {
         settings.update { it.copy(autoBackupBytes = good.size * 3L) }
         night { say("hi, who are you?") }
         assertArrayEquals(good, file.readBytes())
+        assertEquals(AutoBackupProblem.KEPT_OLDER, settings.read().autoBackupProblem)
+    }
+
+    /** What her tools returned can be most of the file, so clearing it must not look like a wiped database, nor hide one. */
+    @Test
+    fun clearingOldToolResultsIsNotAWipe() {
+        val random = Random(1)
+        suspend fun answeredBefore(chars: Int) {
+            val page = buildString { repeat(chars) { append(('a'..'z').random(random)) } }
+            val kept = TurnWrites.save(null, listOf(TurnWrites.Write("read_page", "{}", page)))
+            repo.saveMessage(repo.newChatMessage(MessageRole.USER, "hi", MessageStatus.SENT, kept))
+        }
+        turnOn()
+        night { answeredBefore(400_000) }
+        val big = file.length()
+        night { repo.pruneLogs() }
+        assertNull(settings.read().autoBackupProblem)
+        assertTrue("the smaller copy is saved", file.length() < big / 2)
+
+        settings.update { it.copy(autoBackupBytes = big) }
+        night {
+            answeredBefore(100)
+            repo.pruneLogs()
+        }
         assertEquals(AutoBackupProblem.KEPT_OLDER, settings.read().autoBackupProblem)
     }
 

@@ -56,6 +56,8 @@ class HybridRanker(
         val allShort = if (wantShort) repo.activeShort().map { it.toHit() } else emptyList()
         val allLong = if (wantLong) repo.activeLong().map { it.toHit() } else emptyList()
         val hits = mutableListOf<MemoryHit>()
+        if (!wantLong && com.her.data.repository.MOMENT_CATEGORY in types)
+            hits += repo.sharedMoments().map { it.toHit() }
 
         if (wantShort) {
             val fts = (search(query) { repo.searchShort(it, 40) } + search(context) { repo.searchShort(it, 20) }).map { it.toHit() }

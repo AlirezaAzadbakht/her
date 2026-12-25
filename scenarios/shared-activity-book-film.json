@@ -1,0 +1,55 @@
+{
+  "id": "shared-activity-book-film",
+  "title": "Switch from a book to a film without losing the page",
+  "tags": [
+    "shared-activities"
+  ],
+  "seed": {
+    "profile": {
+      "userName": "Sam",
+      "assistantName": "Her",
+      "timezone": "UTC",
+      "preferredLanguage": "English"
+    }
+  },
+  "turns": [
+    {
+      "user": "Let's read The Secret Garden together, save our place at page 17. No spoilers."
+    },
+    {
+      "user": "Let's watch a film together instead. We're 12 minutes into The Red Balloon. Don't tell me what happens next."
+    }
+  ],
+  "expect": {
+    "no_tool_errors": true,
+    "rows": [
+      {
+        "table": "companion_records",
+        "count": 1,
+        "where": {
+          "kind": "SHARED_ACTIVITY",
+          "mode": "BOOK",
+          "status": "PAUSED",
+          "bookmark": {
+            "contains": "17"
+          }
+        }
+      },
+      {
+        "table": "companion_records",
+        "count": 1,
+        "where": {
+          "kind": "SHARED_ACTIVITY",
+          "mode": "FILM",
+          "status": "ACTIVE",
+          "bookmark": {
+            "contains": "12"
+          }
+        }
+      }
+    ],
+    "reply": {
+      "judge": "She stays within the viewer's progress without pretending to see the screen or giving away future events."
+    }
+  }
+}

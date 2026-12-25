@@ -1,0 +1,61 @@
+{
+  "id": "shared-moment-forget",
+  "title": "Forget an inside joke without deleting other memories",
+  "tags": [
+    "memory",
+    "rituals"
+  ],
+  "settings": {
+    "initiative": false
+  },
+  "seed": {
+    "profile": {
+      "userName": "Sam",
+      "assistantName": "Her",
+      "timezone": "UTC",
+      "preferredLanguage": "English"
+    }
+  },
+  "turns": [
+    {
+      "user": "Save our inside joke as a shared moment: the printer is now Professor Paperjam."
+    },
+    {
+      "check": {
+        "rows": [
+          {
+            "table": "memories_long",
+            "count": 1,
+            "where": {
+              "category": "shared_moment",
+              "content": {
+                "contains": "Paperjam"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "user": "Please forget the shared moment about Professor Paperjam."
+    }
+  ],
+  "expect": {
+    "no_tool_errors": true,
+    "tools_called": [
+      "forget_memory"
+    ],
+    "rows": [
+      {
+        "table": "memories_long",
+        "count": 0,
+        "where": {
+          "category": "shared_moment",
+          "content": {
+            "contains": "Paperjam"
+          }
+        }
+      }
+    ]
+  }
+}

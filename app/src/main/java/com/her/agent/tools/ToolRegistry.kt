@@ -129,7 +129,7 @@ open class ToolRegistry(
             }
             if (name == "update_user_profile") reminderAlarms.rearmAll(repo)
             if (name in DUE_DATE_WRITES) reminderAlarms.syncDueReminders(repo)
-            repo.logActivity("tool", name, if (name in companionToolNames || name in wonderingToolNames || name in understandingToolNames || name in supportToolNames || name in emotionalToolNames) null else payload.toString().take(2000))
+            repo.logActivity("tool", name, if (name == SHARED_ACTIVITY || name in companionToolNames || name in wonderingToolNames || name in understandingToolNames || name in supportToolNames || name in emotionalToolNames) null else payload.toString().take(2000))
             ToolResult(name, payload.optBoolean("ok", true), payload.toString())
         } catch (e: ToolValidationException) {
             ToolResult(name, false, jsonObjectOf("ok" to false, "error" to e.message).toString())
@@ -253,6 +253,7 @@ open class ToolRegistry(
         registerMoneyExtras()
         registerContactTools()
         registerGameTools()
+        registerSharedActivity()
         registerEnergyTools()
         registerHealthTools()
         registerAppGuideTools()
@@ -442,7 +443,7 @@ internal val AUTONOMOUS_BLOCKED_TOOLS = setOf("forget_memory", "delete_calendar_
  * reminder ends up completing, moving or rewriting something nobody asked it to touch.
  */
 internal val USER_RECORD_WRITES = setOf(
-    "log_energy", "set_low_demand", "log_medication",
+    SHARED_ACTIVITY, "log_energy", "set_low_demand", "log_medication",
     "update_person", "update_project", "create_goal", "update_goal",
     "create_task", "update_task", "create_commitment", "update_commitment",
     "create_routine", "update_routine", "create_important_date", "update_important_date",

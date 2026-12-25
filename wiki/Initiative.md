@@ -4,6 +4,12 @@ Her may start a conversation when nothing is due: to follow up on something they
 
 The code is `companion/Initiative.kt`. The hourly pass is the only place she starts a conversation. Settings → Quiet hours & reminders → **She writes first** turns it off (`initiativeEnabled`, on by default, kept in backups).
 
+## Shared moments
+
+Try “Save this as a shared moment. I finally played the whole song without stopping!” Her can also pick out a happy milestone or an inside joke during chat. She keeps one exact excerpt per message, up to 280 characters. Ask “What was one of our shared moments?” or open **Memory → Shared moments** after the first one is saved.
+
+Tap a moment and choose **Forget this** to remove it. That also excludes its message from the yearly look back. The original conversation remains. Turning off initiative stops unsolicited monthly recollections.
+
 ## How often: her traits
 
 She may start `round(3 × mean(warmth, curiosity, expressiveness))` conversations a day, from 0 to 3, counted on the profile clock:
@@ -46,10 +52,11 @@ A trait that changes over the nights changes this too. See [Personality](Persona
 | `silence` | Their last message is 24 hours old or more |
 | `goodnight` | They wrote today and bedtime is within the hour: their `typicalSleepTime` if it parses as a time, else when quiet hours begin. Unlike the others, it may be offered again the next evening |
 | `together:<months>` | Today is 1 month, 6 months or a whole number of years since `firstUseDate` |
+| `moment:<messageId>` | A shared moment from one calendar month ago, only if still joyful and welcome |
 | `yearago:<messageId>` | Their longest message (40+ characters, not forgotten) from this date a year ago |
 | `checkin` | Two of her openings in a row met silence (not a swipe). When this applies it is the only opening |
 
-An opening she used in the last 3 days is not offered again, except `checkin` and `goodnight`. One that went unanswered (an `UNANSWERED:<messageId>` event, by silence or a swipe) rests 14 days instead, except `silence` and `goodnight`. A backup showed her asking about the same worry three times in nine days, the first two unanswered. The message is looked up by the id in the event, since a busy chat pushes a week-old opening out of the 80-message scan. The last three are the rituals in `companion/Rituals.kt`; `ritualGuide` adds how to use each one to the prompt only when it is offered. The 12-hour rest keeps her from raising a topic they just talked about, which live runs showed she would otherwise do a few hours after asking about it in chat.
+An opening she used in the last 3 days is not offered again, except `checkin` and `goodnight`. One that went unanswered (an `UNANSWERED:<messageId>` event, by silence or a swipe) rests 14 days instead, except `silence` and `goodnight`. A backup showed her asking about the same worry three times in nine days, the first two unanswered. The message is looked up by the id in the event, since a busy chat pushes a week-old opening out of the 80-message scan. The last four are the rituals in `companion/Rituals.kt`; `ritualGuide` adds how to use each one to the prompt only when it is offered. The 12-hour rest keeps her from raising a topic they just talked about, which live runs showed she would otherwise do a few hours after asking about it in chat.
 
 ## How the hourly pass uses them
 

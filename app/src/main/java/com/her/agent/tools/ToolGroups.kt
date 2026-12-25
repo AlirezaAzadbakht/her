@@ -2,6 +2,7 @@ package com.her.agent.tools
 
 import com.her.agent.prompt.Identity
 import com.her.companion.CompanionInstructions
+import com.her.companion.sharedActivities
 import com.her.core.ToolValidationException
 import com.her.core.requiredString
 import com.her.data.repository.HerRepository
@@ -30,7 +31,8 @@ internal enum class ToolGroup(val covers: String, val tools: Set<String>) {
         "teaching a subject over time, not a quick question: roadmap, lessons, exercises, reviews",
         setOf("get_learning", "save_learning_path", "save_learning_lesson", "set_learning_exercise", "record_learning_answer", "send_learning_reminder"),
     ),
-    GAMES("20 Questions, hangman, riddles, word chain, Esm-Famil, two truths and a lie, trivia, a story together. In an easy chat you may offer one, at most once a day, not soon after a no", setOf("hangman")),
+    TOGETHER("shared activities: reading a book, watching a film, walking by text, late-night talks, co-writing a story, quiet company, pausing or resuming a bookmark", setOf(SHARED_ACTIVITY)),
+    GAMES("20 Questions, hangman, riddles, word chain, Esm-Famil, two truths and a lie, trivia. In an easy chat you may offer one, at most once a day, not soon after a no", setOf("hangman")),
     FOCUS("a pomodoro or timed focus session", setOf("start_focus", "stop_focus"));
 
     val rules: String
@@ -38,6 +40,7 @@ internal enum class ToolGroup(val covers: String, val tools: Set<String>) {
             MONEY -> Identity.MONEY_RULES
             SUPPORT -> Identity.DELEGATION_RULES + "\n\n" + CompanionInstructions.GROUP
             LEARNING -> LearningInstructions.SYSTEM.trim()
+            TOGETHER -> Identity.TOGETHER_RULES
             GAMES -> Identity.GAME_RULES
             FOCUS -> Identity.FOCUS_RULES
         }
@@ -56,6 +59,8 @@ internal enum class ToolGroup(val covers: String, val tools: Set<String>) {
             retried.forEach { args -> runCatching { JSONObject(args).optString("group") }.getOrNull()?.let(::of)?.let { add(it) } }
             if (repo.learningRecords().any { it.kind == "PATH" && it.data().optString("status") == "ACTIVE" }) add(LEARNING)
             if (repo.agentState().any { it.kind == Identity.GAME_KIND && !it.content.startsWith("No game") }) add(GAMES)
+            if (settings.read().quietCompanyUntil > repo.clock.nowMillis() ||
+                repo.sharedActivities().any { it.data().optString("status") == "ACTIVE" }) add(TOGETHER)
             if (settings.read().focus != null) add(FOCUS)
         }
 

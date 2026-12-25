@@ -178,6 +178,7 @@ fun HerScreen(vm: HerViewModel, onOpenSettings: () -> Unit) {
     val online by vm.online.collectAsState()
     val appSettings by vm.settings.collectAsState()
     val feelingBlend by vm.feelingBlend.collectAsState()
+    var together by rememberSaveable { mutableStateOf(false) }
     var draft by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue("")) }
     // What they last sent, echoed above her until she starts answering.
     var lastSent by rememberSaveable { mutableStateOf("") }
@@ -524,6 +525,12 @@ fun HerScreen(vm: HerViewModel, onOpenSettings: () -> Unit) {
             }
         }
 
+        if (together) {
+            TogetherSheet(vm, onClose = { together = false }) { prompt ->
+                draft = TextFieldValue(prompt, TextRange(prompt.length))
+                together = false
+            }
+        }
         val fieldStyle = ConversationStyle.copy(
             color = scheme.onBackground,
             fontSize = 17.sp,
@@ -588,12 +595,16 @@ fun HerScreen(vm: HerViewModel, onOpenSettings: () -> Unit) {
                             )
                         }
                     }
-                    SendButton(
-                        visible = canSend || busy,
-                        // Typed words send, as the keyboard does (a send replaces her running turn); with nothing typed it stops her.
-                        stop = busy && !canSend,
-                        onClick = { if (canSend) sendDraft() else vm.cancelTurn() },
-                    )
+                    // The send button stays composed under Together, so it can spring in at the first letter and out again.
+                    Box(contentAlignment = Alignment.CenterEnd) {
+                        SendButton(
+                            visible = canSend || busy,
+                            // Typed words send, as the keyboard does (a send replaces her running turn); with nothing typed it stops her.
+                            stop = busy && !canSend,
+                            onClick = { if (canSend) sendDraft() else vm.cancelTurn() },
+                        )
+                        if (!busy && !canSend && reading == null) TogetherButton(appSettings.quietCompanyUntil) { together = true }
+                    }
                 }
             }
             if (ghost.value < 1f && ghostText.isNotEmpty()) {
@@ -857,6 +868,8 @@ private fun SendButton(visible: Boolean, stop: Boolean = false, onClick: () -> U
         modifier = Modifier
             .size(40.dp)
             .clip(CircleShape)
+            // Out of sight, it is out of a screen reader's way too: Together is in its place.
+            .then(if (visible) Modifier else Modifier.clearAndSetSemantics {})
             // Taps are caught outside the scale layer: a layer that sprang up from scale 0 can keep rejecting hits.
             .clickable(enabled = visible, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description }

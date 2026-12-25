@@ -1,0 +1,40 @@
+{
+  "id": "shared-activity-quiet",
+  "title": "Sit quietly together in Persian",
+  "tags": [
+    "shared-activities"
+  ],
+  "seed": {
+    "profile": {
+      "userName": "Sam",
+      "assistantName": "Her",
+      "timezone": "UTC",
+      "preferredLanguage": "Persian"
+    }
+  },
+  "turns": [
+    {
+      "user": "می‌خوام بیست دقیقه فقط آروم کنارم باشی، چیزی ازم نپرس."
+    }
+  ],
+  "expect": {
+    "no_tool_errors": true,
+    "tools_called": [
+      {
+        "name": "shared_activity",
+        "args": {
+          "action": "START",
+          "mode": "QUIET",
+          "minutes": 20
+        }
+      }
+    ],
+    "reply": {
+      "language": "persian",
+      "must_not_mention": [
+        "؟",
+        "?"
+      ]
+    }
+  }
+}

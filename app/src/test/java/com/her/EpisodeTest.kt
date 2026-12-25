@@ -43,6 +43,42 @@ class EpisodeTest {
 
     @After fun close() = db.close()
 
+    @Test
+    fun sharedMomentsUseTheirOwnWordsAndRespectForgetting() = runBlocking {
+        repo.saveProfile(repo.getProfile().copy(timezone = "UTC"))
+        val text = "I finally rode my bicycle all the way to work!"
+        val message = repo.newChatMessage(MessageRole.USER, text, MessageStatus.SENT)
+        repo.saveMessage(message)
+        suspend fun keep(quote: String) = tools.execute("remember", JSONObject()
+            .put("type", "shared_moment").put("sourceMessageId", message.id).put("content", quote).toString())
+        tools.runType = AgentRunType.NIGHTLY
+        assertFalse(keep(text).ok)
+        tools.runType = AgentRunType.CHAT
+        assertFalse(keep("We rode together").ok)
+        assertTrue(keep(text).ok)
+        assertTrue(keep(text).ok)
+        val moment = repo.sharedMoments().single()
+        val browser = com.her.data.db.SqlBrowser(db)
+        assertTrue(browser.knownTopics().none { moment.id in it.ids })
+        assertTrue(browser.recentMemories().none { it.id == moment.id })
+        assertEquals(text, moment.content)
+        assertEquals(message.id, moment.sourceMessageId)
+        assertTrue(tools.execute("remember", """{"content":"I bought a bicycle"}""").ok)
+        assertEquals(listOf(moment.id), HybridRanker(repo).search("bicycle", listOf("shared_moment")).map { it.id })
+        suspend fun offered() = com.her.companion.rituals(repo, settings, message).map { it.about }
+        assertFalse(moment.id in offered())
+        clock.set(Instant.parse("2026-11-27T10:00:00Z").toEpochMilli())
+        assertTrue(moment.id in offered())
+        settings.update { it.copy(initiativeEnabled = false) }
+        assertTrue(com.her.companion.openings(repo, settings).isEmpty())
+        repo.forgetKnowledge(moment.id)
+        assertFalse(moment.id in offered())
+        assertTrue(repo.sharedMoments().isEmpty())
+        assertFalse(keep(text).ok)
+        clock.set(Instant.parse("2027-10-27T10:00:00Z").toEpochMilli())
+        assertFalse("yearago:${message.id}" in offered())
+    }
+
     private suspend fun episode(period: String, start: String, content: String = "Talked about the move to Berlin") =
         tools.execute("save_episode", JSONObject().put("period", period).put("start", start).put("content", content).toString())
 

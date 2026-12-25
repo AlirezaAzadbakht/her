@@ -1,6 +1,7 @@
 package com.her.data.repository
 
 import androidx.room.withTransaction
+import com.her.agent.runner.TurnWrites
 import com.her.data.db.LearningRecord
 
 import com.her.core.QuietHours
@@ -98,6 +99,8 @@ import org.json.JSONObject
 
 /** Long-term memory category for Her's dated notes of past days, weeks and months. */
 const val EPISODE_CATEGORY = "episode"
+/** Verbatim excerpt of a user message, keyed by its source. */
+const val MOMENT_CATEGORY = "shared_moment"
 
 private const val LOG_KEEP_MS = 14L * 24 * 60 * 60 * 1000
 
@@ -213,6 +216,7 @@ class HerRepository(
     suspend fun allShort() = memoryDao.allShort().map { it.toDomain() }
     suspend fun allUserUnderstandings() = db.userUnderstandingDao().all().map { it.toDomain() }
     suspend fun activeShort(): List<ShortTermMemory> = memoryDao.activeShort(nowMillis()).map { it.toDomain() }
+    suspend fun sharedMoments() = memoryDao.sharedMoments().map { it.toDomain() }
     suspend fun activeLong(): List<LongTermMemory> = memoryDao.longByStatus(MemoryStatus.ACTIVE).map { it.toDomain() }
     suspend fun allLong(): List<LongTermMemory> = memoryDao.allLong().map { it.toDomain() }
 
@@ -264,7 +268,7 @@ class HerRepository(
         db.embeddingDao().deleteFor(id)
         allLong().filter { id in memoryDependencies(it) }.forEach { forgetKnowledge(it.id) }
         allShort().filter { it.sourceMessageId == id }.forEach { forgetKnowledge(it.id) }
-        if (sourceMessage != null) allLong().filter { it.deletedAt == null && it.category == EPISODE_CATEGORY && sourceMessage in memoryDependencies(it) }
+        if (sourceMessage != null) allLong().filter { it.deletedAt == null && (it.category == EPISODE_CATEGORY || it.category == MOMENT_CATEGORY) && sourceMessage in memoryDependencies(it) }
             .forEach { forgetKnowledge(it.id) }
         allUserUnderstandings().filter { it.id == id || it.sourceMessageId == id }.forEach {
             saveUserUnderstanding(it.copy(content = "", status = MemoryStatus.ARCHIVED, deletedAt = nowMillis(), updatedAt = nowMillis(), version = it.version + 1))
@@ -630,6 +634,7 @@ class HerRepository(
         db.wonderingDao().upsert(row)
     }
 
+    fun observeSharedActivities() = db.companionDao().observeActivities()
     suspend fun companionRecords() = db.companionDao().all()
     suspend fun getCompanionRecord(id: String) = db.companionDao().get(id)
     suspend fun saveCompanionRecord(item: com.her.data.db.CompanionRecord) = db.withTransaction {
@@ -693,7 +698,7 @@ class HerRepository(
         rows.filter { it.id in pending }.forEach {
             saveCompanionRecord(it.copy(content = "{}", deletedAt = nowMillis(), updatedAt = nowMillis(), version = it.version + 1))
         }
-        if (retold.isNotEmpty()) allLong().filter { it.deletedAt == null && it.category == EPISODE_CATEGORY && memoryDependencies(it).any { dep -> dep in retold } }
+        if (retold.isNotEmpty()) allLong().filter { it.deletedAt == null && (it.category == EPISODE_CATEGORY || it.category == MOMENT_CATEGORY) && memoryDependencies(it).any { dep -> dep in retold } }
             .forEach { forgetKnowledge(it.id) }
         rows.filter { it.id in pending && it.id != id && it.deletedAt == null }.map { it.id }
     }
@@ -787,6 +792,17 @@ class HerRepository(
         db.logDao().pruneActivity(before)
         db.logDao().pruneDebug(before)
         db.logDao().pruneRuns(before)
+        // A message keeps the same copies for a retry. She drops them as she answers, but not from one they stopped,
+        // one an older version answered, or one that came back with an old backup.
+        var cleared = 0L
+        chatDao.settledWithTurnWrites().forEach { id ->
+            val old = chatDao.get(id)?.metadataJson.orEmpty()
+            val kept = TurnWrites.drop(old)
+            chatDao.setMetadata(id, kept, nowMillis())
+            cleared += old.length - kept.orEmpty().length
+        }
+        // The automatic backup takes a much smaller copy for a wiped database, so it has to know this much went on purpose.
+        if (cleared > 0) settings.update { it.copy(autoBackupBytes = (it.autoBackupBytes - cleared).coerceAtLeast(0)) }
     }
 
     fun observeActivity(limit: Int = 80) = db.logDao().observeActivity(limit).map { it.map { e -> e.toDomain() } }

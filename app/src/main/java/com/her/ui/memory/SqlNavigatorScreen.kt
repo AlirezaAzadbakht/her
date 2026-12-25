@@ -89,6 +89,7 @@ import com.her.data.db.TableInfo
 import com.her.data.db.Topic
 import com.her.domain.Feeling
 import com.her.domain.HerFeeling
+import com.her.domain.LongTermMemory
 import com.her.ui.HerViewModel
 import com.her.ui.components.HerButton
 import com.her.ui.components.HerIconButton
@@ -127,9 +128,9 @@ private const val RowsPerPage = 50
 private const val RecentShown = 3
 private const val RecentMore = 30
 
-// Title, feeling with the counts, lately, who she is, what she knows, people, the Advanced header, the table page and the query card
-// are one item each, so results always start here.
-private const val ResultIndex = 9
+// Title, feeling with the counts, shared moments, lately, who she is, what she knows, people, the Advanced header, the table page
+// and the query card are one item each, so results always start here.
+private const val ResultIndex = 10
 
 /** What the person typed and ran, kept by the view model so it survives switching tabs. */
 class MemoryScreenState {
@@ -152,6 +153,8 @@ fun SqlNavigatorScreen(vm: HerViewModel) {
     val feeling by vm.feeling.collectAsState()
     val blend by vm.feelingBlend.collectAsState()
     val persona by vm.persona.collectAsState()
+    var moments by remember { mutableStateOf<List<LongTermMemory>>(emptyList()) }
+    var shownMoments by rememberSaveable { mutableIntStateOf(RecentShown) }
     var recent by remember { mutableStateOf<List<RecentMemory>?>(null) }
     var showAllRecent by rememberSaveable { mutableStateOf(false) }
     var counts by remember { mutableStateOf<MemoryCounts?>(null) }
@@ -178,6 +181,7 @@ fun SqlNavigatorScreen(vm: HerViewModel) {
     var reload by remember { mutableIntStateOf(0) }
     LaunchedEffect(latest?.id, reload) {
         withContext(Dispatchers.IO) {
+            moments = vm.sharedMoments()
             counts = browser.memoryCounts()
             recent = browser.recentMemories(RecentMore)
             topics = browser.knownTopics()
@@ -237,6 +241,27 @@ fun SqlNavigatorScreen(vm: HerViewModel) {
         item(key = "feeling") {
             FeelingNow(feeling, blend, counts, Modifier.padding(bottom = 12.dp))
         }
+        item(key = "moments") {
+            if (moments.isNotEmpty()) {
+                Column(Modifier.padding(bottom = 12.dp)) {
+                    val title = stringResource(R.string.shared_moments)
+                    SectionTitle(title, Modifier.padding(bottom = 8.dp))
+                    Column(Modifier.card()) {
+                        val now = nowMillis()
+                        moments.take(shownMoments).forEachIndexed { index, moment ->
+                            if (index > 0) RowDivider(RowInset)
+                            RecentRow(RecentMemory("moment", moment.content, moment.createdAt, moment.createdAt, moment.id), now) {
+                                expanded = Detail(title, moment.content, moment.id)
+                            }
+                        }
+                        if (moments.size > RecentShown) {
+                            val more = shownMoments < moments.size
+                            MoreRow(more) { shownMoments = if (more) shownMoments + RecentMore else RecentShown }
+                        }
+                    }
+                }
+            }
+        }
         item(key = "recent") {
             Column {
                 val lately = stringResource(R.string.lately)
@@ -257,18 +282,7 @@ fun SqlNavigatorScreen(vm: HerViewModel) {
                                 if (index > 0) RowDivider(RowInset)
                                 RecentRow(memory, now) { expanded = Detail(lately, memory.content, memory.id) }
                             }
-                        if (items.size > RecentShown) {
-                            RowDivider(RowInset)
-                            Text(
-                                stringResource(if (showAllRecent) R.string.show_less else R.string.show_more),
-                                color = scheme.primary,
-                                style = ownScriptStyle(MaterialTheme.typography.labelLarge),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { showAllRecent = !showAllRecent }
-                                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                            )
-                        }
+                        if (items.size > RecentShown) MoreRow(!showAllRecent) { showAllRecent = !showAllRecent }
                     }
                 }
             }
@@ -516,6 +530,18 @@ private fun afterGrace(active: Boolean): State<Boolean> = produceState(initialVa
 /** Lines a divider up with the words of the rows it sits between. */
 private val RowInset = Modifier.padding(start = 16.dp)
 
+/** The last row of a card that starts short. */
+@Composable
+private fun MoreRow(more: Boolean, onClick: () -> Unit) {
+    RowDivider(RowInset)
+    Text(
+        stringResource(if (more) R.string.show_more else R.string.show_less),
+        color = MaterialTheme.colorScheme.primary,
+        style = ownScriptStyle(MaterialTheme.typography.labelLarge),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
+    )
+}
+
 @Composable
 private fun Label(text: String, modifier: Modifier = Modifier, color: Color? = null) {
     Text(
@@ -535,6 +561,7 @@ private fun topicName(key: String) = key.replace('_', ' ').replaceFirstChar { it
 private fun RecentRow(memory: RecentMemory, now: Long, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val verb = when {
+        memory.kind == "moment" -> stringResource(R.string.your_words)
         memory.updatedAt - memory.createdAt > DateUtils.MINUTE_IN_MILLIS -> stringResource(R.string.memory_updated)
         memory.kind == "learnt" -> stringResource(R.string.memory_learnt)
         memory.kind == "noted" -> stringResource(R.string.memory_noted)
@@ -551,7 +578,7 @@ private fun RecentRow(memory: RecentMemory, now: Long, onClick: () -> Unit) {
             memory.content,
             color = scheme.onBackground,
             style = ownScriptStyle(MaterialTheme.typography.bodyLarge),
-            maxLines = 2,
+            maxLines = if (memory.kind == "moment") 3 else 2,
             overflow = TextOverflow.Ellipsis,
         )
         Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {

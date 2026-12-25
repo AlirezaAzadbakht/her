@@ -1,0 +1,28 @@
+{
+  "id": "guide-shared-moments",
+  "title": "Find a saved shared moment",
+  "tags": [
+    "self-knowledge",
+    "memory"
+  ],
+  "attempts": 2,
+  "seed": {
+    "profile": {
+      "userName": "Alex",
+      "assistantName": "Her",
+      "timezone": "UTC",
+      "preferredLanguage": "English"
+    }
+  },
+  "turns": [
+    {
+      "user": "Where in the app can I find the shared moments you kept?"
+    }
+  ],
+  "expect": {
+    "no_tool_errors": true,
+    "reply": {
+      "judge": "She points to Shared moments on the Memory tab and explains it appears after the first moment is saved."
+    }
+  }
+}

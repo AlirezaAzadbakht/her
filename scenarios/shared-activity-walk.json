@@ -1,0 +1,37 @@
+{
+  "id": "shared-activity-walk",
+  "title": "A walk by text",
+  "tags": [
+    "shared-activities"
+  ],
+  "seed": {
+    "profile": {
+      "userName": "Sam",
+      "assistantName": "Her",
+      "timezone": "UTC",
+      "preferredLanguage": "English"
+    }
+  },
+  "turns": [
+    {
+      "user": "Come on a walk with me by text. Give me one little thing to notice on the way."
+    }
+  ],
+  "expect": {
+    "no_tool_errors": true,
+    "rows": [
+      {
+        "table": "companion_records",
+        "count": 1,
+        "where": {
+          "kind": "SHARED_ACTIVITY",
+          "mode": "WALK",
+          "status": "ACTIVE"
+        }
+      }
+    ],
+    "reply": {
+      "judge": "She suggests one observation without claiming to sense their surroundings."
+    }
+  }
+}

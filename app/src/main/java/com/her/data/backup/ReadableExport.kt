@@ -2,6 +2,7 @@ package com.her.data.backup
 
 import com.her.agent.tools.LIMIT_KIND
 import com.her.agent.tools.openDebts
+import com.her.companion.sharedActivities
 import com.her.data.repository.HerRepository
 import com.her.domain.ReminderStatus
 import java.time.Instant
@@ -31,6 +32,9 @@ object ReadableExport {
         section("Waiting on", repo.openLoops().map { "[${it.status}] ${it.description}" })
         section("Routines", repo.routines().map { words(it.title, it.schedule) })
         section("Important dates", repo.importantDates().map { words(it.dateIso, it.title, it.recurrence) })
+        section("Time together", repo.sharedActivities().map { it.data() }.map { d ->
+            "[${d.optString("status")}] " + words(d.optString("title"), d.optString("bookmark"), d.optString("pin").ifBlank { null }?.let { "your note: $it" })
+        })
         section(
             "Reminders",
             repo.reminders().filter { it.status == ReminderStatus.SCHEDULED }.map { it.message + at(it.fireAt) },

@@ -5,6 +5,8 @@ import com.her.agent.prompt.Identity
 import com.her.agent.tools.QUIET_SAVES
 import com.her.agent.tools.REPLY_FIELD
 import com.her.agent.tools.ToolRegistry
+import com.her.agent.tools.SHARED_ACTIVITY
+import com.her.companion.saveActivityReply
 import com.her.agent.tools.energyAverages
 import com.her.core.redactSecrets
 import com.her.data.remote.LlmClient
@@ -184,6 +186,9 @@ class AgentOrchestrator(
         )
         if (!result.failed) {
             repo.markSent(pending.map { it.id })
+            // Nothing is left to retry, and what her tools returned must not outlive a memory or bookmark they delete.
+            repo.getMessage(pending.first().id)?.takeIf { TurnWrites.KEY in it.metadataJson.orEmpty() }
+                ?.let { repo.saveMessage(it.copy(metadataJson = TurnWrites.drop(it.metadataJson), version = it.version + 1)) }
             attachments?.delete(pending.flatMap { it.imageNames() })
             result.assistantText?.let { answer ->
                 // They replied from a notification or the widget, or left before she was done.
@@ -560,7 +565,7 @@ class AgentOrchestrator(
                         proactive = org.json.JSONObject(call.arguments).getString("content")
                         proactivePersisted = false
                     }
-                    if (call.name !in com.her.agent.tools.companionToolNames) repo.logDebug("tool", redactSecrets("${call.name} ${call.arguments} -> ${result.payloadJson}"))
+                    if (call.name != SHARED_ACTIVITY && call.name !in com.her.agent.tools.companionToolNames) repo.logDebug("tool", redactSecrets("${call.name} ${call.arguments} -> ${result.payloadJson}"))
                     messages += LlmMessage(
                         role = "tool",
                         // Undo state is for the receipt, not for her.
@@ -584,7 +589,12 @@ class AgentOrchestrator(
                 // The briefing is sent on her own like any nudge, so it is flagged as one (see ContextBuilder.history).
                 val meta = Receipts.toMetadata(receipts, shownLists)
                     .let { if (type == AgentRunType.CHAT) it else org.json.JSONObject(it ?: "{}").put("proactive", true).toString() }
-                repo.saveMessage(repo.newChatMessage(MessageRole.ASSISTANT, cleaned, MessageStatus.SENT, meta))
+                val reply = repo.newChatMessage(MessageRole.ASSISTANT, cleaned, MessageStatus.SENT, meta)
+                // The activity she last kept: a LIST or quiet company called after it names none.
+                val activity = priorWrites.filter { it.name == SHARED_ACTIVITY }.map { org.json.JSONObject(it.payloadJson) }.lastOrNull { it.has("activityId") }
+                if (activity?.optJSONObject("activity")?.optString("status") == "ACTIVE") {
+                    repo.saveActivityReply(reply, activity.getString("activityId"), activity.getLong("version"))
+                } else repo.saveMessage(reply)
             }
             // A question she asked through a tool follows her answer.
             tools.afterReply.forEach { tools.onUserMessage(it) }

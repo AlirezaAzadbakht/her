@@ -6,7 +6,7 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "4dfd6d1a27c21791",
+          "fingerprint": "45d6a89e6f3ff8ea",
           "summary": "tools=85 [user(Want to grab coffee this)]",
           "response": {
             "role": "assistant",

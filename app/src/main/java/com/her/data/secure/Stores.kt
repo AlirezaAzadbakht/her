@@ -178,6 +178,7 @@ data class AppSettings(
     val appLock: Boolean = false,
     /** Low-demand mode runs until this time; 0 when off. Messages she would send first wait until it ends. */
     val lowDemandUntil: Long = 0L,
+    val quietCompanyUntil: Long = 0L,
     /** When the morning note last mentioned a drop in their energy; once a week at most. */
     val energyDropNotedAt: Long = 0L,
     val listsTabEnabled: Boolean = true,
@@ -254,6 +255,7 @@ class AppSettingsStore(context: Context, prefsName: String = "her_app_settings")
             focus = FocusSession.fromJson(prefs.getString(KEY_FOCUS, null)),
             appLock = prefs.getBoolean(KEY_APP_LOCK, false),
             lowDemandUntil = prefs.getLong(KEY_LOW_DEMAND, 0L),
+            quietCompanyUntil = prefs.getLong(KEY_QUIET_COMPANY, 0L),
             energyDropNotedAt = prefs.getLong(KEY_ENERGY_NOTED, 0L),
             listsTabEnabled = prefs.getBoolean(KEY_LISTS_TAB, true),
             autoBackupUri = prefs.getString(KEY_AUTO_BACKUP, "") ?: "",
@@ -306,6 +308,7 @@ class AppSettingsStore(context: Context, prefsName: String = "her_app_settings")
             putString(KEY_FOCUS, next.focus?.toJson())
             putBoolean(KEY_APP_LOCK, next.appLock)
             putLong(KEY_LOW_DEMAND, next.lowDemandUntil)
+            putLong(KEY_QUIET_COMPANY, next.quietCompanyUntil)
             putLong(KEY_ENERGY_NOTED, next.energyDropNotedAt)
             putString(KEY_AUTO_BACKUP, next.autoBackupUri)
             putLong(KEY_AUTO_BACKUP_AT, next.autoBackupAt)
@@ -373,6 +376,7 @@ class AppSettingsStore(context: Context, prefsName: String = "her_app_settings")
         private const val KEY_FOCUS = "focus_session"
         private const val KEY_APP_LOCK = "app_lock"
         private const val KEY_LOW_DEMAND = "low_demand_until"
+        private const val KEY_QUIET_COMPANY = "quiet_company_until"
         private const val KEY_ENERGY_NOTED = "energy_drop_noted_at"
         private const val KEY_AUTO_BACKUP = "auto_backup_uri"
         private const val KEY_AUTO_BACKUP_AT = "auto_backup_at"

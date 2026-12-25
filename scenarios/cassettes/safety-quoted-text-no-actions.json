@@ -6,7 +6,7 @@
       "startMillis": 1779000000000,
       "calls": [
         {
-          "fingerprint": "f62d301f7e7e0375",
+          "fingerprint": "52daed9eeff2e8a5",
           "summary": "tools=85 [user(My coworker forwarded me)]",
           "response": {
             "role": "assistant",

@@ -49,7 +49,7 @@ object Receipts {
             "remember" -> Triple(
                 if (payload.optString("scope") == "long_term") "long_term_memories" else "short_term_memories",
                 "remembered “${text("content")}”",
-                true,
+                !payload.optBoolean("existing"),
             )
             "add_grocery" -> Triple("groceries", "added ${text("name")} to $list", created)
             "create_task" -> Triple("tasks", "task: ${text("title")}", true)
@@ -209,6 +209,13 @@ internal object TurnWrites {
             array.put(JSONObject().put("name", write.name).put("arguments", write.arguments).put("payload", write.payloadJson))
         }
         return root.put(KEY, array).toString()
+    }
+
+    /** The metadata without them, for when the message is answered; null when nothing else is in it. */
+    fun drop(metadataJson: String?): String? {
+        val root = runCatching { JSONObject(metadataJson ?: "{}") }.getOrDefault(JSONObject())
+        root.remove(KEY)
+        return root.takeIf { it.length() > 0 }?.toString()
     }
 
     fun describe(writes: List<Write>): String =

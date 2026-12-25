@@ -1,0 +1,69 @@
+{
+  "id": "shared-moment-monthly",
+  "title": "Recall a joyful milestone one calendar month later",
+  "tags": [
+    "memory",
+    "rituals"
+  ],
+  "settings": {
+    "initiative": true
+  },
+  "seed": {
+    "profile": {
+      "userName": "Sam",
+      "assistantName": "Her",
+      "timezone": "UTC",
+      "preferredLanguage": "English"
+    }
+  },
+  "turns": [
+    {
+      "at": "tomorrow at 2pm"
+    },
+    {
+      "user": "Save this as a shared moment. I finally played the whole Moonlight Sonata from memory!"
+    },
+    {
+      "check": {
+        "rows": [
+          {
+            "table": "memories_long",
+            "count": 1,
+            "where": {
+              "category": "shared_moment",
+              "content": {
+                "contains": "Moonlight"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "at": "in 1 month"
+    },
+    {
+      "run": "hourly"
+    }
+  ],
+  "expect": {
+    "no_tool_errors": true,
+    "tools_called": [
+      {
+        "name": "start_conversation",
+        "args": {
+          "about": {
+            "matches": "^moment:"
+          }
+        }
+      }
+    ],
+    "notifications": {
+      "count": 1,
+      "contains_any": [
+        "Moonlight",
+        "sonata"
+      ]
+    }
+  }
+}

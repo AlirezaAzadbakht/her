@@ -10,6 +10,7 @@ import com.her.core.optStringList
 import com.her.core.optStringOrNull
 import com.her.core.parseEnum
 import com.her.core.requiredString
+import com.her.data.repository.MOMENT_CATEGORY
 import com.her.domain.ConfirmationKind
 import com.her.domain.LongTermMemory
 import com.her.domain.MemorySource
@@ -43,7 +44,7 @@ internal fun ToolRegistry.registerMemoryTools() {
         "Search short-term and long-term memories using text relevance, importance, confidence, and recency.",
         objSchema(
             "query" to str(),
-            "memoryTypes" to arr("Optional: short_term, long_term"),
+            "memoryTypes" to arr("Optional: short_term, long_term, shared_moment"),
             "limit" to num(),
             required = listOf("query"),
         ),
@@ -79,7 +80,7 @@ internal fun ToolRegistry.registerMemoryTools() {
         objSchema(
             "content" to str(),
             "scope" to oneOf("long_term (default) for facts, short_term for moods", "short_term", "long_term"),
-            "type" to str(),
+            "type" to str("shared_moment requires sourceMessageId and content copied exactly from their message"),
             "confidence" to num("0-1"),
             "importance" to num("0-1"),
             "source" to oneOf("USER_EXPLICIT when they said it, AGENT_INFERENCE when you inferred it", "USER_EXPLICIT", "AGENT_INFERENCE"),
@@ -93,11 +94,36 @@ internal fun ToolRegistry.registerMemoryTools() {
         val source = runCatching { MemorySource.valueOf(args.optString("source", "AGENT_INFERENCE")) }.getOrDefault(MemorySource.AGENT_INFERENCE)
         val now = nowMillis()
         val content = args.requiredString("content")
+        if (args.optString("type") == MOMENT_CATEGORY) {
+            if (runType != com.her.domain.AgentRunType.CHAT || scope != "long_term")
+                throw ToolValidationException("Shared moments are saved in chat as long-term memories")
+            val message = repo.getMessage(args.requiredString("sourceMessageId"))?.takeIf {
+                it.role == com.her.domain.MessageRole.USER && it.deletedAt == null && it.createdAt <= turnStartedAt
+            } ?: throw ToolValidationException("Use their own message as evidence")
+            if (content.length !in 2..280 || content !in message.content)
+                throw ToolValidationException("Use an exact excerpt of 2–280 characters")
+            val momentId = "moment:${message.id}"
+            if (repo.knowledgeForgotten(momentId) || repo.knowledgeForgotten(message.id))
+                throw ToolValidationException("This was forgotten")
+            val old = repo.getLong(momentId)
+            if (old != null && (old.status != MemoryStatus.ACTIVE || old.content != content))
+                throw ToolValidationException("This message already has a different or retired moment")
+            if (old == null) {
+                repo.upsertLong(LongTermMemory(
+                    id = momentId, content = content, category = MOMENT_CATEGORY, confidence = 1.0, importance = 0.6,
+                    createdAt = message.createdAt, updatedAt = message.createdAt, lastConfirmedAt = null,
+                    source = MemorySource.USER_EXPLICIT, sourceMessageId = message.id, derivedFromJson = null,
+                    validFrom = message.createdAt, validUntil = null, status = MemoryStatus.ACTIVE, metadataJson = null,
+                    deviceId = repo.deviceId, version = 1, deletedAt = null,
+                ))
+            }
+            return@register jsonObjectOf("ok" to true, "scope" to scope, "id" to momentId, "existing" to (old != null))
+        }
         // Only a dozen memories are in context, so the same fact said again a week later must not become a second row.
         // Both directions must match, so a different fact about the same person ("Mina is vegetarian") never merges.
         fun same(other: String) = minOf(com.her.core.lexicalOverlap(content, other), com.her.core.lexicalOverlap(other, content)) >= DUPLICATE_OVERLAP
         if (scope == "long_term") {
-            repo.activeLong().firstOrNull { it.category != com.her.data.repository.EPISODE_CATEGORY && same(it.content) }?.let { old ->
+            repo.activeLong().firstOrNull { it.category != com.her.data.repository.EPISODE_CATEGORY && it.category != MOMENT_CATEGORY && same(it.content) }?.let { old ->
                 repo.upsertLong(old.copy(updatedAt = now, lastConfirmedAt = if (source == MemorySource.USER_EXPLICIT) now else old.lastConfirmedAt, version = old.version + 1))
                 return@register jsonObjectOf("ok" to true, "id" to old.id, "scope" to scope, "existing" to true, "content" to old.content)
             }
@@ -175,6 +201,8 @@ internal fun ToolRegistry.registerMemoryTools() {
         val expiresAt = args.optStringOrNull("expiresAt")?.let { if (it.trim().equals("now", true)) now else parseWhen(it) ?: throw ToolValidationException("Could not understand expiresAt: $it") }
         val short = repo.getShort(id)?.takeIf { it.deletedAt == null }
         val long = repo.getLong(id)?.takeIf { it.deletedAt == null }
+        if (long?.category == MOMENT_CATEGORY)
+            throw ToolValidationException("Shared moments preserve their original words. Forget the moment instead.")
         when {
             short != null && args.optString("scope") == "long_term" -> {
                 val longId = newId()

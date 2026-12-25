@@ -4,6 +4,8 @@ import android.app.Application
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.her.agent.prompt.ContextBuilder
+import com.her.companion.sharedActivities
+import com.her.companion.activityReply
 import com.her.agent.runner.AgentOrchestrator
 import com.her.agent.runner.TurnFailure
 import com.her.agent.tools.ToolRegistry
@@ -95,6 +97,33 @@ class AgentOrchestratorTest {
     @After
     fun tearDown() {
         db.close()
+    }
+
+    @Test
+    fun storyKeepsTheActualEndingAcrossAnUnrelatedTurnAndAPause() = runBlocking {
+        val line = "The key whispered her name."
+        val llm = ScriptedLlm(
+            { toolCall("open_tools", """{"group":"together"}""") },
+            { toolCall("shared_activity", """{"action":"START","mode":"STORY","title":"Tide","bookmark":"Mina found the key"}""") },
+            { toolCall("shared_activity", """{"action":"LIST"}""") },
+            { reply(line) },
+            { reply("Your meeting is at noon.") },
+        )
+        val agent = orchestrator(llm)
+        val asked = agent.enqueueUserMessage("Start our story Tide.")
+        agent.processOutbox()
+        assertFalse("A deleted bookmark must not live on in the answered message", "Mina" in repo.getMessage(asked.id)?.metadataJson.orEmpty())
+        assertFalse(llm.toolsSeen.first().any { it.name == "shared_activity" })
+        assertTrue(llm.toolsSeen[1].any { it.name == "shared_activity" })
+        clock.advance(HOUR)
+        agent.enqueueUserMessage("What time is my meeting?")
+        agent.processOutbox()
+        assertTrue("An active activity keeps the group open", llm.toolsSeen.last().any { it.name == "shared_activity" })
+        assertEquals(line, repo.activityReply(repo.sharedActivities().single()))
+        assertTrue(tools.execute("shared_activity", """{"action":"PAUSE","title":"Tide"}""").ok)
+        clock.advance(10L * 24 * HOUR)
+        val result = tools.execute("shared_activity", """{"action":"RESUME","title":"Tide"}""")
+        assertEquals(line, JSONObject(result.payloadJson).getJSONObject("activity").getString("lastReply"))
     }
 
     @Test

@@ -47,5 +47,7 @@ interface CompanionDao {
     suspend fun all(): List<CompanionRecord>
     @Query("SELECT * FROM companion_records WHERE deletedAt IS NULL ORDER BY createdAt, id")
     fun observeAll(): kotlinx.coroutines.flow.Flow<List<CompanionRecord>>
+    @Query("SELECT * FROM companion_records WHERE kind = 'SHARED_ACTIVITY' AND deletedAt IS NULL ORDER BY updatedAt DESC, id")
+    fun observeActivities(): kotlinx.coroutines.flow.Flow<List<CompanionRecord>>
     @Upsert suspend fun upsert(record: CompanionRecord)
 }

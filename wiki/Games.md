@@ -8,10 +8,10 @@ She plays text games in the one conversation, in English or Persian. Rules live 
 |---|---|
 | Guessing | 20 Questions (either side guesses), hangman, number guessing |
 | Word | Word chain, Esm-Famil (اسم فامیل), riddles |
-| Conversation | Would you rather, two truths and a lie, a story written together |
+| Conversation | Would you rather, two truths and a lie |
 | Trivia | 3 to 5 questions on well-known facts, no politics or religion |
 
-Not offered: board games (tic-tac-toe, chess), which models play badly and the app cannot check, and anything with stakes (bets, money, dares).
+Not offered: board games (tic-tac-toe, chess), which models play badly and the app cannot check, and anything with stakes (bets, money, dares). A story written together is a [shared activity](Shared-activities.md), so she keeps its place between chats.
 
 ## Keeping her honest
 

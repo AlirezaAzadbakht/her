@@ -65,11 +65,13 @@ Core principles:
 | **Decision memory** | Preserves actual reasons for choices and supports optional later reflection |
 | **Situation briefings** | Gives focused catch-up, leaving, person-specific and weekly summaries with coverage limits |
 | 🧵 **Ongoing support** | Keeps evolving life situations, tracks replies owed by others, resumes working drafts, and prepares meeting context; personalized check-ins are opt-in |
-| 🎲 **Games** | Plays 20 Questions, hangman, riddles, word chain, Esm-Famil, would you rather, two truths and a lie, stories and quick quizzes, in English or Persian; keeps her secret fixed and never saves game answers as facts. [How it works](wiki/Games.md) |
+| **Time together** | Read, discuss a film, take a walk by text, explore a late-night question or build a story. Tap the rings beside the empty chat box to see bookmarks, keep notes, resume or start quiet company. [How it works](wiki/Shared-activities.md) |
+| 🎲 **Games** | Plays 20 Questions, hangman, riddles, word chain, Esm-Famil, would you rather, two truths and a lie and quick quizzes, in English or Persian; keeps her secret fixed and never saves game answers as facts. [How it works](wiki/Games.md) |
 | 💬 **She writes first** | Starts a conversation when you've been quiet or something you told her is on her mind; her personality sets how often, and an unanswered message makes her wistful, so she gives you space. [How it works](wiki/Initiative.md) |
 | ❤️ **Reactions** | Double-tap her reply for a heart, or pick 👍 👎 😂 😮 😢 🙏 under it or ❤️ on a notification. She doesn't write back, but it moves how she feels and she knows about it when you next talk. [How it works](wiki/Emotional-understanding.md#reactions) |
 | 🧩 **Reading people** | Explains what someone's message most likely means, the tone, whether it needs a reply, and how sure she is; offers replies to copy, scripts for calls you dread, and a calm debrief when something social felt off |
 | 🔋 **Energy and low-demand mode** | Keeps track of your energy, social battery and sensory load from what you tell her, and compares this week with the weeks before; on a hard day, low-demand mode keeps her replies minimal, asks nothing, and holds back her messages for a few hours |
+| **Shared moments** | Keeps happy memories and inside jokes in your own words. Revisit or forget them in Memory. She may reminisce a month later. [How it works](wiki/Initiative.md) |
 | 🌙 **Little rituals** | Says a short goodnight on days you talked, marks your first month, six months and each year together, and a year to the day after you told her something that mattered, asks how it turned out |
 | 🎯 **Goals & commitments** | Tracks tasks, goals, and promises — and checks in on them |
 | 💸 **Money help** | Notes what you spent and adds it up; keeps limits you set, who owes whom, bills and subscriptions, savings goals and split bills; helps you weigh a purchase and compares this month with last. Never gives investment advice. [How it works](wiki/Money.md) |
@@ -230,6 +232,7 @@ Then add these repository secrets (`Settings → Secrets and variables → Actio
 | [Personal support](wiki/Personal-support.md) | Correctable memory, capacity planning, recurrence, decisions and focused briefings |
 | [Ongoing support](wiki/Ongoing-support.md) | Life threads, waiting-on tracking, check-ins, meeting preparation and working sessions |
 | [Initiative](wiki/Initiative.md) | When she writes first, how often, and how being ignored feels |
+| [Shared activities](wiki/Shared-activities.md) | Bookmarks, returning to a story and quiet company |
 | [Games](wiki/Games.md) | Which games she plays, how she keeps the secret, and what never gets saved |
 | [Money](wiki/Money.md) | Spending, limits, who owes whom, bills, savings and purchase decisions |
 | [Learning](wiki/Learning.md) | Conversational roadmaps, lessons, practice, review and study nudges |

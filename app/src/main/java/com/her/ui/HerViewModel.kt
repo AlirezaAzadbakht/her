@@ -10,6 +10,10 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.her.HerApplication
 import com.her.R
+import com.her.companion.activityReply
+import com.her.companion.editActivity
+import com.her.companion.ActivityEdit
+import com.her.data.db.CompanionRecord
 import com.her.agent.runner.AgentOrchestrator
 import com.her.agent.runner.Receipt
 import com.her.agent.runner.Receipts
@@ -210,6 +214,24 @@ class HerViewModel(application: Application) : AndroidViewModel(application) {
         }
         runPending {}
     }
+
+    val sharedActivities = graph.repo.observeSharedActivities()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    internal suspend fun lastActivityReply(row: CompanionRecord) = graph.repo.activityReply(row)
+
+    internal suspend fun changeActivity(row: CompanionRecord, edit: ActivityEdit, note: String = "") =
+        viewModelScope.async(Dispatchers.IO) {
+            try {
+                graph.repo.editActivity(row, edit, note)
+            } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                false
+            }
+        }.await()
+
+    suspend fun sharedMoments() = graph.repo.sharedMoments()
 
     /** Forgets one memory picked on the Memory tab, the same way as when they ask her to; [onDone] runs after. */
     fun forgetMemory(id: String, onDone: () -> Unit) {

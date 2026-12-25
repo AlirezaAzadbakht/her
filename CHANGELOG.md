@@ -5,6 +5,9 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 ## [Unreleased]
 
 ### Added
+- Tap **Together** (just the two rings on small screens) beside the empty chat box. Pick a starter, revisit Her’s last reply, keep your own note, pause or continue an activity, or start a quiet timer.
+- Read together, talk through a film, take a walk by text, explore a late-night question or build a story. Ask Her to pause and come back another day. For quiet company, tell her how long you’d like her to keep things quiet. **Export as text** includes what you're doing together.
+- Her can keep a personal win or an inside joke in your own words. Find **Shared moments** in the Memory tab, ask her to recall one, or tap one to forget it. She may bring it up a month later if you let her write first.
 - React to Her instead of writing back: double-tap her reply for a ❤️, or tap the small heart under it for 👍 👎 😂 😮 😢 🙏. She doesn't reply to it, but she feels it and remembers it the next time you talk. Tap your reaction to change it or take it back.
 - Her notifications have a ❤️ button, so you can answer without opening the app. It takes the place of **Open**; tapping the notification still opens the app.
 - **Automatic backup**, in **Settings → Backup**. Pick a file once and Her saves over it each night something changed. Put it in cloud storage and you keep her even if you lose your phone. The file isn't encrypted, and your API keys are never in it.
@@ -22,6 +25,8 @@ Notable changes to Her, newest first. The format follows [Keep a Changelog](http
 - Each message to Her uses about a third fewer tokens, so your credit lasts longer. When a chat first turns to money, learning, a game, a focus timer or something you're waiting on, she takes one extra step to get ready for it.
 
 ### Fixed
+- Tapping **Undo** after telling Her something she already knew no longer deletes the memory she had before.
+- Once Her has answered, she no longer keeps a hidden copy of what she looked up for that message. Before, the copy stayed on your phone and in your backups, even after you had her forget it. Copies on earlier messages are cleared the night after you update, but backup files you saved before that still have them.
 - Her no longer closes every time you open her when your phone loses the key that protects your model settings, as can happen after moving to a new phone. She opens with everything she knows, and you connect the model again in **Settings → Her mind**.
 - The **Web search API key** in Settings is now stored encrypted, like your model's key. Before, it was kept on the phone in plain text.
 - When you reply to one of Her's notifications, or write to her from the widget, her answer now comes as a notification. Before, it waited in the app without a sound.
